@@ -2,3 +2,5 @@
 *.zip
 !demo/demo-3nw2.zip
 *.pdf
+*.xlsx
+!demo/demo-planner.xlsx

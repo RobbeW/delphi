@@ -359,7 +359,12 @@
 
   function tabTimetables() {
     const classes = cfg().classes;
-    if (!classes.length) return noClasses();
+    if (!classes.length) {
+      return h('div', null,
+        DD.plannerUI ? DD.plannerUI.card(DD.state, DD.app) : null,
+        noClasses(),
+        DD.plannerUI ? h('div', { class: 'toolbar' }, DD.plannerUI.pickButton(DD.app, 'Klassen en rooster uit Planner (.xlsx)')) : null);
+    }
     const cid = ttClassId();
     const d = slotDraft();
     const slots = sortSlots(cfg().slots.filter((s) => s.class_id === cid));
@@ -458,11 +463,13 @@
       errorsBox(D.copyBox));
 
     return h('div', null,
+      DD.plannerUI ? DD.plannerUI.card(DD.state, DD.app) : null,
       h('p', { class: 'caveat' }, 'Binnen een lesmoment is geen bewijs van aanwezigheid; erbuiten is geen bewijs van oefenen buiten de les.'),
       h('div', { class: 'toolbar' },
         field('Klas', h('select', { onChange: (e) => { D.ttClass = e.target.value; D.slot = null; rerender(); } },
           classOptions(false).map((o) => h('option', { value: o.value, selected: o.value === cid }, o.label)))),
-        field('Rooster op datum', inp(D, 'ttDate', 'date', null, refreshGrid))),
+        field('Rooster op datum', inp(D, 'ttDate', 'date', null, refreshGrid)),
+        DD.plannerUI ? DD.plannerUI.pickButton(DD.app) : null),
       h('div', { class: 'grid-2' },
         h('div', null, list, form),
         h('div', { class: 'card' }, h('h3', null, 'Weekoverzicht'), gridNode,

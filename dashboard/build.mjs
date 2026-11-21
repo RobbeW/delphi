@@ -12,8 +12,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, 'src');
 
 export const JS_ORDER = [
-  'util', 'motion', 'csv', 'zip', 'importer', 'calendar', 'analytics', 'feedback', 'pdf', 'charts', 'report',
-  'ui-import', 'ui-settings', 'ui-analysis', 'ui-report', 'ui-method', 'app'
+  'util', 'motion', 'csv', 'zip', 'xlsx', 'importer', 'calendar', 'planner', 'analytics', 'feedback', 'pdf', 'charts', 'report',
+  'ui-planner', 'ui-import', 'ui-settings', 'ui-analysis', 'ui-report', 'ui-method', 'app'
 ];
 
 async function readOptional(file) {

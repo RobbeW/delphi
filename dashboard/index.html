@@ -407,6 +407,19 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .v-import .drop-zone--compact .hint { margin: 0; }
 .v-import .privacy-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: 0 .25rem; font-size: .85rem; }
 
+/* Voorstel "Lesrooster uit Planner" (ook gebruikt in Instellingen) */
+.pl-card { border-color: var(--brand-soft); }
+.pl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .6rem; }
+.pl-head h3 { margin: 0; }
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; margin-bottom: .5rem; }
+.pl-class { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; background: var(--surface); }
+.pl-class h4 { margin: 0 0 .35rem; color: var(--brand); font-size: .95rem; }
+.pl-item { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: center; padding: .3rem .25rem; border-radius: var(--radius-small); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-standard); }
+.pl-item:hover { background: var(--brand-tint); }
+.pl-main { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-sub { grid-column: 2; font-size: .8rem; color: var(--muted); }
+.pl-note { font-size: .85rem; margin: .25rem 0 .75rem; }
+
 /* ---- css/report.css ---- */
 /* Leerlingkaart als PDF (view .v-report) */
 .v-report h2 { margin-bottom: .25rem; }
@@ -1405,6 +1418,116 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   DD.zip = { open, crc32 };
 })(globalThis.DD = globalThis.DD || {});
 
+/* ---- xlsx.js ---- */
+/* Effectief leren programmeren - dashboard voor leraren — minimale XLSX-lezer.
+   Een .xlsx is een ZIP met XML; we lezen gedeelde tekst, inline tekst, getallen en Excel-datums.
+   Werkt zonder DOMParser (ook in Node-tests). Geen formules, opmaak of meerdere werkmappen nodig. */
+(function (DD) {
+  'use strict';
+
+  const ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+  function decode(s) {
+    return String(s).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+      if (e[0] === '#') return String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+      return ENT[e] != null ? ENT[e] : m;
+    });
+  }
+  /** Alle <t>-tekst binnen een fragment (rich text bestaat uit meerdere runs). */
+  const textOf = (xml) => decode([...String(xml).matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(''));
+
+  function colIndex(ref) {
+    const letters = /^[A-Z]+/.exec(ref)[0];
+    let n = 0;
+    for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n - 1;
+  }
+
+  /** Excel-serienummer → 'YYYY-MM-DD' (+ 'HH:MM' als er een tijdsdeel is). */
+  function serialToDate(serial) {
+    const ms = Math.round((Number(serial) - 25569) * 86400000);
+    const d = new Date(ms);
+    const pad = (x) => String(x).padStart(2, '0');
+    const date = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    const time = `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    return { date, time: time === '00:00' ? '' : time };
+  }
+
+  async function sheetPaths(archive) {
+    const wb = await archive.readText('xl/workbook.xml');
+    const rels = archive.has('xl/_rels/workbook.xml.rels') ? await archive.readText('xl/_rels/workbook.xml.rels') : '';
+    const target = {};
+    for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = (/\bId="([^"]+)"/.exec(m[0]) || [])[1];
+      const t = (/\bTarget="([^"]+)"/.exec(m[0]) || [])[1];
+      if (id && t) target[id] = t.replace(/^\/?(xl\/)?/, 'xl/');
+    }
+    const out = [];
+    for (const m of wb.matchAll(/<sheet\b[^>]*>/g)) {
+      const name = decode((/\bname="([^"]*)"/.exec(m[0]) || [])[1] || 'Blad');
+      const rid = (/\br:id="([^"]+)"/.exec(m[0]) || [])[1];
+      out.push({ name, path: target[rid] || `xl/worksheets/sheet${out.length + 1}.xml` });
+    }
+    return out;
+  }
+
+  /**
+   * Leest een werkmap. Geeft { sheets: [{ name, rows: [[waarde, …], …] }] }.
+   * Waarden zijn tekst; datumcellen (stijl met datumformaat) worden 'YYYY-MM-DD' of 'YYYY-MM-DD HH:MM'.
+   */
+  async function read(archive) {
+    if (!archive.has('xl/workbook.xml')) throw new Error('Dit is geen Excel-werkmap (.xlsx).');
+    const shared = archive.has('xl/sharedStrings.xml')
+      ? [...(await archive.readText('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => textOf(m[1])) : [];
+    const dateStyles = new Set();
+    if (archive.has('xl/styles.xml')) {
+      const styles = await archive.readText('xl/styles.xml');
+      const customDate = new Set();
+      for (const m of styles.matchAll(/<numFmt\b[^>]*numFmtId="(\d+)"[^>]*formatCode="([^"]*)"/g)) {
+        if (/[dmy]/i.test(decode(m[2]).replace(/\[[^\]]*\]|"[^"]*"/g, ''))) customDate.add(Number(m[1]));
+      }
+      const xfs = (/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles) || [])[1] || '';
+      [...xfs.matchAll(/<xf\b[^>]*>/g)].forEach((m, i) => {
+        const id = Number((/numFmtId="(\d+)"/.exec(m[0]) || [])[1] || 0);
+        if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || customDate.has(id)) dateStyles.add(i);
+      });
+    }
+    const sheets = [];
+    for (const { name, path } of await sheetPaths(archive)) {
+      if (!archive.has(path)) continue;
+      const xml = await archive.readText(path);
+      const rows = [];
+      for (const r of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+        const row = [];
+        for (const c of r[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+          const attrs = c[1];
+          const ref = (/\br="([A-Z]+)\d+"/.exec(attrs) || [])[1];
+          const idx = ref ? colIndex(ref) : row.length;
+          const t = (/\bt="(\w+)"/.exec(attrs) || [])[1];
+          const s = Number((/\bs="(\d+)"/.exec(attrs) || [])[1] || -1);
+          const inner = c[2] || '';
+          const v = (/<v>([\s\S]*?)<\/v>/.exec(inner) || [])[1];
+          let val = '';
+          if (t === 's') val = shared[Number(v)] || '';
+          else if (t === 'inlineStr') val = textOf(inner);
+          else if (t === 'str' || t === 'e') val = decode(v || '');
+          else if (t === 'b') val = v === '1' ? 'TRUE' : 'FALSE';
+          else if (v != null && dateStyles.has(s) && Number.isFinite(Number(v))) {
+            const d = serialToDate(v);
+            val = d.time ? `${d.date} ${d.time}` : d.date;
+          } else val = v == null ? '' : decode(v);
+          row[idx] = val;
+        }
+        for (let i = 0; i < row.length; i++) if (row[i] == null) row[i] = '';
+        rows.push(row);
+      }
+      sheets.push({ name, rows });
+    }
+    return { sheets };
+  }
+
+  DD.xlsx = { read, serialToDate, decode };
+})(globalThis.DD = globalThis.DD || {});
+
 /* ---- importer.js ---- */
 /* Importer: info.csv / gemapte CSV -> Dataset (attempts, placeholders, studenten, oefeningen, validatie). */
 (function (DD) {
@@ -2084,6 +2207,214 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     defaultConfig, normaliseConfig, validateConfig, timetableKnown, lessonIntervals, classifyMs,
     allocateInterval, reportWindow, evaluationWindow, logEvaluationChange, invalidate
   };
+})(globalThis.DD = globalThis.DD || {});
+
+/* ---- planner.js ---- */
+/* Effectief leren programmeren - dashboard voor leraren — lesrooster afleiden uit een Smartschool Planner-export.
+   Uit de rijen halen we per klas de wekelijkse lesmomenten, toetsen (evaluaties) en vrije dagen.
+   Privacy: de kolom Deelnemers kan namen van leerlingen of collega's bevatten. We gebruiken alleen
+   tokens die exact een klascode zijn; ruwe rijen worden nergens bewaard. */
+(function (DD) {
+  'use strict';
+  const U = DD.util;
+
+  const LESSON_TYPE = /lesfiche|leeg moment|vervangles/i;
+  const TEST_TYPE = /overhoring|toets|examen/i;
+  const HOLIDAY_TITLE = /vakantie|vrije dag|vrijaf|verlof|facultatie|studiedag|pedagogische|lesvrij|geen les/i;
+  const CLASS_LIKE = /^\d[A-Za-z0-9]{1,8}$/;
+
+  const norm = (s) => String(s == null ? '' : s).trim();
+  const lower = (s) => norm(s).toLowerCase();
+  const empty = (s) => !norm(s) || lower(s) === 'undefined' || lower(s) === 'null';
+
+  function parseDate(s) {
+    const t = norm(s);
+    let m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(t);
+    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+  }
+  const hhmm = (h, m) => `${String(h).padStart(2, '0')}:${m}`;
+  function parseTime(s) {
+    const t = norm(s);
+    let m = /^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/.exec(t);
+    if (m) return { start: hhmm(m[1], m[2]), end: hhmm(m[3], m[4]) };
+    m = /^(\d{1,2}):(\d{2})$/.exec(t);
+    if (m) return { start: hhmm(m[1], m[2]), end: null };
+    return { allDay: true };
+  }
+
+  /** Zoekt de kopregel (Datum + Tijd) en geeft kolomindexen. */
+  function findHeader(rows) {
+    for (let i = 0; i < Math.min(rows.length, 20); i++) {
+      const cells = rows[i].map(lower);
+      const col = (re) => cells.findIndex((c) => re.test(c));
+      const date = col(/^datum$/), time = col(/^tijd$/);
+      if (date >= 0 && time >= 0) {
+        return { row: i, date, time, type: col(/^type$/), title: col(/^titel$/), who: col(/^deelnemers$/), subject: col(/^vak(ken)?$/) };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * sheets: uitvoer van DD.xlsx.read. classCodes: klascodes/labels die in de import voorkomen.
+   * Geeft een voorstel; er wordt niets aan de instellingen veranderd.
+   */
+  function fromSheets(sheets, { classCodes = [] } = {}) {
+    let sheet = null, head = null;
+    for (const s of sheets || []) { head = findHeader(s.rows); if (head) { sheet = s; break; } }
+    if (!sheet) throw new Error('Geen Planner-export herkend: er ontbreekt een kopregel met "Datum" en "Tijd".');
+
+    const known = new Map(classCodes.map((c) => [lower(c), norm(c)]));
+    const matchClass = (tok) => {
+      const k = lower(tok);
+      if (known.size) return known.get(k) || null;
+      return CLASS_LIKE.test(norm(tok)) ? norm(tok) : null;
+    };
+
+    const classes = new Map();
+    const getClass = (code) => {
+      const k = lower(code);
+      if (!classes.has(k)) classes.set(k, { code, slots: new Map(), evaluations: new Map() });
+      return classes.get(k);
+    };
+    const holidays = new Map();
+    const lessonWeeks = new Set();
+    const dates = [];
+    let used = 0;
+
+    for (const row of sheet.rows.slice(head.row + 1)) {
+      const date = parseDate(row[head.date]);
+      if (!date) continue;
+      dates.push(date);
+      const type = head.type >= 0 ? norm(row[head.type]) : '';
+      const title = head.title >= 0 && !empty(row[head.title]) ? norm(row[head.title]) : '';
+      const time = parseTime(row[head.time]);
+      const who = head.who >= 0 && !empty(row[head.who]) ? norm(row[head.who]).split(/\s*,\s*/) : [];
+      const subject = head.subject >= 0 && !empty(row[head.subject]) ? norm(row[head.subject]) : '';
+      const codes = U.uniq(who.map(matchClass).filter(Boolean));
+
+      if (LESSON_TYPE.test(type) && time.start && time.end && codes.length) {
+        const week = U.isoWeek(date);
+        lessonWeeks.add(week);
+        const weekday = U.isoWeekday(date);
+        for (const code of codes) {
+          const key = `${lower(code)}|${weekday}|${time.start}|${time.end}`;
+          const c = getClass(code);
+          if (!c.slots.has(key)) c.slots.set(key, { key, class_code: code, weekday, start: time.start, end: time.end, dates: new Set(), weeks: new Set(), subjects: new Set(), substituteOnly: true });
+          const s = c.slots.get(key);
+          s.dates.add(date); s.weeks.add(week);
+          if (subject) s.subjects.add(subject);
+          if (!/vervangles/i.test(type)) s.substituteOnly = false;
+        }
+        used++;
+      } else if (TEST_TYPE.test(type) && codes.length) {
+        for (const code of codes) {
+          const key = `${lower(code)}|${date}|${lower(title)}`;
+          getClass(code).evaluations.set(key, { key, class_code: code, date, start_time: time.start || '', title: title || 'Toets' });
+        }
+        used++;
+      } else if (/schoolkalender/i.test(type) && HOLIDAY_TITLE.test(title) && (time.allDay || /leerlingen/i.test(type))) {
+        const grades = [...type.matchAll(/leerlingen\s+j(\d)/gi)].map((m) => Number(m[1]));
+        const key = `${date}|${lower(title)}`;
+        if (/leerlingen/i.test(type) || !/personeel/i.test(type)) holidays.set(key, { key, date, title, grades: grades.length ? U.uniq(grades) : null });
+        used++;
+      }
+    }
+
+    const weeksCovered = Math.max(1, lessonWeeks.size);
+    const outClasses = [...classes.values()].map((c) => ({
+      code: c.code,
+      slots: [...c.slots.values()].map((s) => ({
+        key: s.key, class_code: s.class_code, weekday: s.weekday, start: s.start, end: s.end,
+        dates: [...s.dates].sort(), weeksSeen: s.weeks.size, subjects: [...s.subjects].sort(),
+        regular: !s.substituteOnly && s.weeks.size >= Math.ceil(weeksCovered / 2)
+      })).sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start)),
+      evaluations: [...c.evaluations.values()].sort((a, b) => a.date.localeCompare(b.date))
+    })).filter((c) => c.slots.length || c.evaluations.length)
+      .sort((a, b) => a.code.localeCompare(b.code, 'nl', { numeric: true }));
+    const sorted = dates.sort();
+    return {
+      sheetName: sheet.name,
+      firstDate: sorted[0] || null, lastDate: sorted[sorted.length - 1] || null,
+      weeksCovered: lessonWeeks.size, rowsUsed: used,
+      classes: outClasses,
+      holidays: [...holidays.values()].sort((a, b) => a.date.localeCompare(b.date))
+    };
+  }
+
+  /** Standaardselectie: regelmatige lesmomenten, toetsen en vrije dagen staan aan. */
+  function defaultSelection(proposal) {
+    const sel = new Set();
+    for (const c of proposal.classes) {
+      c.slots.forEach((s) => { if (s.regular) sel.add(s.key); });
+      c.evaluations.forEach((e) => sel.add(e.key));
+    }
+    proposal.holidays.forEach((x) => sel.add(x.key));
+    return sel;
+  }
+
+  const overlaps = (a, b) => a.start < b.end && b.start < a.end;
+
+  /**
+   * Past de gekozen onderdelen toe op een (gekloonde) config. Maakt ontbrekende klassen aan.
+   * Bestaande identieke of overlappende lesmomenten worden overgeslagen. Geeft tellingen terug.
+   */
+  function applyToConfig(config, proposal, selection) {
+    const res = { classes: 0, slots: 0, evaluations: 0, holidays: 0, skipped: 0 };
+    const today = U.todayDate();
+    const classFor = (code) => {
+      let c = config.classes.find((x) => lower(x.class_code) === lower(code) || lower(x.class_id) === lower(code));
+      if (!c) {
+        const base = lower(code).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'klas';
+        let id = base, n = 2;
+        while (config.classes.some((x) => x.class_id === id)) id = `${base}-${n++}`;
+        c = { class_id: id, display_name: norm(code).toUpperCase(), class_code: norm(code), school_year: '', active: true, archived: false };
+        config.classes.push(c);
+        res.classes++;
+      }
+      return c;
+    };
+    const touched = new Map();
+    for (const pc of proposal.classes) {
+      for (const s of pc.slots) {
+        if (!selection.has(s.key)) continue;
+        const cls = classFor(pc.code);
+        touched.set(cls.class_id, cls);
+        const clash = config.slots.some((x) => x.class_id === cls.class_id && Number(x.weekday) === s.weekday && overlaps(x, s));
+        if (clash) { res.skipped++; continue; }
+        config.slots.push({ slot_id: U.uid('slot'), class_id: cls.class_id, weekday: s.weekday, start: s.start, end: s.end, effective_from: '', effective_until: '' });
+        res.slots++;
+      }
+      for (const e of pc.evaluations) {
+        if (!selection.has(e.key)) continue;
+        const cls = classFor(pc.code);
+        touched.set(cls.class_id, cls);
+        if (config.evaluations.some((x) => x.class_id === cls.class_id && x.date === e.date && lower(x.title) === lower(e.title))) { res.skipped++; continue; }
+        config.evaluations.push({
+          evaluation_id: U.uid('eval'), class_id: cls.class_id, title: e.title, date: e.date, start_time: e.start_time,
+          duration_minutes: null, internal_planned_on: '', announcement_date: '', announcement_time: '',
+          status: e.date < today ? 'completed' : 'upcoming', change_log: []
+        });
+        res.evaluations++;
+      }
+    }
+    for (const hd of proposal.holidays) {
+      if (!selection.has(hd.key)) continue;
+      const targets = touched.size ? [...touched.values()] : config.classes;
+      for (const cls of targets) {
+        const grade = Number((/^\d/.exec(norm(cls.class_code)) || [])[0]);
+        if (hd.grades && grade && !hd.grades.includes(grade)) continue;
+        if (config.exceptions.some((x) => x.class_id === cls.class_id && x.date === hd.date && x.type === 'holiday')) continue;
+        config.exceptions.push({ exception_id: U.uid('exc'), class_id: cls.class_id, date: hd.date, type: 'holiday', slot_id: '', replacement_slots: [], note: hd.title });
+        res.holidays++;
+      }
+    }
+    return res;
+  }
+
+  DD.planner = { fromSheets, defaultSelection, applyToConfig, parseDate, parseTime };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- analytics.js ---- */
@@ -4343,6 +4674,83 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   DD.report = { buildCardModel, renderPdf, renderPrintHtml, filename };
 })(globalThis.DD = globalThis.DD || {});
 
+/* ---- ui-planner.js ---- */
+/* Effectief leren programmeren - dashboard voor leraren — voorstelkaart "Lesrooster uit Planner".
+   Gebruikt op Importeren en in Instellingen → Lesrooster. Toont alleen klascodes, tijden, vakken en toetstitels. */
+(function (DD) {
+  'use strict';
+  const U = DD.util;
+  const h = (...a) => U.h(...a);
+  const WD = ['', 'ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+
+  function card(state, app) {
+    const p = state.planner;
+    if (!p) return null;
+    const { proposal, selection } = p;
+    const applyBtn = h('button', { type: 'button', class: 'btn btn-primary' });
+    const sync = () => {
+      let slots = 0, tests = 0, free = 0;
+      proposal.classes.forEach((c) => {
+        c.slots.forEach((s) => { if (selection.has(s.key)) slots++; });
+        c.evaluations.forEach((e) => { if (selection.has(e.key)) tests++; });
+      });
+      proposal.holidays.forEach((x) => { if (selection.has(x.key)) free++; });
+      const parts = [];
+      if (slots) parts.push(`${slots} ${slots === 1 ? 'lesmoment' : 'lesmomenten'}`);
+      if (tests) parts.push(`${tests} ${tests === 1 ? 'toets' : 'toetsen'}`);
+      if (free) parts.push(`${free} ${free === 1 ? 'vrije dag' : 'vrije dagen'}`);
+      applyBtn.disabled = !parts.length;
+      applyBtn.textContent = parts.length ? `Overnemen: ${parts.join(', ')}` : 'Niets geselecteerd';
+    };
+    const toggle = (key, label, sub, title) => {
+      const box = h('input', { type: 'checkbox', checked: selection.has(key), onChange: (e) => { if (e.target.checked) selection.add(key); else selection.delete(key); sync(); } });
+      return h('label', { class: 'pl-item', title: title || null }, box, h('span', { class: 'pl-main' }, label), sub ? h('span', { class: 'pl-sub' }, sub) : null);
+    };
+
+    const classBlocks = proposal.classes.map((c) => h('div', { class: 'pl-class' },
+      h('h4', null, String(c.code).toUpperCase()),
+      c.slots.map((s) => toggle(s.key, `${WD[s.weekday]} ${s.start}–${s.end}`,
+        [s.subjects.join(' · '), s.regular ? '' : 'onregelmatig'].filter(Boolean).join(' · '),
+        `Gezien op ${s.dates.map((d) => U.fmtDateShort(d)).join(', ')}`)),
+      c.evaluations.map((e) => toggle(e.key, `Toets ${U.fmtDateShort(e.date)}${e.start_time ? ' ' + e.start_time : ''}`, e.title))));
+
+    const holidays = proposal.holidays.length
+      ? h('div', { class: 'pl-class' }, h('h4', null, 'Vrije dagen'),
+        proposal.holidays.map((x) => toggle(x.key, U.fmtDate(x.date), x.title)))
+      : null;
+
+    sync();
+    applyBtn.addEventListener('click', () => app.applyPlanner());
+    const range = proposal.firstDate ? `${U.fmtDate(proposal.firstDate)} – ${U.fmtDate(proposal.lastDate)}` : '';
+    return h('section', { class: 'card pl-card', 'aria-labelledby': 'pl-title' },
+      h('div', { class: 'pl-head' },
+        h('h3', { id: 'pl-title' }, 'Lesrooster uit Planner'),
+        range ? h('span', { class: 'muted' }, range) : null),
+      h('div', { class: 'pl-grid' }, classBlocks, holidays),
+      h('p', { class: 'muted pl-note' }, proposal.holidays.length
+        ? 'Lesmomenten gelden elke week.'
+        : 'Lesmomenten gelden elke week. Vakanties staan niet in deze export: voeg ze toe bij Afwijkingen.'),
+      h('div', { class: 'toolbar' }, applyBtn,
+        h('button', { type: 'button', class: 'btn', onClick: () => app.dismissPlanner() }, 'Negeren')));
+  }
+
+  /** Knop + verborgen bestandskiezer om een Planner-export te laden. */
+  function pickButton(app, label) {
+    const input = h('input', {
+      type: 'file', accept: '.xlsx', class: 'sr-only',
+      onChange: async (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        try { await app.importPlanner(f); } catch (err) { app.toast(String(err && err.message || err), 'error'); }
+      }
+    });
+    return h('span', null, h('button', { type: 'button', class: 'btn', onClick: () => input.click() }, label || 'Uit Planner (.xlsx)'), input);
+  }
+
+  DD.plannerUI = { card, pickButton };
+})(globalThis.DD = globalThis.DD || {});
+
 /* ---- ui-import.js ---- */
 /* Importeren: ZIP-export (primair), validatiesamenvatting, klaskoppeling, CSV met kolomkoppeling (secundair). */
 (function (DD) {
@@ -4383,23 +4791,22 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const errors = h('div', { class: 'import-errors' });
     let zone = null;
 
-    async function start(file) {
+    async function start(files) {
       clear(errors);
+      if (!files || !files.length) return;
       try {
-        const dataset = await app.importFile(file, () => {});
-        app.setDataset(dataset);
-        app.toast('Import voltooid.', 'info');
+        await app.importFiles(files);
       } catch (err) {
         errors.appendChild(caveat('Import mislukt. ' + errorText(err)));
       }
     }
 
     const input = h('input', {
-      type: 'file', id: 'zip-input', accept: '.zip,application/zip', class: 'sr-only',
+      type: 'file', id: 'zip-input', accept: '.zip,.xlsx,application/zip', multiple: true, class: 'sr-only',
       onChange: (e) => {
-        const f = e.target.files && e.target.files[0];
+        const files = [...(e.target.files || [])];
         e.target.value = '';
-        if (f) start(f);
+        start(files);
       }
     });
 
@@ -4412,13 +4819,14 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       onDrop: (e) => {
         e.preventDefault();
         zone.classList.remove('is-dragging');
-        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (f) start(f);
+        start([...((e.dataTransfer && e.dataTransfer.files) || [])]);
       }
     },
     h('span', { class: 'drop-zone-icon', 'aria-hidden': 'true' }, '\u2191'),
-    h('p', { class: 'drop-title' }, compact ? 'Andere export inlezen' : 'Sleep je ZIP-export hierheen'),
-    h('p', { class: 'muted hint' }, compact ? 'Sleep een ZIP hierheen of klik' : 'of klik om te kiezen \u00b7 info.csv + .py-bestanden'));
+    h('p', { class: 'drop-title' }, compact ? 'Andere export of Planner inlezen' : 'Sleep je exports hierheen'),
+    h('p', { class: 'muted hint' }, compact
+      ? 'Dodona-ZIP en/of Planner (.xlsx)'
+      : 'Dodona-ZIP \u00b7 optioneel samen met de Planner-export (.xlsx) voor het lesrooster'));
 
     return h('section', { class: 'card', 'aria-label': 'ZIP-export importeren' }, zone, input, errors);
   }
@@ -4653,10 +5061,15 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const root = h('section', { class: 'v-import', 'aria-labelledby': 'import-title' },
       h('h2', { id: 'import-title' }, 'Importeren'));
 
+    const planner = DD.plannerUI ? DD.plannerUI.card(state, app) : null;
     if (ds) {
       // Na de import eerst het resultaat; de dropzone wordt een compacte balk onderaan.
-      root.append(summaryCard(ds), classesCard(ds, state, app), nextStepsCard(state, app), dropZone(app, true));
+      root.append(summaryCard(ds));
+      // Het Planner-voorstel maakt zelf ontbrekende klassen aan; dan is de klassenkaart overbodig.
+      root.append(planner || classesCard(ds, state, app));
+      root.append(nextStepsCard(state, app), dropZone(app, true));
     } else {
+      if (planner) root.append(planner);
       root.append(dropZone(app, false), nextStepsCard(state, app));
     }
     root.append(privacyBox(app, !!ds), csvDetails(app));
@@ -5029,7 +5442,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   function tabTimetables() {
     const classes = cfg().classes;
-    if (!classes.length) return noClasses();
+    if (!classes.length) {
+      return h('div', null,
+        DD.plannerUI ? DD.plannerUI.card(DD.state, DD.app) : null,
+        noClasses(),
+        DD.plannerUI ? h('div', { class: 'toolbar' }, DD.plannerUI.pickButton(DD.app, 'Klassen en rooster uit Planner (.xlsx)')) : null);
+    }
     const cid = ttClassId();
     const d = slotDraft();
     const slots = sortSlots(cfg().slots.filter((s) => s.class_id === cid));
@@ -5128,11 +5546,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       errorsBox(D.copyBox));
 
     return h('div', null,
+      DD.plannerUI ? DD.plannerUI.card(DD.state, DD.app) : null,
       h('p', { class: 'caveat' }, 'Binnen een lesmoment is geen bewijs van aanwezigheid; erbuiten is geen bewijs van oefenen buiten de les.'),
       h('div', { class: 'toolbar' },
         field('Klas', h('select', { onChange: (e) => { D.ttClass = e.target.value; D.slot = null; rerender(); } },
           classOptions(false).map((o) => h('option', { value: o.value, selected: o.value === cid }, o.label)))),
-        field('Rooster op datum', inp(D, 'ttDate', 'date', null, refreshGrid))),
+        field('Rooster op datum', inp(D, 'ttDate', 'date', null, refreshGrid)),
+        DD.plannerUI ? DD.plannerUI.pickButton(DD.app) : null),
       h('div', { class: 'grid-2' },
         h('div', null, list, form),
         h('div', { class: 'card' }, h('h3', null, 'Weekoverzicht'), gridNode,
@@ -6868,6 +7288,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   DD.state = {
     dataset: null,
+    planner: null,
     config: initial.config,
     engine: null,
     persistConfig: initial.persist,
@@ -7060,6 +7481,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   }
   function clearStudentData() {
     DD.state.dataset = null;
+    DD.state.planner = null;
     DD.state.engine = null;
     Object.assign(DD.state.ui, { studentId: null, view: 'import' });
     render();
@@ -7085,6 +7507,50 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     toast(warnings.length ? `Instellingen geladen met ${warnings.length} opmerking(en): ${warnings[0]}` : 'Instellingen geladen.', warnings.length ? 'warn' : 'info');
     return warnings;
   }
+  /* ---------- Planner-export (.xlsx) → voorstel voor lesrooster, toetsen en vrije dagen ---------- */
+  const isXlsx = (f) => /\.xlsx$/i.test(f.name);
+  async function importPlanner(file) {
+    const archive = await DD.zip.open(await file.arrayBuffer());
+    const wb = await DD.xlsx.read(archive);
+    const codes = new Set();
+    if (DD.state.dataset) Object.keys(DD.state.dataset.detectedLabels || {}).forEach((l) => codes.add(l));
+    DD.state.config.classes.forEach((c) => { if (c.class_code) codes.add(c.class_code); });
+    const proposal = DD.planner.fromSheets(wb.sheets, { classCodes: [...codes] });
+    if (!proposal.classes.length) {
+      throw new Error(codes.size
+        ? 'Geen lessen gevonden voor de klassen in deze export.'
+        : 'Geen lessen herkend. Importeer eerst de Dodona-export, zodat de klassen gekend zijn.');
+    }
+    DD.state.planner = { proposal, selection: DD.planner.defaultSelection(proposal), fileName: file.name };
+    render();
+    return proposal;
+  }
+  /** Dodona-ZIP en Planner-xlsx samen: eerst de ZIP (klassen), dan de Planner. */
+  async function importFiles(files) {
+    const list = [...files];
+    const zip = list.find((f) => !isXlsx(f));
+    const xlsx = list.find(isXlsx);
+    if (!zip && !xlsx) throw new Error('Kies een Dodona-ZIP en/of een Planner-export (.xlsx).');
+    if (zip) setDataset(await importFile(zip));
+    if (xlsx) await importPlanner(xlsx);
+  }
+  function applyPlanner() {
+    const p = DD.state.planner;
+    if (!p) return;
+    let res = null;
+    const out = updateConfig((c) => { res = DD.planner.applyToConfig(c, p.proposal, p.selection); });
+    if (!out.ok) return;
+    DD.state.planner = null;
+    render();
+    const parts = [];
+    const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    if (res.slots) parts.push(n(res.slots, 'lesmoment', 'lesmomenten'));
+    if (res.evaluations) parts.push(n(res.evaluations, 'toets', 'toetsen'));
+    if (res.holidays) parts.push(n(res.holidays, 'vrije dag', 'vrije dagen'));
+    toast(parts.length ? `Overgenomen: ${parts.join(', ')}.` + (res.skipped ? ` ${res.skipped} al aanwezig.` : '') : 'Niets nieuws om over te nemen.');
+  }
+  function dismissPlanner() { DD.state.planner = null; render(); }
+
   /** Klaslabels uit de import die nog geen klas zijn: [{label, count, likelyClass}]. */
   function classSuggestions() {
     const ds = DD.state.dataset;
@@ -7128,7 +7594,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   DD.app = {
     NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, activeClasses,
     clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine,
-    classSuggestions, createClassesFromLabels
+    classSuggestions, createClassesFromLabels, importFiles, importPlanner, applyPlanner, dismissPlanner
   };
 
   if (typeof document !== 'undefined') {

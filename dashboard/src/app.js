@@ -36,6 +36,7 @@
 
   DD.state = {
     dataset: null,
+    planner: null,
     config: initial.config,
     engine: null,
     persistConfig: initial.persist,
@@ -228,6 +229,7 @@
   }
   function clearStudentData() {
     DD.state.dataset = null;
+    DD.state.planner = null;
     DD.state.engine = null;
     Object.assign(DD.state.ui, { studentId: null, view: 'import' });
     render();
@@ -253,6 +255,50 @@
     toast(warnings.length ? `Instellingen geladen met ${warnings.length} opmerking(en): ${warnings[0]}` : 'Instellingen geladen.', warnings.length ? 'warn' : 'info');
     return warnings;
   }
+  /* ---------- Planner-export (.xlsx) → voorstel voor lesrooster, toetsen en vrije dagen ---------- */
+  const isXlsx = (f) => /\.xlsx$/i.test(f.name);
+  async function importPlanner(file) {
+    const archive = await DD.zip.open(await file.arrayBuffer());
+    const wb = await DD.xlsx.read(archive);
+    const codes = new Set();
+    if (DD.state.dataset) Object.keys(DD.state.dataset.detectedLabels || {}).forEach((l) => codes.add(l));
+    DD.state.config.classes.forEach((c) => { if (c.class_code) codes.add(c.class_code); });
+    const proposal = DD.planner.fromSheets(wb.sheets, { classCodes: [...codes] });
+    if (!proposal.classes.length) {
+      throw new Error(codes.size
+        ? 'Geen lessen gevonden voor de klassen in deze export.'
+        : 'Geen lessen herkend. Importeer eerst de Dodona-export, zodat de klassen gekend zijn.');
+    }
+    DD.state.planner = { proposal, selection: DD.planner.defaultSelection(proposal), fileName: file.name };
+    render();
+    return proposal;
+  }
+  /** Dodona-ZIP en Planner-xlsx samen: eerst de ZIP (klassen), dan de Planner. */
+  async function importFiles(files) {
+    const list = [...files];
+    const zip = list.find((f) => !isXlsx(f));
+    const xlsx = list.find(isXlsx);
+    if (!zip && !xlsx) throw new Error('Kies een Dodona-ZIP en/of een Planner-export (.xlsx).');
+    if (zip) setDataset(await importFile(zip));
+    if (xlsx) await importPlanner(xlsx);
+  }
+  function applyPlanner() {
+    const p = DD.state.planner;
+    if (!p) return;
+    let res = null;
+    const out = updateConfig((c) => { res = DD.planner.applyToConfig(c, p.proposal, p.selection); });
+    if (!out.ok) return;
+    DD.state.planner = null;
+    render();
+    const parts = [];
+    const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    if (res.slots) parts.push(n(res.slots, 'lesmoment', 'lesmomenten'));
+    if (res.evaluations) parts.push(n(res.evaluations, 'toets', 'toetsen'));
+    if (res.holidays) parts.push(n(res.holidays, 'vrije dag', 'vrije dagen'));
+    toast(parts.length ? `Overgenomen: ${parts.join(', ')}.` + (res.skipped ? ` ${res.skipped} al aanwezig.` : '') : 'Niets nieuws om over te nemen.');
+  }
+  function dismissPlanner() { DD.state.planner = null; render(); }
+
   /** Klaslabels uit de import die nog geen klas zijn: [{label, count, likelyClass}]. */
   function classSuggestions() {
     const ds = DD.state.dataset;
@@ -296,7 +342,7 @@
   DD.app = {
     NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, activeClasses,
     clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine,
-    classSuggestions, createClassesFromLabels
+    classSuggestions, createClassesFromLabels, importFiles, importPlanner, applyPlanner, dismissPlanner
   };
 
   if (typeof document !== 'undefined') {

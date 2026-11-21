@@ -28,7 +28,7 @@ report it; do not change another module's file.
 - Use "tijdens geplande lessen" / "buiten geplande lesmomenten" / "lescontext onbekend". Never "thuis",
   "huiswerk", "zelfstandig", "studietijd" (except in the negation "geen gemeten studietijd").
 
-Build order: `util, motion, csv, zip, importer, calendar, analytics, feedback, pdf, charts, report, ui-import,
+Build order: `util, motion, csv, zip, xlsx, planner, importer, calendar, analytics, feedback, pdf, charts, report, ui-import,
 ui-settings, ui-analysis, ui-report, ui-method, app`.
 
 ## 2. `DD.util` (src/util.js — foundation, already written)

@@ -37,23 +37,22 @@
     const errors = h('div', { class: 'import-errors' });
     let zone = null;
 
-    async function start(file) {
+    async function start(files) {
       clear(errors);
+      if (!files || !files.length) return;
       try {
-        const dataset = await app.importFile(file, () => {});
-        app.setDataset(dataset);
-        app.toast('Import voltooid.', 'info');
+        await app.importFiles(files);
       } catch (err) {
         errors.appendChild(caveat('Import mislukt. ' + errorText(err)));
       }
     }
 
     const input = h('input', {
-      type: 'file', id: 'zip-input', accept: '.zip,application/zip', class: 'sr-only',
+      type: 'file', id: 'zip-input', accept: '.zip,.xlsx,application/zip', multiple: true, class: 'sr-only',
       onChange: (e) => {
-        const f = e.target.files && e.target.files[0];
+        const files = [...(e.target.files || [])];
         e.target.value = '';
-        if (f) start(f);
+        start(files);
       }
     });
 
@@ -66,13 +65,14 @@
       onDrop: (e) => {
         e.preventDefault();
         zone.classList.remove('is-dragging');
-        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (f) start(f);
+        start([...((e.dataTransfer && e.dataTransfer.files) || [])]);
       }
     },
     h('span', { class: 'drop-zone-icon', 'aria-hidden': 'true' }, '\u2191'),
-    h('p', { class: 'drop-title' }, compact ? 'Andere export inlezen' : 'Sleep je ZIP-export hierheen'),
-    h('p', { class: 'muted hint' }, compact ? 'Sleep een ZIP hierheen of klik' : 'of klik om te kiezen \u00b7 info.csv + .py-bestanden'));
+    h('p', { class: 'drop-title' }, compact ? 'Andere export of Planner inlezen' : 'Sleep je exports hierheen'),
+    h('p', { class: 'muted hint' }, compact
+      ? 'Dodona-ZIP en/of Planner (.xlsx)'
+      : 'Dodona-ZIP \u00b7 optioneel samen met de Planner-export (.xlsx) voor het lesrooster'));
 
     return h('section', { class: 'card', 'aria-label': 'ZIP-export importeren' }, zone, input, errors);
   }
@@ -307,10 +307,15 @@
     const root = h('section', { class: 'v-import', 'aria-labelledby': 'import-title' },
       h('h2', { id: 'import-title' }, 'Importeren'));
 
+    const planner = DD.plannerUI ? DD.plannerUI.card(state, app) : null;
     if (ds) {
       // Na de import eerst het resultaat; de dropzone wordt een compacte balk onderaan.
-      root.append(summaryCard(ds), classesCard(ds, state, app), nextStepsCard(state, app), dropZone(app, true));
+      root.append(summaryCard(ds));
+      // Het Planner-voorstel maakt zelf ontbrekende klassen aan; dan is de klassenkaart overbodig.
+      root.append(planner || classesCard(ds, state, app));
+      root.append(nextStepsCard(state, app), dropZone(app, true));
     } else {
+      if (planner) root.append(planner);
       root.append(dropZone(app, false), nextStepsCard(state, app));
     }
     root.append(privacyBox(app, !!ds), csvDetails(app));

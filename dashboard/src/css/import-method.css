@@ -89,3 +89,16 @@
 .v-import .drop-zone--compact .drop-title { font-size: 1rem; }
 .v-import .drop-zone--compact .hint { margin: 0; }
 .v-import .privacy-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: 0 .25rem; font-size: .85rem; }
+
+/* Voorstel "Lesrooster uit Planner" (ook gebruikt in Instellingen) */
+.pl-card { border-color: var(--brand-soft); }
+.pl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .6rem; }
+.pl-head h3 { margin: 0; }
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .75rem; margin-bottom: .5rem; }
+.pl-class { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .75rem; background: var(--surface); }
+.pl-class h4 { margin: 0 0 .35rem; color: var(--brand); font-size: .95rem; }
+.pl-item { display: grid; grid-template-columns: auto 1fr; column-gap: .5rem; align-items: center; padding: .3rem .25rem; border-radius: var(--radius-small); cursor: pointer; transition: background-color var(--motion-fast) var(--ease-standard); }
+.pl-item:hover { background: var(--brand-tint); }
+.pl-main { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pl-sub { grid-column: 2; font-size: .8rem; color: var(--muted); }
+.pl-note { font-size: .85rem; margin: .25rem 0 .75rem; }
