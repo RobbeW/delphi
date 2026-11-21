@@ -67,7 +67,6 @@ a { color: var(--brand-dark); }
 }
 .app-title { display: flex; gap: .7rem; align-items: center; min-width: 0; }
 .app-title h1 { font-size: 1.1rem; margin: 0; font-weight: 800; }
-.app-subtitle { margin: 0; font-size: .78rem; color: var(--muted); }
 .app-logo { display: inline-grid; width: 40px; height: 40px; flex: 0 0 auto; }
 .app-logo svg { display: block; }
 
@@ -102,8 +101,6 @@ a { color: var(--brand-dark); }
 
 main { flex: 1; width: min(1320px, 100%); margin: 0 auto; padding: clamp(1rem, 2.4vw, 1.75rem); }
 main:focus { outline: none; }
-.app-footer { color: var(--muted); font-size: .76rem; padding: .9rem clamp(1rem, 3vw, 2rem); border-top: 1px solid var(--line); text-align: center; }
-.app-footer p { margin: 0; }
 
 /* ---- Bouwstenen (CONTRACTS.md §8) ---- */
 .card {
@@ -239,7 +236,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .intro__content { display: grid; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; }
 .intro__title { margin: 0; font-size: 2rem; color: #fff; }
 .intro__title:focus { outline: none; }
-.intro__tagline { margin: 0; color: var(--brand-soft); font-size: 1.05rem; }
 
 /* Meldingen */
 .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
@@ -265,6 +261,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {
-  .app-header, .context-bar, .app-footer, .toasts, .toolbar, .splash, .intro { display: none !important; }
+  .app-header, .context-bar, .toasts, .toolbar, .splash, .intro { display: none !important; }
   body { background: #fff; }
 }

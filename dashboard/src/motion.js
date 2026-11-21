@@ -136,13 +136,12 @@
     if (reduced() || typeof document === 'undefined') return;
     const h = DD.util.h;
     const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Oefenpatronen programmeren');
-    const tag = h('p', { class: 'intro__tagline' }, 'Project Delphi · lokaal en offline');
     const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oefenpatronen programmeren' },
-      h('div', { class: 'intro__content' }, brandMark(112, true), title, tag));
+      h('div', { class: 'intro__content' }, brandMark(112, true), title));
     document.body.appendChild(root);
     title.focus({ preventScroll: true });
-    [title, tag].forEach((n, i) => n.animate && n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 300, delay: 400 + i * 120, easing: EASE_OUT, fill: 'backwards' }));
+    if (title.animate) title.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 300, delay: 400, easing: EASE_OUT, fill: 'backwards' });
     const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
     let closed = false;
     const close = () => {

@@ -76,7 +76,6 @@ a { color: var(--brand-dark); }
 }
 .app-title { display: flex; gap: .7rem; align-items: center; min-width: 0; }
 .app-title h1 { font-size: 1.1rem; margin: 0; font-weight: 800; }
-.app-subtitle { margin: 0; font-size: .78rem; color: var(--muted); }
 .app-logo { display: inline-grid; width: 40px; height: 40px; flex: 0 0 auto; }
 .app-logo svg { display: block; }
 
@@ -111,8 +110,6 @@ a { color: var(--brand-dark); }
 
 main { flex: 1; width: min(1320px, 100%); margin: 0 auto; padding: clamp(1rem, 2.4vw, 1.75rem); }
 main:focus { outline: none; }
-.app-footer { color: var(--muted); font-size: .76rem; padding: .9rem clamp(1rem, 3vw, 2rem); border-top: 1px solid var(--line); text-align: center; }
-.app-footer p { margin: 0; }
 
 /* ---- Bouwstenen (CONTRACTS.md §8) ---- */
 .card {
@@ -248,7 +245,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .intro__content { display: grid; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; }
 .intro__title { margin: 0; font-size: 2rem; color: #fff; }
 .intro__title:focus { outline: none; }
-.intro__tagline { margin: 0; color: var(--brand-soft); font-size: 1.05rem; }
 
 /* Meldingen */
 .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
@@ -274,7 +270,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {
-  .app-header, .context-bar, .app-footer, .toasts, .toolbar, .splash, .intro { display: none !important; }
+  .app-header, .context-bar, .toasts, .toolbar, .splash, .intro { display: none !important; }
   body { background: #fff; }
 }
 
@@ -501,19 +497,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 <header class="app-header">
   <div class="app-title">
     <span class="app-logo" id="app-logo" aria-hidden="true"></span>
-    <div>
-      <h1>Oefenpatronen programmeren</h1>
-      <p class="app-subtitle">Project Delphi · offline</p>
-    </div>
+    <h1>Oefenpatronen programmeren</h1>
   </div>
   <nav class="app-nav" aria-label="Hoofdnavigatie"><ul id="nav"></ul></nav>
 </header>
 <div id="context-bar" class="context-bar" aria-live="polite"></div>
 <main id="main" tabindex="-1"></main>
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
-<footer class="app-footer">
-  <p>Inzendingen tonen niet alle leeractiviteiten · geen rangschikking · geen gemeten studietijd</p>
-</footer>
 <noscript><p class="empty">Deze toepassing vereist JavaScript.</p></noscript>
 <script>
 /* ---- util.js ---- */
@@ -884,13 +874,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     if (reduced() || typeof document === 'undefined') return;
     const h = DD.util.h;
     const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Oefenpatronen programmeren');
-    const tag = h('p', { class: 'intro__tagline' }, 'Project Delphi · lokaal en offline');
     const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oefenpatronen programmeren' },
-      h('div', { class: 'intro__content' }, brandMark(112, true), title, tag));
+      h('div', { class: 'intro__content' }, brandMark(112, true), title));
     document.body.appendChild(root);
     title.focus({ preventScroll: true });
-    [title, tag].forEach((n, i) => n.animate && n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 300, delay: 400 + i * 120, easing: EASE_OUT, fill: 'backwards' }));
+    if (title.animate) title.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 300, delay: 400, easing: EASE_OUT, fill: 'backwards' });
     const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
     let closed = false;
     const close = () => {
