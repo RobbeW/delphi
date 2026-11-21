@@ -1,0 +1,22 @@
+/* Leerlingkaart als PDF (view .v-report) */
+.v-report h2 { margin-bottom: .25rem; }
+.v-report .report-layout { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.v-report .report-controls { margin-bottom: 0; }
+.v-report .report-controls .field { margin-bottom: .75rem; }
+.v-report .report-controls select { width: 100%; font: inherit; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); min-width: 0; }
+.v-report .report-controls fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .75rem .6rem; margin: 0 0 .75rem; min-width: 0; }
+.v-report .report-controls legend { font-weight: 600; color: var(--ink); padding: 0 .3rem; font-size: .9rem; }
+.v-report .report-option { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-size: .92rem; cursor: pointer; }
+.v-report .report-option input { margin-top: .25rem; }
+.v-report .report-option small { display: block; color: var(--muted); font-size: .8rem; }
+.v-report .report-option input:disabled, .v-report .report-option input:disabled + span { opacity: .55; cursor: not-allowed; }
+.v-report .report-controls > .muted { font-size: .85rem; }
+.v-report .report-preview { display: flex; flex-direction: column; align-items: center; gap: .75rem; min-width: 0; }
+.v-report .report-preview > .caveat { width: 100%; margin: 0; }
+.v-report .report-sheet { position: relative; width: 100%; max-width: 640px; aspect-ratio: 210 / 297; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 4px; box-shadow: var(--shadow); }
+.v-report .report-sheet iframe { position: absolute; left: 0; top: 0; width: 794px; height: 1123px; border: 0; background: #fff; transform-origin: 0 0; transform: scale(.7); }
+.v-report .report-actions { margin: 0; justify-content: center; }
+@media (max-width: 760px) {
+  .v-report .report-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .v-report { display: none !important; } }

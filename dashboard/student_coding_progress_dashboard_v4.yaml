@@ -1,0 +1,1355 @@
+# Implementation brief v4: class-aware exercise outcomes, spacing, announced evaluations and individual reports.
+# The example regression fixture contains no direct student identifiers. Modelled time is not measured study duration.
+# Implementation brief v4: lesson-aware first-accepted exercise counts, report cards, cross-context progression and clustered activity-span estimation.
+# Source numbers are anonymised regression expectations. They are not grades or claims of actual study time.
+# Implementation brief v3: evaluation announcements, one-page PDF student cards, and optional activity-span heuristic.
+# All estimated time quantities are model-based proxies, never measured study duration.
+specification:
+  id: student-coding-progress-dashboard
+  version: 4.0.0
+  status: implementation_brief
+  title: Leerlingendashboard programmeeroefeningen
+  interface_language: nl-BE
+  timezone: Europe/Brussels
+  output: Single standalone index.html with embedded CSS and JavaScript
+  objective: Give teachers and students an evidence-aware view of distributed coding practice, exercise 
+    attempts and first observed accepted solutions inside and outside configured lesson hours, revisits, 
+    preparation-window activity, and a printable individual report.
+  central_question: How can observed submission histories, a configured timetable and announced evaluation 
+    dates support reflection on distributed practice without equating exercise counts or estimated minutes 
+    with learning?
+  primary_users:
+    - teacher
+    - student_via_individual_report
+  priorities:
+    - Distribution across separate calendar days and ISO weeks
+    - Return to earlier exercises on later dates
+    - Contextualisation against scheduled class periods
+    - Distribution of practice before evaluations
+    - Evidence-aware formative feedback and self-regulated learning
+    - Elapsed opportunity window between classroom announcement and evaluation
+    - Single-student A4 printable PDF feedback card
+    - Optional and explicitly labelled estimated submission-activity span (not time-on-task)
+    - Distinct attempted exercises versus first-observed accepted exercises (no double counting)
+    - Comparison of scheduled-lesson versus out-of-lesson submissions, outcomes and estimated spans
+    - Cross-context exercise journeys (started outside, accepted during a lesson, and vice versa)
+    - 'Exercise-level progression: errors, eventual acceptance, unfinished attempts and later revisits'
+    - Teacher-configured 30-minute cluster gap plus 5-minute allowance as the default descriptive heuristic
+  expressly_excluded:
+    - Mandatory-versus-optional exercise designation
+    - Assignment completion percentages or quota tracking
+    - Public leaderboards, rankings, streak pressure or productivity scores
+    - Claims that practice frequency demonstrates mastery or retrieval
+    - Automatic execution or grading of student-written Python code
+    - Server-side storage, accounts or authentication
+    - Reporting an inferred activity span as actual study time, concentration, perseverance or cognitive 
+      effort
+    - Predicting exam performance from submission timestamps or modeled minutes
+    - Calling outside-timetable activity homework or at-home study without direct evidence
+    - Counting multiple correct submissions of one exercise as multiple completed exercises
+    - Counting one exercise twice in total simply because it was attempted in two contexts
+    - Assuming a student personally heard an announcement on a date-only classroom announcement
+revision_notes:
+  reviewed_from: 3.0.0
+  reason: Apply the real class-hours analysis and exercise-by-context accounting rules validated against the
+    anonymised 3NW2 sample.
+  changes:
+    - Make first observed correct event (not number of correct submissions) the single attribution point for
+      newly accepted exercise outcomes.
+    - Deduplicate attempted exercises across lesson and outside-lesson contexts, exposing the overlap 
+      explicitly.
+    - Classify submission events by lesson timetable; separately intersect full cluster intervals with 
+      lesson periods to allocate modelled seconds without double-counting the allowance.
+    - Default to selected 30-minute clustering and five-minute initial allowance while labelling activity 
+      spans as estimates only.
+    - Use the test announcement date, test date and holiday overrides to contextualise a one-page learner 
+      card.
+    - Keep the announcement date in provisional descriptive reporting when its time is unknown, but exclude 
+      same-day events from strict post-announcement claims.
+    - Add privacy-preserving regression fixture and reconciliation tests for the observed class sample.
+technology:
+  architecture: offline_client_side_monolith
+  delivery:
+    required:
+      - index.html
+    optional:
+      - README.md
+    offline_required: true
+    external_network_requests: forbidden
+    third_party_cdns: forbidden
+    css_and_javascript: inline
+    zip_parser: Bundle a vetted licensed ZIP parser within index.html. It must support lazy extraction of 
+      code files and stream/progress-aware CSV reading where possible.
+    optional_xlsx_parser: If XLSX is supported, bundle its parser in the HTML. No runtime CDN.
+    pdf_export: In-browser PDF generation with bundled, vetted JavaScript library and/or A4 print-to-PDF 
+      stylesheet; offline only.
+  implementation: Vanilla JavaScript, accessible HTML, inline SVG/Canvas and locally bundled ZIP/PDF 
+    parsers; no CDN or remote requests.
+  processing:
+    - Process imported archives locally and do not transmit personal data.
+    - Index metadata first; load Python source only for user-selected code comparisons.
+    - Keep the interface responsive when parsing thousands of submissions.
+    - Avoid expensive recomputation by caching aggregates per class/student/date.
+    - Never execute, eval, compile, or send student source code to a remote service.
+    - Group submissions into descriptive activity clusters only when the optional heuristic is enabled.
+    - Render printable reports using the selected student only; do not leak class arrays into export 
+      templates.
+    - Compute first-observed correct results from the full available submission history before filtering to 
+      an evaluation window; keep the data-coverage limitation visible.
+    - Compute session clusters on the full per-student chronological sequence before intersecting modeled 
+      intervals with lesson periods; never restart the five-minute allowance at a timetable boundary.
+    - Keep counts of events, distinct exercises and modelled time as separate data series throughout the 
+      application and exports.
+  language_rule: All UI labels, help text, feedback and export labels in Dutch (Belgium).
+import_contract:
+  primary_source:
+    format: ZIP
+    structure:
+      metadata_file: info.csv
+      python_files: '**/*.py'
+      metadata_links_to_source: filename
+    observed_csv_fields:
+      - filename
+      - id
+      - username
+      - last_name
+      - first_name
+      - full_name
+      - email
+      - labels
+      - status
+      - submission_id
+      - name_nl
+      - exercise_id
+      - created_at
+    student_key: id
+    exercise_key: exercise_id
+    event_key: submission_id
+    class_source: labels
+    exercise_title: name_nl
+    source_pointer: filename
+    timestamp: created_at
+    timestamp_example: 2026-10-19 11:50:25 +0200
+    status_dictionary:
+      correct: accepted
+      wrong: incorrect_result
+      compilation error: syntax_or_compilation_error
+      runtime error: runtime_error
+      '': unattempted_candidate
+    empty_placeholder_handling: A row without a submission ID, status, or created_at may be an 
+      exercise-without-submission placeholder. Verify its metadata and source-file structure. Do not treat 
+      it as an attempt, success, failure, zero effort, or an assigned task. Preserve the exercise as 
+      available/observed in the export.
+    identity_and_class:
+      - Resolve multiple class labels conservatively; ask teacher to confirm ambiguous cases.
+      - Do not infer the student's class from ZIP folder names or personal names.
+      - Keep unlabeled accounts in an unmapped group until manually classified.
+      - Allow a teacher to exclude teacher/test accounts from class dashboards.
+      - Preserve stable source identifiers when assigning a student to a configured class.
+    source_folder_use:
+      - Preserve course/chapter folder strings as contextual metadata.
+      - Do not automatically claim that a folder is a validated concept tag.
+      - Do not infer required/optional status from folders.
+  secondary_source:
+    formats:
+      - CSV
+      - XLSX
+    purpose: Support future submission exports or import variants.
+    column_mapping: Guided mapping for student, exercise, attempt, timestamp and status.
+    never_assume: That a CSV/XLSX row represents a required assignment.
+  validation:
+    - Ensure every nonempty filename points to an archive member.
+    - Check duplicate and conflicting submission IDs.
+    - Parse explicit UTC offsets before converting to Europe/Brussels local time.
+    - Show total archive members, records, real attempts, placeholders and invalid rows.
+    - Explain unknown status codes instead of silently treating them as failures.
+    - Show a sample of mapped records, without leaking other student data in exports.
+    - Handle large/malformed archives safely, including path traversal and ZIP bombs.
+    - Preserve original raw status, submitted timestamp and filename for traceability.
+model:
+  entities:
+    class:
+      fields:
+        - class_id
+        - display_name
+        - timezone
+        - active
+        - student_ids
+    student:
+      fields:
+        - student_id
+        - name
+        - class_ids
+        - mapped_status
+    exercise:
+      fields:
+        - exercise_id
+        - title
+        - course_path
+        - observed_in_catalogue
+      note: No required_or_optional field.
+    attempt:
+      fields:
+        - submission_id
+        - student_id
+        - exercise_id
+        - submitted_at_original
+        - submitted_at_local
+        - local_calendar_date
+        - raw_status
+        - normalised_status
+        - source_filename
+        - source_hash_nullable
+        - lesson_context_derived
+        - is_first_observed_correct_derived
+      lesson_context_derived_values:
+        - scheduled_lesson
+        - outside_scheduled_lesson
+        - unknown
+    unattempted_placeholder:
+      fields:
+        - student_id
+        - exercise_id
+        - source_filename
+        - metadata_origin
+      note: Excluded from attempt counts, outcome counts and active-day calculations.
+    lesson_slot:
+      fields:
+        - slot_id
+        - class_id
+        - weekday_iso
+        - start_local
+        - end_local
+        - effective_from
+        - effective_until
+    lesson_exception:
+      fields:
+        - exception_id
+        - class_id
+        - date
+        - type
+        - replacement_slots
+      types:
+        - cancelled
+        - holiday
+        - additional_lesson
+        - rescheduled
+    evaluation:
+      fields:
+        - evaluation_id
+        - class_id
+        - title
+        - starts_at_local
+        - date_only_evaluation
+        - internal_planned_on_optional
+        - student_announcement_date
+        - student_announcement_time_optional
+        - duration_optional
+        - status
+      statuses:
+        - upcoming
+        - completed
+        - cancelled
+      note: No assignment scope or exercise designation is needed.
+      announcement_semantics:
+        internal_planned_on_optional: Teacher-facing internal planning milestone; never used to score or 
+          infer student preparation.
+        student_announcement_date: The date the evaluation was communicated to the class. Required only for 
+          announcement-window metrics.
+        student_announcement_time_optional: If known, precise cutoff for activity on announcement date.
+        student_absence: Announcement to the class does not establish that every student attended or 
+          received it.
+    activity_cluster:
+      fields:
+        - student_id
+        - local_calendar_date
+        - cluster_index
+        - first_submission_at
+        - last_submission_at
+        - submission_count
+        - observed_span_minutes
+        - estimated_span_minutes
+        - method_version
+        - assumed_start_at
+        - estimated_interval_end_at
+        - minutes_inside_scheduled_lessons
+        - minutes_outside_scheduled_lessons
+        - minutes_unknown_lesson_context
+      is_derived: true
+      note: Derived from full student-day sequence; allocate its single modeled interval by timetable 
+        overlap, preserving raw seconds until display. Never infer actual study time.
+    student_pdf_card:
+      fields:
+        - student_id
+        - class_id
+        - selected_window
+        - evaluation_id_nullable
+        - rendered_at
+        - included_sections
+        - methodology_note
+        - newly_accepted_by_context
+        - attempted_exercises_by_context
+        - context_overlap_count
+        - practice_days_by_context
+        - estimated_activity_span_by_context
+      note: Single-student printable report. Keep class/out-of-class completion separate and mark dates with
+        unknown announcement time as provisionally included.
+    exercise_outcome_derived:
+      fields:
+        - student_id
+        - exercise_id
+        - first_observed_attempt_at
+        - first_observed_accepted_at_nullable
+        - first_observed_accepted_submission_id_nullable
+        - first_observed_accepted_lesson_context_nullable
+        - data_coverage_warning
+      derivation: Choose earliest timestamped correct event for a student and exercise across all imported 
+        historical events. Never persist this as a replacement for raw attempts.
+      note: First observed accepted is not proof of first-ever success when archive coverage is incomplete.
+    student_window_context_summary_derived:
+      fields:
+        - student_id
+        - selected_window
+        - attempt_count_by_context
+        - distinct_attempted_exercise_ids_by_context
+        - newly_accepted_exercise_ids_by_context
+        - context_overlap_exercise_ids
+        - resumed_while_unfinished_exercise_ids
+        - later_review_after_success_ids
+        - activity_minutes_by_context
+        - unknown_context_count
+      note: Attempted sets may overlap across contexts. Newly accepted sets are mutually exclusive when the 
+        first observed correct timestamp has exactly one context.
+  rules:
+    - Preserve all real attempts, including same-code resubmissions.
+    - Count an exercise as accepted once a correct attempt is observed.
+    - A student may have multiple attempts at an exercise on one or several dates.
+    - Placeholder rows do not become submission events.
+    - Do not conflate distinct exercises with assigned exercise completion.
+    - Never rank students using raw attempt totals or accepted exercise totals.
+    - Course-path groupings can be displayed but are not proof of knowledge domains.
+    - Completed or solved exercise means one distinct (student_id, exercise_id) with an observed correct 
+      submission; for newly completed in a window, assign exactly one first observed accepted timestamp to 
+      exactly one context.
+    - Attempted inside/outside counts measure distinct exercise IDs with at least one attempt in each 
+      context. They may overlap; display intersection and union instead of summing as if disjoint.
+    - If an exercise was accepted before the selected window, further correct submissions are 
+      reattempts/revisits rather than a newly accepted exercise within that window.
+    - No correct attempt by the observation cutoff means not yet accepted in the data, not an educational 
+      judgement that the exercise was failed.
+    - Scheduled lesson labels mean timestamp overlap only. The outside label is never a home-study 
+      indicator.
+teacher_settings:
+  navigation_label_nl: Instellingen
+  persistent_tabs:
+    - classes
+    - timetables
+    - calendar_exceptions
+    - evaluations
+    - analysis_preferences
+    - data_and_privacy
+    - student_report_export
+  classes:
+    interface_label_nl: Klassen
+    create_fields:
+      - class_name
+      - class_code
+      - optional_school_year
+    actions:
+      - Create, edit, archive and delete a class configuration.
+      - Detect class codes from imported labels and suggest new class entries.
+      - Match imported student IDs to class entries with a review screen.
+      - Permit manual reassignment for mislabeled or ambiguous accounts.
+      - Keep unmapped/test/teacher accounts outside class aggregates by default.
+    constraints:
+      - No class leaderboard or interclass competition.
+      - Do not silently merge two students who happen to share a name.
+      - Keep existing submission history unchanged when class mapping is edited.
+  timetables:
+    interface_label_nl: Lesrooster
+    editor: Weekly timetable grid with keyboard-accessible add/edit form.
+    slot_fields:
+      - weekday (Monday through Sunday)
+      - local start time (HH:MM)
+      - local end time (HH:MM)
+      - effective date range
+    features:
+      - Multiple class periods per day, with overlap validation.
+      - Copy a weekly timetable to another class.
+      - Display scheduled periods behind observed submission timestamps.
+      - Support timetable revisions mid-year without rewriting historical classifications.
+      - Display independent columns for submissions, distinct exercises attempted and first observed 
+        accepted exercises by timetable classification.
+      - Preview how timetable changes affect unique exercise outcomes and modelled time allocations, without
+        altering original submission records.
+      - Show "Lescontext onbekend" where a student has no valid class schedule instead of treating activity 
+        as out of class.
+    examples:
+      - weekday: monday
+        start: 11:15
+        end: 12:05
+        effective_from: '2026-10-26'
+        effective_until:
+      - weekday: thursday
+        start: 08:30
+        end: 09:20
+        effective_from: '2026-10-26'
+        effective_until:
+    classification:
+      inside_slot: Binnen gepland lesmoment
+      outside_slot: Buiten gepland lesmoment
+      unresolved: Lescontext onbekend
+    caveat: Inside a scheduled period does not prove the student was in class; outside a scheduled period 
+      does not prove independent study, homework, or time actually spent practising.
+  calendar_exceptions:
+    interface_label_nl: Afwijkingen en vrije dagen
+    actions:
+      - Cancel a single lesson or all class periods on a date.
+      - Add a replacement or additional class period.
+      - Add holidays or nonteaching days for analysis context.
+      - Display a preview of affected submission classifications.
+    precedence: Date-specific exceptions override the recurring timetable. Resolve ambiguous overlaps 
+      visibly rather than guessing.
+    example:
+      - class_id: 3nw2
+        date: '2026-11-02'
+        type: holiday
+        replacement_slots: []
+      - class_id: 3nw2
+        date: '2026-11-05'
+        type: holiday
+        replacement_slots: []
+    note: A configured holiday cancels the normal weekly lesson and reclassifies submitted events as outside
+      scheduled lessons; it does not prove the student practised at home.
+  evaluations:
+    interface_label_nl: Evaluaties
+    create_fields:
+      - class_id
+      - title
+      - date
+      - start_time
+      - optional_duration_minutes
+      - internal_planned_on_optional
+      - student_announcement_date_optional
+      - student_announcement_time_optional
+    actions:
+      - Add, edit, cancel and remove evaluation events.
+      - Show evaluations on class/student activity calendars.
+      - Select one evaluation as a focus for the preparation analysis.
+      - Support several evaluations within a short period without conflating their windows.
+      - Record when the test was first announced to students; keep separate from the internal planning date.
+      - Show announced-to-test interval in the teacher calendar and individual student timeline.
+      - If the announcement date changes, log the correction locally in teacher settings and recalculate 
+        derived metrics.
+      - Leave announcement date blank when unknown; do not backfill from test date or first submission.
+    no_requirement: No assignment requirement or per-exercise compulsory/optional marking.
+    precise_window_rule: Use evaluation start time as the exclusive cutoff for earlier submissions. If only 
+      an evaluation date is known, exclude submissions on that date from the preceding-days analysis and 
+      state that rule in the UI.
+    validation:
+      - Announcement date, if present, must be no later than the evaluation date; check timestamp order if 
+        both times known.
+      - Internal planned-on date is optional and must be no later than evaluation date; it is not the 
+        student-facing announcement.
+      - If announcement is date-only, submissions on that local date have ambiguous relative order and are 
+        excluded from strictly-before/strictly-after counts.
+      - Support evaluations that are postponed; preserve the currently communicated date and make changes 
+        explicit.
+      - If the evaluation itself is date-only, exclude that date from pre-evaluation analysis as in v2.
+      - Date-only announcement allows a descriptive inclusive reporting window, but keep events on that date
+        visibly timing-ambiguous. Separately compute strictly-after-announcement figures beginning the 
+        following date.
+      - Do not describe all activity on the announcement date as definitely performed after students were 
+        informed.
+    example:
+      class_id: 3nw2
+      title: Toets selectie in Python
+      internal_planned_on_optional:
+      student_announcement_date: '2026-10-26'
+      student_announcement_time_optional:
+      date: '2026-11-12'
+      start_time:
+      date_only_evaluation: true
+    reporting_window_policy:
+      date_only_announcement: Use inclusive local announcement date for the descriptive report period, 
+        flagged as provisional; events on that date have unknown ordering versus actual announcement. Strict
+        post-announcement metrics exclude that local date.
+      known_announcement_time: Use exact timestamp for both inclusive reporting and strict post-announcement
+        windows; events at or before announcement time are not post-announcement.
+      test_date_only: Exclude test date itself from the pre-test report; latest included local date is the 
+        previous calendar date.
+      known_test_start: Exclude submission timestamps on or after start time; include same-day earlier 
+        attempts as clearly pre-test.
+      labels_nl:
+        report_period: Rapportperiode vanaf aankondigingsdatum (inclusief, tijdstip onbekend)
+        strict_post_announcement: Zeker na aankondiging
+        ambiguous_announcement_day: 'Dag van aankondiging: volgorde onbekend'
+  analysis_preferences:
+    editable:
+      practice_window_days:
+        default: 28
+        min: 7
+        max: 90
+      evaluation_lookback_days:
+        default: 21
+        min: 7
+        max: 90
+      suggested_practice_days_per_week:
+        default: 3
+        min: 1
+        max: 7
+      minimum_days_for_revisit:
+        default: 2
+        min: 1
+        max: 21
+      last_minute_window_days:
+        default: 2
+        min: 1
+        max: 7
+      cluster_gap_minutes:
+        default: 30
+        min: 5
+        max: 120
+      activity_span_enabled:
+        default: true
+        type: boolean
+        description: Enabled by default as a supporting, explicitly modelled time-span indicator; never 
+          actual study time or a performance score.
+      pre_first_submission_allowance_minutes:
+        default: 5
+        min: 0
+        max: 15
+        description: Hypothetical work before each cluster’s first submission; not observed.
+      include_activity_span_on_pdf:
+        default: true
+        type: boolean
+        description: Display as contextual estimated activity span, split inside/outside lessons if 
+          timetable is configured, alongside an explicit caveat. Teacher may disable.
+    caveats:
+      - Heuristic planning defaults, not scientifically validated universal cutoffs.
+      - A practice-day target is pedagogical scaffolding, never a student grade.
+      - Submission clusters are not measured study blocks or time-on-task.
+      - A class announcement date defines an opportunity window, not evidence of individual notification.
+      - The cluster-gap and five-minute defaults are configurable heuristics, not scientifically established
+        study-duration estimates.
+      - Do not encourage longer inferred activity spans; prefer separate practice days and revisits.
+      - The five-minute allowance is added once to each submission cluster and must not be repeated when its
+        interval crosses a lesson boundary.
+      - Round only after summing raw second-based intervals per report context, so displayed totals 
+        reconcile.
+      - Excluding lesson periods means classifying events by timestamp and intersecting modelled time 
+        intervals with slots, NOT dropping whole practice days or resetting activity clusters.
+  persistence:
+    teacher_configuration:
+      supported: true
+      export_format: JSON
+      import_format: JSON
+      storage: The teacher may explicitly save non-personal settings (class names, lesson timetable, 
+        exceptions and evaluations) locally. Use opt-in browser storage or downloadable configuration JSON 
+        with clear controls.
+    pupil_identifiers:
+      default: volatile_browser_memory
+      caution: Student mapping configurations may contain personal identifiers. Do not silently persist them
+        to localStorage or embed them in shared settings.
+    controls:
+      - import_settings
+      - export_settings
+      - reset_settings
+      - clear_imported_student_data
+  student_report_export:
+    interface_label_nl: Leerlingkaart als PDF
+    controls:
+      - Select class
+      - Select exactly one student
+      - Choose reporting window or evaluation
+      - Choose whether to show name or pseudonym
+      - Preview A4 portrait one-page layout
+      - Download PDF
+      - Print / Save as PDF
+      - Toggle display of class versus outside-class lens without removing either from the underlying 
+        calculations.
+      - Show attempted and newly accepted unique exercises by context, plus shared attempted exercise count.
+      - Show provisional announcement-day inclusion warning when precise announcement time is not 
+        configured.
+    export_must_be_single_student: true
+    no_email_or_raw_code: true
+    optional_activity_span_in_pdf: true
+    file_naming: leerlingkaart_<classcode>_<student-token>_<YYYY-MM-DD>.pdf (sanitised, no email address)
+    batch_export:
+      default: false
+      future_scope: Separate teacher-authorised per-student files only, never a combined document exposing 
+        classmates.
+    copy_nl: Deze kaart toont inzendingen binnen en buiten geplande lesmomenten, opgeloste oefeningen en 
+      oefenpatronen. Geschatte activiteitsspanne is geen gemeten studietijd; buiten lesuren betekent niet 
+      noodzakelijk thuis.
+analytics:
+  evidence_policy:
+    directly_observed:
+      - Attempts, results, distinct exercises and dates from valid source rows.
+      - Exercise revisits separated by one or more calendar dates.
+      - Submission timing relative to a teacher-configured schedule or evaluation.
+      - Announced evaluation date as explicitly entered by teacher (not proof of receipt by every student).
+      - First/last attempt times and observed gaps within a day.
+      - First observed correct attempt of each exercise, as derived from historical accepted events and 
+        validated IDs.
+      - Whether an exercise received submissions in both configured lesson and outside-lesson contexts.
+    behavioural_proxies:
+      - Distributed recorded practice and near-evaluation concentration.
+      - Variation in exercise types or course folders where metadata supports it.
+      - Potential revision opportunities after accepted attempts.
+      - Observed activity inside the announced-to-evaluation window (general programming unless content 
+        mapping exists).
+      - Optional model-based activity-span estimate using gap-separated submission clusters.
+      - First observed acceptance during a scheduled lesson versus outside lesson hours, never necessarily 
+        where the work was done.
+      - An exercise started outside lessons and first accepted inside, or vice versa, as an observable 
+        cross-context trajectory.
+    never_claim:
+      - Independent retrieval from memory
+      - True cognitive effort, motivation or concentration
+      - Attendance, homework, or independent work from timetable alone
+      - Mastery, exam readiness or learning gains from counts alone
+      - Actual study duration or active keyboard time, even when an estimated activity span is displayed.
+      - A student procrastinated solely because no submissions occurred after announcement.
+      - That a lesson-timestamp submission was written entirely during the lesson.
+      - That the first observed correct solution was first ever correct when export history is incomplete.
+      - That the sum of unique exercises attempted inside and outside lessons equals unique exercises 
+        overall when cross-context overlap exists.
+  units:
+    attempt: One timestamped submission event.
+    practice_day: One local calendar date with at least one actual attempt.
+    exercise_revisit: The same exercise attempted on at least two separate local dates.
+    later_review_after_success: An accepted exercise submitted again on a later date.
+    submission_cluster: A group of consecutive submission events separated by at most the configurable gap; 
+      purely descriptive, not a measured study block.
+    announcement_window: Time from a teacher-entered classroom announcement until the evaluation starts; 
+      date-only announcement day is ambiguous.
+    observed_cluster_span: Elapsed time from first submission to last submission in one gap-delimited 
+      cluster.
+    modelled_cluster_span: Observed cluster span plus optional pre-first-submission allowance; not observed 
+      actual work.
+    attempted_exercise: One unique student_id and exercise_id with at least one real attempt in the selected
+      window; independently counted in each lesson context where attempted.
+    accepted_exercise: One unique student_id and exercise_id with at least one correct event observed; not 
+      the total number of correct submissions.
+    newly_accepted_exercise_in_window: An exercise whose first observed correct event over all available 
+      history occurs within the selected report window, assigned to the timestamp context of that one event.
+    exercise_attempted_in_both_contexts: An exercise ID with >=1 attempt inside scheduled lessons and >=1 
+      attempt outside them in the window; belongs to both attempted sets but only once to their union.
+    later_return_while_unfinished: An exercise with attempted work on different local dates before a first 
+      accepted event, or without accepted status yet by window end.
+    modelled_time_by_context: Overlap of one full-cluster assumed interval with scheduled-lesson intervals, 
+      leaving the rest outside (or unknown without configured timetable).
+    reporting_window_announcement_date_only: The announcement date through the day before a date-only test, 
+      inclusive for descriptive reporting with an ambiguous-announcement-day caveat.
+  metrics:
+    primary:
+      - practice_days_per_iso_week
+      - distinct_practice_days_in_lookback
+      - gaps_between_practice_days
+      - first_and_last_observed_practice_date
+      - exercise_revisit_count
+      - later_review_after_success_count
+      - distribution_across_weeks_before_evaluation
+      - practice_days_before_evaluation
+      - days_with_submissions_after_announcement_before_evaluation
+      - first_observed_submission_after_announcement
+      - elapsed_time_to_first_observed_submission_after_announcement_if_available
+      - distribution_of_observed_practice_across_announcement_window
+    secondary:
+      - attempt_count
+      - distinct_exercises_attempted
+      - distinct_exercises_accepted
+      - incorrect_to_accepted_trajectories
+      - code_changed_vs_unchanged_resubmissions
+      - number_of_clusters_by_day_optional
+      - observed_span_minutes_by_day_optional
+      - modelled_activity_span_minutes_by_day_optional
+      - newly_accepted_distinct_exercises_in_window
+      - distinct_attempted_exercises_by_lesson_context
+      - newly_accepted_exercises_by_lesson_context
+      - distinct_exercises_attempted_in_both_contexts
+      - distinct_practice_days_by_lesson_context
+      - revisits_before_acceptance_by_context
+      - later_revisits_after_success_by_context
+    timetable_aware:
+      - events_during_scheduled_periods
+      - events_outside_scheduled_periods
+      - distinct_outside_slot_practice_days
+      - fraction_of_observed_activity_during_scheduled_periods
+      - estimated_span_seconds_inside_lesson_optional
+      - estimated_span_seconds_outside_lesson_optional
+      - estimated_span_seconds_unknown_lesson_context_optional
+      - first_accepted_inside_scheduled_lessons
+      - first_accepted_outside_scheduled_lessons
+      - first_accepted_unknown_context
+      - attempted_exercise_overlap_inside_outside
+    banned:
+      - required_exercise_completion_percentage
+      - optional_exercise_completion_percentage
+      - effort_score
+      - discipline_score
+      - claimed_actual_study_minutes
+      - class_study_hour_rankings
+      - grading_based_on_clustered_activity_span
+      - double_count_cross_context_exercises_in_total
+      - home_study_minutes_inferred_from_outside_class_submissions
+      - count_correct_submission_events_as_completed_exercises
+  computations:
+    practice_spread: Aggregate by calendar date, not total attempts; describe patterns across complete ISO 
+      weeks separately from incomplete current weeks.
+    exercise_revisit: Group by student_id and exercise_id; count dates with attempts. Distinguish same-day 
+      correction cycles from returning on later days. Never label a revisit as proof of retrieval practice.
+    slot_assignment: 'Resolve effective class timetable and exceptions first. Classify each individual submission
+      at its Europe/Brussels local timestamp: start inclusive, end exclusive. Unknown class mapping/timetable
+      -> unknown, not outside. Multi-slot overlaps use the union of intervals. Cancelled/holiday lessons are outside
+      (if the timetable coverage and exception configuration are known).'
+    evaluation_preparation: For one evaluation, analyse event dates during the teacher-selected lookback and
+      strictly before its start. Show distribution by week and date, earlier vs final-days activity, and 
+      revisits of previous exercises. If exercise concept tags are absent, label this general programming 
+      activity rather than preparation for evaluated topics.
+    future_evaluations: Do not describe a final pre-evaluation pattern before the evaluation occurs. Show 
+      progress to date and future calendar dates as opportunities.
+    opportunity_context: Use configured lessons, holiday exceptions and exam dates as contextual overlays. 
+      Avoid claiming missing after-school activity is a failure to study.
+    announcement_window_analysis:
+      cutoffs: Do not infer actual announcement time. Inclusive descriptive report period may begin on 
+        announced date with a caveat; strict post-announcement interval begins after known announcement 
+        timestamp, otherwise the following local day. Stop before evaluation start or exclude date-only test
+        date.
+      date_only_announcement: Include the entire announcement date only in a clearly marked descriptive 
+        reporting window; classify same-day submissions as unknown order relative to the announcement. 
+        Strict post-announcement metrics begin the following local date and exclude these ambiguous records.
+      date_only_evaluation: Exclude test date when start time is absent.
+      metrics:
+        - practice days in observable interval
+        - distribution by week and optionally thirds of the window
+        - first recorded activity after announcement
+        - revisits during interval
+        - count of days with activity within final 48 hours when precise timestamps permit
+        - descriptive_inclusive_window_event_count_with_announcement_day_caveat
+        - strict_post_announcement_event_count
+        - newly_accepted_in_descriptive_vs_strict_windows
+        - in_class_and_outside_lesson_activity_before_test
+      denominators: Show calendar days, observed data coverage, days since announcement, and days remaining 
+        separately. Do not conflate lesson opportunities with independent study opportunities.
+      attribution_limit: Only general coding activity unless a teacher supplies exercise-to-test/concept 
+        mappings. Do not infer a submission was performed to study for the test.
+      gaps_and_coverage: If the export begins after the announcement, mark left-censored observation; never 
+        call the first recorded submission the first actual practice.
+    optional_activity_span:
+      status: default_enabled_descriptive_heuristic_not_actual_study_time
+      algorithm:
+        - For each student and Europe/Brussels local calendar date, sort valid timestamped attempts. Ignore 
+          placeholder entries.
+        - Start a new cluster when the gap since the previous submission is greater than configured 
+          cluster_gap_minutes (default 30). Equal gap remains in same cluster.
+        - For each cluster, observed_span_minutes = last_submission - first_submission in minutes; for one 
+          submission, this is 0.
+        - Modelled_span_minutes = observed_span_minutes + pre_first_submission_allowance_minutes (default 
+          5). Include the allowance once per cluster, not per submission.
+        - Daily values are the sum over same-day clusters; do not bridge different dates or include 
+          multi-hour idle gaps.
+        - Flag single-submission clusters as extremely uncertain and make the assumed allowance visible.
+        - Do not infer work began exactly five minutes earlier; this is an additive modelling assumption 
+          only.
+        - Calculate modeled intervals from the full student-day submission sequence before splitting by 
+          classroom context; do not run the cluster algorithm separately on inside-only and outside-only 
+          records.
+        - Intersect each modeled interval with the union of scheduled lesson slots after applying 
+          class-specific holidays/cancellations; allocate remaining seconds outside or to unknown where 
+          timetable is missing.
+        - When the five-minute allowance overlaps a class boundary or midnight, allocate seconds by overlap;
+          never assign the full interval to just one bucket by a submission-time majority.
+        - Sum unrounded durations in seconds and round only final daily/context totals to display whole 
+          minutes.
+      reporting_labels_nl:
+        observed_span: Waargenomen tijd tussen inzendingen
+        modelled_span: Geschatte activiteitsspanne (modelmatig)
+        actual_time_forbidden: Effectieve studietijd
+        lesson_span: Geschatte activiteitsspanne tijdens geplande lesmomenten
+        outside_span: Geschatte activiteitsspanne buiten geplande lesmomenten
+        unknown_context_span: 'Geschatte activiteitsspanne: lescontext onbekend'
+      guardrails:
+        - Never show minutes as a performance target or compare students on estimated hours.
+        - Always provide calculation explanation and uncertainty message adjacent to numbers.
+        - Do not infer absence of activity during gaps or before first/after last submission.
+        - Do not claim estimates are measured study duration, concentration or effort.
+        - Exercise may be solved offline then submitted in a burst; code may be submitted repeatedly without
+          new work.
+        - No score for longer time spans; use the heuristic only as supporting context for practice-day 
+          distribution and accepted/revisited exercise trajectories.
+      robustness: Show sensitivity at alternate gaps (15, 30, 45 minutes) for teacher methodology view, not 
+        in a student report.
+    exercise_outcomes_and_context_attribution:
+      scope: For each student and exercise, resolve all timestamped attempts across the complete imported 
+        history, then filter events or first-observed correct outcomes into the chosen report period.
+      attempted_per_context: For each context, count unique exercise IDs with >=1 real attempt occurring 
+        there in the report period. Sum of contexts can exceed the overall distinct total.
+      newly_accepted: Find the earliest observed correct event per student-exercise over all imported 
+        history. If it falls in the report period, count exactly one newly accepted exercise and attribute 
+        it to the first-correct event timestamp context.
+      already_accepted_before_window: Exclude from newly accepted in window; allow it to appear as 
+        attempted, revisited or accepted again, with a separate label.
+      unresolved_exercise: Attempted but no accepted event observed by period end; do not count as solved. 
+        Preserve all attempts and follow later corrections.
+      multiple_correct_events: Only earliest observed correct event is a new acceptance. Later correct 
+        events may be evidence of repeated practice, never additional completion.
+      context_overlap: A_inside, A_outside, A_unknown are sets. Total distinct attempted = cardinality of 
+        their union, not the sum. Show an overlap count. A newly accepted exercise has exactly one 
+        first-accepted context (inside/outside/unknown).
+      chronological_cross_context: Mark attempted first outside and accepted later inside, or first inside 
+        and accepted later outside. Treat both as progression paths, not proof of at-home learning.
+      counts_on_calendar_days: For each date, count exercises with first observed correct event on that 
+        date, separately from submission events, attempt distinctness and revisits.
+      coverage: If the archive might omit earlier successful attempts, display "voor het eerst correct in 
+        beschikbare gegevens" rather than asserting the first-ever completion.
+      privacy: Do not embed identifiable student details in source-code fixtures or configuration defaults.
+    lesson_context_exclusion:
+      event_counts: Classify each submission into inside/outside/unknown. Filter outside submissions to 
+        count outside practice days and distinct attempted exercise IDs; do not assume outside means home.
+      new_acceptance_counts: Use context of each exercise’s first observed correct submission. Completed 
+        counts in the three contexts are disjoint, and should reconcile to total new accepted within the 
+        same report period.
+      cluster_time: Build submission clusters on all of each student-day’s attempts before any timetable 
+        filters. Derive one interval [first_submission - allowance, last_submission] per cluster, then 
+        intersect with the union of configured lesson slots; the remainder is outside when scheduling is 
+        known.
+      boundary_case: A cluster partly overlapping a lesson is split proportionally by real interval 
+        intersection. Never classify the entire modelled interval based on the first/last submission, and 
+        never add another five minutes at a boundary.
+      unknown_schedule: When class/timetable is unavailable, label estimated time as lesson context unknown 
+        rather than out of class.
+      cross_midnight: When an assumed start time crosses local midnight, attribute modelled seconds to each 
+        local calendar date without inventing an extra practice day (practice days require a recorded 
+        submission).
+      rounding: Calculate and aggregate in seconds, then display rounded minutes by final context; show 
+        percentages with underlying denominator.
+      calendar_exceptions: Apply holidays, cancelled lessons, additions and rescheduled slots before all 
+        intersections.
+      interpretation: A first accepted submission within a lesson does not prove all coding occurred during 
+        that lesson, and outside-slot timing does not prove home study.
+  safeguards:
+    - Every percentage needs a visible numerator, denominator and observation window.
+    - Student records without class mappings stay excluded from that class aggregate.
+    - Missing submission records do not prove absence of study.
+    - Do not use total catalogue exercise count as an assigned work denominator.
+    - Prefer descriptive class distributions to student-to-student comparisons.
+    - When an evaluation is announced on the same day, date-only timestamps must not establish before/after 
+      ordering.
+    - Estimated activity span is on by default but configurable; never use it to trigger warnings, feedback 
+      or performance ratings, and never present it as actual study time.
+    - Treat 10 attempted exercises in lessons and 4 attempted outside lessons with 2 overlaps as 12 total 
+      distinct exercises, not 14.
+    - First correct submission assigns one completion to one context; duplicate correct events after first 
+      correct do not increase completed exercise count.
+    - The five-minute allowance is applied per cluster, not per timetable context.
+    - 'A date-only announcement must retain two views: descriptive inclusive reporting and strictly-after-announcement
+      analysis.'
+feedback:
+  language: nl-BE
+  policy:
+    - Evidence first, interpretation second, planning step last.
+    - Maximum two targeted pieces of formative feedback per student view.
+    - Base feedback primarily on dates/revisits, not total submission volume.
+    - Avoid guilt, pressure, gamification, ranking or diagnoses.
+    - Include contextual limitations such as missing timetable and unrecorded activity.
+    - Differentiate guidance before an upcoming evaluation from reflection after it.
+    - When interpreting total versus outside-class activity, use distinct practice days and first-observed 
+      accepted exercises, not mere attempt volumes.
+    - Do not call outside-lesson work "thuis oefenen" without direct location evidence; use "buiten de 
+      geplande lesmomenten".
+    - Differentiate returning to unfinished work from deliberately retrieving a previously solved exercise.
+    - Treat first-observed accepted outcomes as context for feedback, not a grade or proof of durable 
+      mastery.
+  example_rules:
+    distributed_practice:
+      evidence: Activity registered on multiple dates in separate ISO weeks.
+      text_nl: Je diende oefeningen in op verschillende dagen en in meerdere weken. Dat biedt kansen om de 
+        leerstof telkens opnieuw toe te passen.
+    single_day_concentration:
+      evidence: Most observed submissions occur on one date across an otherwise informative window.
+      text_nl: Je inzendingen zijn sterk geconcentreerd op één dag. Spreid een volgende oefenreeks over 
+        meerdere dagen om de leerstof later opnieuw op te halen.
+      guard: Do not trigger solely because an assigned lesson generated many submissions.
+    revisit_opportunity:
+      evidence: Previously accepted exercise not revisited in a sufficiently observed later window.
+      text_nl: Je loste deze oefening al op. Probeer later een verwante oefening zonder je eerdere oplossing
+        te bekijken.
+      guard: Phrase as an opportunity, not a claim of deficient study.
+    ahead_of_evaluation:
+      evidence: Evaluation scheduled with recorded practice only on recent days so far.
+      text_nl: De evaluatie komt dichterbij. Er zijn nog dagen waarop je eerder gemaakte oefeningen opnieuw 
+        kunt proberen.
+      guard: Do not claim student has failed to prepare or predict the test result.
+    unknown_context:
+      evidence: No timetable or missing source coverage.
+      text_nl: De gegevens tonen wanneer oefeningen werden ingediend, maar niet wanneer of hoelang je 
+        daadwerkelijk studeerde.
+    practice_started_after_announcement:
+      evidence: Known announced date and valid later recorded submissions before test; observation window 
+        sufficiently covered.
+      text_nl: Sinds de aankondiging van de toets zijn op meerdere dagen programmeeroefeningen ingediend. 
+        Opnieuw oefenen op een latere dag biedt kansen om kennis op te halen.
+      guard: Do not call these submissions deliberate test preparation when evaluated topics are 
+        unspecified.
+    late_recorded_activity_only:
+      evidence: Known announcement date, sufficiently complete export, activity only near test date.
+      text_nl: In deze gegevens verschijnt je oefenactiviteit vooral kort voor de toets. Overweeg bij een 
+        volgende evaluatie enkele oefenmomenten vroeger te spreiden.
+      guard: Do not mention procrastination, independent study time, or readiness; respect unknown 
+        off-platform work.
+    activity_span_caveat:
+      evidence: Experimental estimated activity span is enabled.
+      text_nl: De geschatte activiteitsspanne is berekend uit de tijdstippen van inzendingen en een 
+        veronderstelde leestijd. Dit is geen meting van je studietijd.
+      guard: Explanation only, never an assessment or reward.
+    outside_vs_lesson_practice:
+      evidence: Teacher timetable available and student has attempts in both scheduled lesson and 
+        outside-class context.
+      text_nl: Je oefende zowel tijdens de lesmomenten als daarbuiten. Buiten de geplande lessen zien we op 
+        enkele dagen inzendingen; andere manieren waarop je studeerde zijn niet zichtbaar.
+      guard: Never infer a location, attendance or effort amount from timestamp context.
+    unfinished_revisit:
+      evidence: Same exercise is attempted on multiple dates before first correct acceptance (or remains not
+        accepted).
+      text_nl: Je keerde op een latere dag terug naar een oefening die nog niet correct was. Dat laat zien 
+        dat je de oplossing opnieuw probeerde te verbeteren.
+      guard: Do not call debugging an accepted exercise "retrieval practice".
+    first_correct_across_contexts:
+      evidence: Exercise was attempted in one context and first accepted in another.
+      text_nl: Je begon aan een oefening buiten de geplande les en kreeg ze later tijdens de les correct. 
+        Dit toont een vervolg in je oefentraject, niet waar al het denkwerk gebeurde.
+      guard: Must verify exercise identity and first correct timestamp.
+    report_short_practice_spread:
+      evidence: Few outside-lesson practice days in the announcement window, but no claim about unrecorded 
+        study.
+      text_nl: Buiten de geplande lessen zijn slechts op enkele dagen inzendingen geregistreerd. Een 
+        volgende keer kun je eerder in de periode een al opgeloste oefening opnieuw proberen zonder de 
+        uitwerking te bekijken.
+      guard: No deficit/effort diagnosis; exclude ambiguous announcement-day from strict after-announcement 
+        claims.
+interface:
+  shell:
+    heading: Oefenpatronen programmeren
+    navigation:
+      - id: import
+        label: Importeren
+      - id: class
+        label: Klasoverzicht
+      - id: student
+        label: Leerlingoverzicht
+      - id: evaluation
+        label: Evaluatievoorbereiding
+      - id: report
+        label: Leerlingkaart PDF
+      - id: method
+        label: Meetmethode
+      - id: settings
+        label: Instellingen
+  settings:
+    arrangement:
+      - Left side or tabs for classes, timetable, calendar exceptions, evaluations.
+      - Main panel with clear form controls and live calendar preview.
+      - Effective-date controls on schedule changes.
+      - Local config import/export and privacy warning.
+      - 'Evaluation editor shows two different date inputs: internally planned vs announced in class.'
+      - Report export preview and activity-span assumption controls in separate tabs.
+    teacher_workflow:
+      - Import ZIP; discover class labels and preview class memberships.
+      - Confirm/create classes and resolve unmapped accounts.
+      - Enter weekly lesson slots for each class.
+      - Add cancelled lessons, holidays and replacement periods as needed.
+      - Enter dates/times of known evaluations.
+      - Review updated timelines and formative feedback.
+      - Register class announcement date separately from test date and optional internal planning date.
+      - Preview and export an individual one-page A4 PDF report without exposing other students.
+  class_overview:
+    primary_cards:
+      - Students with recorded activity
+      - Median distinct practice days per student
+      - Distribution of practice across ISO weeks
+      - Students who revisited an exercise on a later date
+      - Recorded practice inside versus outside planned lesson periods
+      - Median distinct exercises attempted and newly accepted, reported separately
+      - Number of practice days inside versus outside scheduled lessons
+      - Cross-context exercised attempted in both settings (overlaps shown)
+    charts:
+      - Calendar timeline with lessons and evaluation markers
+      - Practice-day distribution by student without ranking
+      - Week-by-week class activity and active-student counts
+      - Revisit patterns separated from immediate correction cycles
+      - Stacked context comparison of first observed accepted exercises (lesson/outside/unknown)
+      - Distinct attempted vs first observed accepted exercise table (exercise IDs deduplicated)
+    interactions:
+      - Open a student's timeline from a table row.
+      - Open a calendar day to inspect the underlying submissions.
+      - Filter by class, date window, exercise/folder and lesson-slot classification.
+      - Show calculation methods and evidence quality on each signal.
+      - 'Inspect a student-level detail explaining how counts reconcile: attempted context overlap, newly accepted
+        attribution and estimated activity allocations.'
+  student_overview:
+    primary:
+      - Practice calendar (class slots, outside slots, unknown events)
+      - Separate days practised and calendar gaps
+      - Revisited exercises and trajectories from error to accepted result
+      - Upcoming evaluation timeline with suggested opportunities to return
+      - Up to two formative feedback messages
+      - Teacher-entered announcement marker and observable preparation interval on timeline.
+      - 'Summary table contrasting inside lessons versus outside lessons: submissions, unique exercises attempted,
+        first observed accepted exercises, distinct practice days and modeled minutes'
+      - Notice when the same exercise was attempted in both contexts; do not sum attempted-context counts as
+        if independent
+      - 'Progression labels: unresolved, first observed accepted, later revisit after success'
+    secondary:
+      - Attempts and distinct exercises as background context
+      - Read-only per-attempt Python source and diff against preceding attempt
+      - Expandable per-day evidence table with timetable classification, attempts, first accepted count and 
+        modelled duration; show any unclassified events.
+    export: A4 portrait PDF one-page student card with explicit observation window and no classmates’ data; 
+      optional clustered activity span only with clear caveat.
+  evaluation_overview:
+    selector: Class and named evaluation
+    lookback_default_days: 21
+    timeline:
+      - Dates and weeks leading up to evaluation
+      - Actual recorded practice versus future available calendar days
+      - Planned lessons and holidays
+      - Visible last-minute window without a cramming diagnosis
+      - Exercise revisits occurring before the evaluation
+      - Marker showing when evaluation was communicated to class; optionally show internal planning 
+        milestone only to teacher.
+      - First recorded post-announcement practice, with date-only and left-censoring caveats.
+      - Inside-lesson versus outside-lesson activity overlay, with holiday exceptions
+      - Distinguish inclusive announcement-date reporting from strictly-after-announcement figures
+    class_aggregate: Show distributions, never a readiness ranking.
+  methodology:
+    glossary_nl:
+      - gespreid oefenen
+      - actief ophalen
+      - herhalen
+      - oefenmoment
+      - inzending
+      - evaluatie
+    show_limits:
+      - A submission timestamp is not a measurement of study duration.
+      - Within the scheduled lesson is only a timetable overlap.
+      - Outside the scheduled lesson does not prove independent study.
+      - A revisit indicates practice on another date, not successful retrieval.
+      - The teacher planning date is distinct from the date the class learned about the evaluation.
+      - An estimated activity span based on clustered submissions and a five-minute assumption is not 
+        observed study time.
+      - An exercise can be counted as attempted in both class and outside-class contexts; total distinct 
+        exercises counts it once.
+      - An accepted exercise is attributed to the first observed correct submission only, not each 
+        successive correct attempt.
+      - Class/outside modelled duration is calculated by interval overlap of full submission clusters; not 
+        by counting whole practice days.
+      - Activity on a date-only announcement day has unknown ordering relative to the announcement.
+  student_pdf_card:
+    format:
+      size: A4
+      orientation: portrait
+      page_count: 1
+      margins_mm: 12
+      language: nl-BE
+      offline: true
+    layout_sections:
+      - name: header
+        content:
+          - 'Title: Mijn oefenpatroon programmeren'
+          - Selected student display name or pseudonym
+          - Class, report window, generated date
+          - 'Announcement date-only caution if used: events on announced date may predate announcement'
+      - name: overview
+        content:
+          - Active practice days
+          - ISO weeks with recorded activity
+          - Distinct exercises revisited on different dates
+          - Accepted exercises as secondary context only
+      - name: lesson_vs_outside_comparison
+        content:
+          - 'Two compact columns: tijdens geplande lessen / buiten geplande lessen'
+          - Distinct practice days, distinct exercises attempted, distinct first observed accepted, modelled
+            activity span by context
+          - Display shared attempted exercise count and whole-period distinct total to prevent double 
+            counting
+          - If timetable missing, show "lescontext onbekend" instead of invented splits
+      - name: practice_timeline
+        content:
+          - Compact daily practice calendar or timeline
+          - Lesson periods visible only as background context
+          - Announcement and evaluation markers where known
+      - name: daily_evidence
+        content:
+          - 'Short table: date, class/outside/unknown, submission count, newly accepted unique exercises, estimated
+            modeled activity span'
+          - Preserve one-page A4 layout by limiting number of visible rows and summarising overflow without 
+            omitting totals
+      - name: evaluation_window
+        content:
+          - Test title/date, announced on, recorded practice-day distribution after announcement
+          - If unknown, omit panel and use more space for timeline
+      - name: feedback
+        content:
+          - Up to two evidence-grounded short Dutch messages
+          - One practical planning prompt based on distributed practice/revisits, without a student rank
+      - name: footer
+        content:
+          - Source period and as-of timestamp
+          - Submissions do not capture all learning activities
+          - No school/class ranking or grade
+    activity_span_default: Include the selected 30-minute/5-minute model as a secondary contextual 
+      indicator, split by scheduled lessons when configured, always labelled "geschatte activiteitsspanne — 
+      geen gemeten studietijd". Teacher can disable.
+    rendering:
+      - Generate client-side using an inline/bundled PDF library or a dedicated A4 print CSS document with 
+        browser Save to PDF.
+      - Print/PDF rendering must not require network access, remote fonts or server processing.
+      - Use proper embedded/system fonts to support Dutch diacritics and names, where licensing permits.
+      - Ensure vector charts and legible labels, minimum useful font size, no overflow or clipping.
+      - Gracefully shorten labels or change chart density rather than spill to a second page.
+      - Use real text in generated PDF so exported report remains searchable and accessible where supported.
+      - Never include other students, teacher contact details, email addresses or raw Python source.
+      - Reconcile displayed total first-observed accepted exercise count to lesson/outside/unknown subcounts
+        and explain overlapping attempted exercise sets.
+      - Sum precise modelled seconds before rounding displayed minutes; never print misleading 
+        pseudo-precise times.
+    actions:
+      - Preview PDF
+      - Download as PDF
+      - Print / Bewaar als PDF
+    teacher_preview_warning: De kaart toont zichtbare inzendingen, oefendagen en voor het eerst correct 
+      ingediende oefeningen binnen en buiten geplande lesmomenten. De geschatte activiteitsspanne is geen 
+      werkelijke studietijd en buiten lesuren betekent niet automatisch thuis.
+privacy:
+  constraints:
+    - Source files and student records remain inside the local browser session.
+    - No pupil identifiers in browser storage without a separate explicit decision.
+    - Teacher configuration JSON must not silently include personal data.
+    - A monolithic offline HTML document is not student authentication.
+    - Exported individual reports contain only the selected student's data.
+    - No embedded external analytics, fonts, network calls or remote scripts.
+    - Imported names and code must be rendered as untrusted text, not injected HTML.
+    - PDF generation and print preview must not transmit names, classes, exercise histories or source code.
+    - Export only selected student; no cross-student totals or hidden HTML content containing class records.
+    - Do not embed student email addresses or stable source platform IDs in PDF metadata or filenames.
+    - PDFs are portable personal-data artifacts; users must store and distribute them under school policy.
+    - Do not include identifiable real student names or source snippets in regression-test fixtures; use 
+      anonymised identifiers and aggregate expected counts.
+  teacher_controls:
+    - clear_session
+    - export_settings
+    - import_settings
+    - remove_class_mapping
+    - preview_selected_student_pdf
+    - download_selected_student_pdf
+implementation_steps:
+  - phase: 1
+    title: Archive import and normalised data
+    tasks:
+      - ZIP + info.csv parser with metadata validation and source-file pointers.
+      - Correct handling of empty placeholders and four nonempty outcome statuses.
+      - Class label detection and manual mapping of ambiguous accounts.
+      - Synthetic tests for repeated attempts, missing rows and timestamps.
+  - phase: 2
+    title: Teacher settings and calendar context
+    tasks:
+      - Create classes, recurring timetables and effective-date rules.
+      - Add exceptions and evaluation dates through a calendar editor.
+      - Export/import a privacy-safe JSON configuration.
+      - Cross-class and daylight-saving boundary tests.
+      - Add internal-planned and announced-to-class dates with date-only/time precision.
+      - Validate announcement/test ordering, changed dates and ambiguous same-day boundaries.
+      - Test exception days, inclusive/exclusive timetable slot boundaries and partially overlapping 
+        clusters against the known class example.
+  - phase: 3
+    title: Spaced-practice metrics and feedback
+    tasks:
+      - Calculate distinct practice dates, inter-date gaps and revisits.
+      - Compare timestamped events with class periods.
+      - Calculate evaluation lookback distributions with correct cutoffs.
+      - Implement evidence-aware Dutch feedback and calculation drilldowns.
+      - Analyse recorded practice between class announcement and test cutoff with correct data-coverage 
+        caveats.
+      - Implement the default-enabled, teacher-configurable clustered activity-span heuristic (30-minute gap
+        plus five-minute allowance) and sensitivity tests; never treat it as actual study time.
+      - Derive first observed accepted event per student/exercise before window filtering; separate attempts
+        and successes by lesson context and deduplicate cross-context attempted exercises.
+      - Split modelled session intervals by lesson overlap in seconds with no duplicated five-minute 
+        allowance.
+      - Provide inclusive report-window and strict post-announcement metrics when announcement time is 
+        date-only.
+  - phase: 4
+    title: Interface, validation and release
+    tasks:
+      - Student timeline, class overview and evaluation-preparation calendar.
+      - Accessible charts, keyboard navigation and responsive presentation.
+      - Student-only report and read-only Python diff.
+      - Offline audit, privacy audit and performance tests with a large archive.
+      - Build privacy-safe one-page A4 PDF card with print-to-PDF fallback, preview and filename 
+        sanitisation.
+      - Test Dutch typography and one-page PDF layout for long names, empty fields and 90-day windows.
+      - Report PDF comparison of inside/outside lesson practice dates, attempts, distinct exercised 
+        attempts, first accepted, modeled spans and overlap.
+      - Add anonymised exact-regression fixture for the 3NW2 case and tests for non-additivity of attempted 
+        sets.
+acceptance_tests:
+  required:
+    - Import ZIP with thousands of source files and info.csv fully offline.
+    - Resolve source CSV labels to classes while keeping unmapped accounts separate.
+    - Exclude placeholder rows from submission counts and active practice days.
+    - Preserve same-exercise repeat attempts even when source code is identical.
+    - Correct and wrong/compilation/runtime-error statuses remain distinguishable.
+    - Show no required/optional exercise markings, quota bars or assigned completion rates.
+    - Configure multiple weekly lesson slots for a class.
+    - Cancelled lessons override the recurring timetable on their date.
+    - A new timetable does not retroactively override an earlier effective period.
+    - Timestamp at class-slot start is inside; at its end is outside.
+    - Date-only events cannot be classified by classroom time.
+    - UTC-offset timestamps convert to the correct local dates across DST changes.
+    - Out-of-slot events are never described as proven homework or independent study.
+    - A same-day five-attempt debugging cycle counts as one practice day.
+    - The same exercise submitted on two distinct dates counts as one revisited exercise.
+    - Future evaluation reports distinguish elapsed days from unelapsed opportunities.
+    - Evaluation analyses exclude events on/after evaluation start.
+    - Without known evaluation topics, the analysis is labeled general coding practice.
+    - Without any timetable, the interface explicitly says lesson context unknown.
+    - Reset wipes student data and no student data is inadvertently stored.
+    - Individual reports never include names, identifiers or code of other students.
+    - No external network activity is triggered in a fully offline run.
+    - Teacher can set internal planning date, date announced to students, and test date separately.
+    - No announced date yields no claimed post-announcement preparation analysis.
+    - Date-only announcement submissions are displayed as ambiguous relative order, not silently after 
+      announcement.
+    - Announcement later than evaluation is rejected with useful Dutch validation text.
+    - Post-announcement activity analysis cuts off at evaluation start; incomplete export is labelled 
+      left-censored.
+    - Analysis never claims observed practice is test-specific without explicit topic/coverage mapping.
+    - Activity-span model is enabled by default and displays the assumed 30-minute gap and five-minute 
+      allowance; teacher can disable it.
+    - A day with submissions at 09:00, 09:18, 09:42, 12:05, 12:20 yields two clusters and 67 modelled 
+      minutes (42+5+15+5), not 205 minutes.
+    - A single-submission cluster yields zero observed span, five modelled minutes, and a prominent 
+      uncertainty label.
+    - Changing gap or allowance recalculates spans but never changes practice-day counts, revisit counts or 
+      feedback.
+    - Teacher can preview and download a single-student A4 one-page PDF offline.
+    - Reports contain dates, evidence, method caveats and at most two formative feedback messages, not 
+      grade/rank.
+    - PDF remains one page for long student name, evaluation titles and sparse/empty observation windows.
+    - PDF export contains no other student personal data, email addresses or Python source and does not make
+      network requests.
+    - For the same exercise, many wrong/error submissions followed by several correct submissions count as 
+      one newly accepted exercise on the first observed correct timestamp.
+    - An exercise accepted before the report window and submitted correctly again inside it is a later 
+      revisit, not a newly completed exercise for that window.
+    - An exercise attempted once during class and again outside class counts once in the distinct total, 
+      once in each context attempted set, and once in their overlap.
+    - The sum of newly accepted exercises inside/outside/unknown matches the distinct newly accepted total, 
+      because first observed acceptance has exactly one timestamp context.
+    - Without a configured timetable, submissions and modeled activity have unknown lesson context; never 
+      all become outside-class events.
+    - Modelled activity uses full-day clusters before schedule filtering; a cluster straddling the lesson 
+      end splits its seconds, without a second five-minute allowance.
+    - A date-only announcement allows an inclusive descriptive period that flags same-day timing as 
+      uncertain; strict post-announcement analysis excludes that date.
+    - The classroom/outside fields say "tijdens geplande lessen" and "buiten geplande lesmomenten", never 
+      conclusive "thuis" or "zelfstandig".
+    - A teacher PDF includes an inside/outside comparison of distinct exercise attempts, first accepted 
+      outcomes and modelled spans without claiming grades or time-on-task.
+    - Holiday 2026-11-02 removes Monday lesson 11:15-12:05; holiday 2026-11-05 removes Thursday lesson 
+      08:30-09:20. Submitted attempts on 5 November are outside planned lessons.
+    - With weekly slots Monday 11:15-12:05 and Thursday 08:30-09:20, exclude 2 and 5 November holidays; the 
+      anonymised reference fixture has exactly 43 in-class and 10 out-of-class submission events.
+    - 'The anonymised reference fixture has 53 attempts, five practice days, 12 distinct attempted exercises:
+      10 attempted in lessons, four outside, and two overlapping; 10 newly accepted: eight in lessons and two
+      outside.'
+    - The anonymised reference fixture gives five daily first-accepted exercise counts of 3, 3, 1, 2, 1 on 
+      26 Oct, 29 Oct, 5 Nov, 9 Nov and 11 Nov respectively.
+    - 'The anonymised reference fixture has two exercises attempted in both contexts: one first attempted outside
+      and later first accepted during a lesson, and another without accepted status before the test.'
+    - The anonymised reference fixture has 122m18s modelled full-span activity, with 95m07s in scheduled 
+      lessons and 27m11s outside; displayed whole-minute totals reconcile to 122, 95 and 27 minutes.
+    - With a date-only 26 October announcement and date-only 12 November test, the inclusive provisional 
+      report includes 26 October, while strict-after-announcement event counts exclude five submissions from
+      26 October.
+    - PDF prints one page and clearly indicates that on 26 October the announcement time is unknown; no 
+      assertion that those five submissions occurred after announcement.
+  anonymised_real_export_regression_fixture:
+    purpose: Independent, person-free test case derived from the inspected 3NW2 export; verify algorithm 
+      consistency before generating individual cards.
+    not_to_include: Student name, email, personal source identifier, or code contents.
+    class: 3nw2
+    timezone: Europe/Brussels
+    announcement_date: '2026-10-26'
+    announcement_time:
+    test_date: '2026-11-12'
+    test_start_time:
+    reporting_rule: Inclusive of announcement date provisionally, ending before test date; announcement-day 
+      timing unknown.
+    weekly_slots:
+      - weekday: monday
+        start: 11:15
+        end: 12:05
+      - weekday: thursday
+        start: 08:30
+        end: 09:20
+    calendar_exceptions:
+      - date: '2026-11-02'
+        type: holiday
+      - date: '2026-11-05'
+        type: holiday
+    cluster_gap_minutes: 30
+    pre_first_submission_allowance_minutes: 5
+    expected:
+      submissions_total: 53
+      submissions_during_lessons: 43
+      submissions_outside_lessons: 10
+      practice_days_total: 5
+      practice_days_during_lessons: 3
+      practice_days_outside_lessons: 2
+      distinct_attempted_exercises_total: 12
+      distinct_attempted_exercises_during_lessons: 10
+      distinct_attempted_exercises_outside_lessons: 4
+      distinct_exercises_attempted_in_both_contexts: 2
+      first_observed_accepted_exercises_total: 10
+      first_observed_accepted_during_lessons: 8
+      first_observed_accepted_outside_lessons: 2
+      unaccepted_distinct_exercises_by_window_end: 2
+      exercise_revisits_on_later_dates: 2
+      revisits_of_accepted_exercises_on_later_dates: 0
+      daily_first_accepted_counts:
+        '2026-10-26': 3
+        '2026-10-29': 3
+        '2026-11-05': 1
+        '2026-11-09': 2
+        '2026-11-11': 1
+      modelled_activity_seconds_total: 7338
+      modelled_activity_seconds_during_lessons: 5707
+      modelled_activity_seconds_outside_lessons: 1631
+      rounded_display_total_minutes: 122
+      rounded_display_during_lessons_minutes: 95
+      rounded_display_outside_lessons_minutes: 27
+      date_only_announcement_day_attempts_of_unknown_order: 5
+      strictly_post_announcement_attempts_when_announcement_time_unknown: 48
+    interpretation: The split is by timestamp and first accepted event; outside class is not evidence of 
+      at-home study. Modelled activity spans are not true study time.
+reference_basis:
+  - name: Dunlosky et al. (2013), learning strategies review
+    url: https://www.psychologicalscience.org/publications/journals/pspi/learning-techniques.html
+    note: Distributed practice and practice testing have useful learning evidence.
+  - name: Australian Education Research Organisation, spacing and retrieval guide
+    url: 
+      https://www.edresearch.edu.au/guides-resources/practice-guides/spacing-and-retrieval-practice-guide-full-publication
+    note: Practical classroom implementation, distinct from passive activity analytics.
+  - name: Nature Reviews Psychology (2022), spacing and retrieval
+    url: https://www.nature.com/articles/s44159-022-00089-1
+    note: Differentiates scheduling practice and eliciting retrieval.
+  - name: Session-Based Time-Window Identification in Virtual Learning Environments (2023)
+    url: https://learning-analytics.info/index.php/JLA/article/view/7911
+    note: Gap-based session identification is a heuristic sensitive to event types and thresholds.
+  - name: Assessment Analytics in Digital Assessments (2026)
+    url: https://www.mdpi.com/2673-8392/6/4/81
+    note: Submission-timestamp response time proxies require interpretation cautions and configurable 
+      thresholds.

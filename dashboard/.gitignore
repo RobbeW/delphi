@@ -1,0 +1,4 @@
+# Real exports contain pupil data: never commit them. Only the synthetic demo ZIP is tracked.
+*.zip
+!demo/demo-3nw2.zip
+*.pdf

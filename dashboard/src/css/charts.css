@@ -1,0 +1,15 @@
+/* Inline SVG-grafieken (DD.charts) */
+.chart { display: block; width: 100%; height: auto; max-width: 100%; font-family: inherit; overflow: visible; }
+.chart text { fill: var(--text); font-size: 12px; }
+.chart .dd-muted { fill: var(--muted); }
+.chart .dd-axis { stroke: var(--line); stroke-width: 1; }
+.chart .dd-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.chart .dd-cell[tabindex] { cursor: pointer; outline: none; }
+.chart .dd-cell-focus { fill: none; stroke: transparent; }
+.chart .dd-cell:focus-visible .dd-cell-focus, .chart .dd-cell:hover .dd-cell-focus { stroke: var(--brand); stroke-width: 2.5; }
+.dd-chart { margin: 0 0 .75rem; }
+.dd-chart-caption { color: var(--muted); font-size: .85rem; margin: .25rem 0 0; }
+
+/* Kaarten met een contextbalk krijgen twee kolommen zodat labels leesbaar blijven. */
+.cards > .card:has(.chart-contextbar) { grid-column: span 2; }
+@media (max-width: 720px) { .cards > .card:has(.chart-contextbar) { grid-column: auto; } }

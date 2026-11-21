@@ -1,0 +1,109 @@
+{
+  "version": 4,
+  "classes": [
+    {
+      "class_id": "3nw2",
+      "display_name": "3NW2",
+      "class_code": "3NW2",
+      "school_year": "2026-2027",
+      "active": true,
+      "archived": false
+    }
+  ],
+  "slots": [
+    {
+      "slot_id": "sl-3nw2-ma",
+      "class_id": "3nw2",
+      "weekday": 1,
+      "start": "11:15",
+      "end": "12:05",
+      "effective_from": "2026-10-26",
+      "effective_until": ""
+    },
+    {
+      "slot_id": "sl-3nw2-do",
+      "class_id": "3nw2",
+      "weekday": 4,
+      "start": "08:30",
+      "end": "09:20",
+      "effective_from": "2026-10-26",
+      "effective_until": ""
+    }
+  ],
+  "exceptions": [
+    {
+      "exception_id": "ex-1",
+      "class_id": "3nw2",
+      "date": "2026-11-02",
+      "type": "holiday",
+      "slot_id": "",
+      "replacement_slots": [],
+      "note": "Vrije dag"
+    },
+    {
+      "exception_id": "ex-2",
+      "class_id": "3nw2",
+      "date": "2026-11-05",
+      "type": "holiday",
+      "slot_id": "",
+      "replacement_slots": [],
+      "note": "Vrije dag"
+    }
+  ],
+  "evaluations": [
+    {
+      "evaluation_id": "ev-3nw2-1",
+      "class_id": "3nw2",
+      "title": "Toets selectie in Python",
+      "date": "2026-11-12",
+      "start_time": "",
+      "duration_minutes": null,
+      "internal_planned_on": "",
+      "announcement_date": "2026-10-26",
+      "announcement_time": "",
+      "status": "upcoming",
+      "change_log": []
+    }
+  ],
+  "preferences": {
+    "practice_window_days": 28,
+    "evaluation_lookback_days": 21,
+    "suggested_practice_days_per_week": 3,
+    "minimum_days_for_revisit": 2,
+    "last_minute_window_days": 2,
+    "cluster_gap_minutes": 30,
+    "activity_span_enabled": true,
+    "pre_first_submission_allowance_minutes": 5,
+    "include_activity_span_on_pdf": true
+  },
+  "preference_limits": {
+    "practice_window_days": {
+      "min": 7,
+      "max": 90
+    },
+    "evaluation_lookback_days": {
+      "min": 7,
+      "max": 90
+    },
+    "suggested_practice_days_per_week": {
+      "min": 1,
+      "max": 7
+    },
+    "minimum_days_for_revisit": {
+      "min": 1,
+      "max": 21
+    },
+    "last_minute_window_days": {
+      "min": 1,
+      "max": 7
+    },
+    "cluster_gap_minutes": {
+      "min": 5,
+      "max": 120
+    },
+    "pre_first_submission_allowance_minutes": {
+      "min": 0,
+      "max": 15
+    }
+  }
+}

@@ -1,0 +1,272 @@
+# Work breakdown for student_coding_progress_dashboard_v4.yaml (version 4.0.0)
+# Every subtask is assigned to one subagent type and model in the Claude Code harness.
+# The binding module interfaces are in CONTRACTS.md. Each task owns only the files it lists.
+
+meta:
+  spec: student_coding_progress_dashboard_v4.yaml
+  contract: CONTRACTS.md
+  deliverable: dashboard/index.html (one offline file built from dashboard/src by build.mjs)
+  location: delphi/dashboard (next to the Delphi learning environment; no change to existing Delphi files)
+  created: '2026-11-21'
+  test_command: node --test dashboard/tests/*.test.js
+  build_command: node dashboard/build.mjs --check
+
+harness:
+  description: Claude Code (desktop app, Code tab) on Windows 11, Node 24. One orchestrator session spawns
+    background subagents via the Agent tool. Subagents start without this conversation, so each brief
+    points them to the spec sections, CONTRACTS.md and the files they own.
+  agent_types:
+    general-purpose: Full tool access (read, write, edit, shell). Used for every task that writes code.
+    Explore: Read-only search. Used for audits that only report findings.
+    Plan: Read-only design. Not needed; the orchestrator wrote the contract itself.
+  models:
+    opus: Hardest reasoning. Reserved for the analytics engine, where the spec's accounting rules interact.
+    sonnet: Default for self-contained modules with a clear contract (parsers, calendar, PDF, UI).
+    haiku: Small, well-specified pieces (CSV parser, text-heavy views, audits).
+  orchestrator: Main session (Opus 5.5). It writes the foundation, integrates, runs the build and tests,
+    fixes contract mismatches and verifies the page in the browser pane.
+  concurrency_rules:
+    - Every task owns disjoint files, so all wave-1 tasks run in parallel without merge conflicts.
+    - Agents never edit files they do not own. Contract gaps are solved inside their own module and reported.
+    - Agents may build (node dashboard/build.mjs) and run tests but never commit, push or switch branches.
+    - No network access is needed or allowed in the product; agents do not download packages.
+
+waves:
+  - wave: 0
+    description: Foundation (done by orchestrator before spawning)
+    tasks: [T00]
+  - wave: 1
+    description: All modules in parallel against CONTRACTS.md
+    tasks: [T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13]
+  - wave: 2
+    description: Integration, regression, audits and browser verification
+    tasks: [T14, T15]
+
+tasks:
+  - id: T00
+    title: Foundation, contract and build pipeline
+    agent: orchestrator
+    model: opus
+    status: done
+    files: [CONTRACTS.md, tasks.yaml, build.mjs, src/index.template.html, src/styles.css, src/util.js,
+            src/app.js, tests/util.test.js]
+    deliverables:
+      - Module pattern, build order and inlining build with offline --check.
+      - Brussels time-zone helpers (DST-safe), nl-BE formatting, safe DOM builder.
+      - App shell with navigation, report-window selector, opt-in settings storage, import orchestration.
+    spec_refs: [technology, interface.shell, teacher_settings.persistence, privacy]
+
+  - id: T01
+    title: Bundled ZIP reader with lazy extraction and safety limits
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/zip.js, tests/zip.test.js]
+    spec_refs: [technology.delivery.zip_parser, import_contract.validation]
+    deliverables:
+      - Central-directory parser (incl. ZIP64), stored + deflate via DecompressionStream('deflate-raw').
+      - Path-traversal detection, entry-count, total-size and compression-ratio limits enforced while inflating.
+      - Lazy readBytes/readText; UTF-8 names (flag bit 11) and CP437 fallback.
+    acceptance:
+      - Test builds ZIPs in Node (zlib.deflateRawSync) incl. stored, deflated, nested folders, traversal name.
+      - Thousands of entries open in well under a second; nothing is inflated until requested.
+
+  - id: T02
+    title: RFC 4180 CSV parser
+    agent: general-purpose
+    model: haiku
+    status: done
+    depends_on: [T00]
+    files: [src/csv.js, tests/csv.test.js]
+    spec_refs: [import_contract.primary_source, import_contract.secondary_source]
+    deliverables:
+      - Quoted fields, embedded quotes/newlines, BOM, CRLF, delimiter auto-detection (, ; tab).
+      - Row objects keyed by trimmed header; error list with line numbers.
+
+  - id: T03
+    title: Importer, normalisation and validation report
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/importer.js, tests/importer.test.js]
+    spec_refs: [import_contract, model.entities.attempt, model.entities.unattempted_placeholder, model.rules]
+    deliverables:
+      - info.csv → Dataset (attempts, placeholders, students, exercises, detectedLabels, validation).
+      - Status dictionary, unknown statuses explained, placeholders never become attempts.
+      - Missing archive members, duplicate/conflicting submission ids, timestamps without offset.
+      - Class suggestion from labels (mapped / ambiguous / unmapped), manual overrides kept on re-run.
+      - fromMappedCsv for the secondary CSV source with a column mapping.
+    acceptance:
+      - Same-code resubmissions preserved; placeholders excluded; four statuses distinguishable.
+      - Never infers class from folder names or personal names.
+
+  - id: T04
+    title: Timetable, exceptions, evaluation windows and interval allocation
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/calendar.js, tests/calendar.test.js]
+    spec_refs: [teacher_settings.timetables, teacher_settings.calendar_exceptions, teacher_settings.evaluations,
+                analytics.computations.slot_assignment, analytics.computations.lesson_context_exclusion]
+    deliverables:
+      - defaultConfig/normaliseConfig/validateConfig with Dutch messages (overlap, end>start, announcement ≤ test).
+      - lessonIntervals with effective ranges and exception precedence; classifyMs start-inclusive end-exclusive.
+      - allocateInterval in unrounded seconds, split at lesson boundaries and local midnight.
+      - reportWindow and evaluationWindow (date-only vs timed announcement and test; strict vs inclusive).
+    acceptance:
+      - Holidays 2026-11-02 and 2026-11-05 remove the Monday and Thursday lessons.
+      - A new timetable does not override an earlier effective period.
+      - Without a timetable the result is unknown, never outside.
+
+  - id: T05
+    title: Analytics engine and evidence-aware feedback
+    agent: general-purpose
+    model: opus
+    status: done
+    depends_on: [T00]
+    files: [src/analytics.js, src/feedback.js, tests/analytics.test.js]
+    spec_refs: [model.entities.exercise_outcome_derived, model.entities.student_window_context_summary_derived,
+                model.rules, analytics, feedback]
+    deliverables:
+      - createEngine with per-student caches; contexts per attempt; first observed correct over full history.
+      - Gap clustering per student-day (equal gap stays), one allowance per cluster, allocation by overlap.
+      - StudentSummary, ClassSummary, EvaluationAnalysis, sensitivity (15/30/45) exactly as in the contract.
+      - feedback.select: max two messages, spec rule texts, guards honoured, never volume- or minute-based.
+    acceptance:
+      - 09:00, 09:18, 09:42, 12:05, 12:20 → two clusters, 67 modelled minutes.
+      - Attempted sets overlap (10 + 4 − 2 = 12); newly accepted contexts are disjoint and reconcile.
+      - Accepted before the window and correct again inside it → revisit, not newly accepted.
+      - Changing gap/allowance changes only modelled spans.
+
+  - id: T06
+    title: Anonymised 3NW2 regression fixture and acceptance tests
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [tests/fixtures/fixture-3nw2.js, tests/acceptance.test.js]
+    spec_refs: [acceptance_tests.required, acceptance_tests.anonymised_real_export_regression_fixture]
+    deliverables:
+      - A synthetic, person-free event list (S-tokens, E-ids, no code) reproducing every expected aggregate,
+        built and checked with an independent reference calculation inside the fixture file.
+      - Acceptance tests against the contract APIs (importer, calendar, analytics, report filename).
+    acceptance:
+      - The fixture's own reference check matches 53/43/10, 12/10/4/2, 10/8/2, 3-3-1-2-1, 7338/5707/1631 s, 5/48.
+
+  - id: T07
+    title: Minimal offline PDF writer
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/pdf.js, tests/pdf.test.js]
+    spec_refs: [interface.student_pdf_card.rendering, privacy.constraints]
+    deliverables:
+      - PDF 1.4 with Helvetica and Helvetica-Bold (standard 14 fonts, WinAnsiEncoding, Dutch diacritics).
+      - Text with AFM-width measuring, wrap and fit; rect, line, circle; colours; mm units, top-left origin.
+      - Metadata with no personal data; output validated by parsing the xref offsets in tests.
+
+  - id: T08
+    title: Inline SVG charts
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/charts.js, src/css/charts.css]
+    spec_refs: [interface.class_overview.charts, interface.student_overview, interface.evaluation_overview.timeline]
+    deliverables:
+      - calendar, stackedWeeks, contextBar, distribution, dayTimeline as in CONTRACTS.md §7.
+      - Accessible (role="img", title/desc, text alternative table where useful), colour plus pattern/label.
+      - No student names on distribution charts; no sorting that implies ranking.
+
+  - id: T09
+    title: Single-student report card (PDF + print HTML)
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/report.js, tests/report.test.js]
+    spec_refs: [teacher_settings.student_report_export, interface.student_pdf_card, privacy]
+    deliverables:
+      - buildCardModel copies only the selected student's derived data (no dataset references).
+      - renderPdf always one A4 page (row limits, overflow summary, label shortening for long names).
+      - renderPrintHtml standalone A4 document; sanitised filename without e-mail or platform id.
+      - Header caveat for date-only announcements; lens toggle never removes calculations.
+
+  - id: T10
+    title: Settings view (classes, timetable, exceptions, evaluations, preferences, privacy, export)
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/ui-settings.js, src/css/settings.css]
+    spec_refs: [teacher_settings, interface.settings, privacy.teacher_controls]
+    deliverables:
+      - Tabs as listed in teacher_settings.persistent_tabs, keyboard-accessible forms, live week-grid preview.
+      - Class mapping review screen (detected labels, ambiguous/unmapped accounts, exclude test accounts).
+      - Evaluation editor with separate internal planning date and class announcement date; change log.
+      - Preview of how timetable/exception changes affect classifications.
+      - Opt-in storage toggle, JSON import/export, reset, clear student data.
+
+  - id: T11
+    title: Class overview, student overview and evaluation views
+    agent: general-purpose
+    model: sonnet
+    status: done
+    depends_on: [T00]
+    files: [src/ui-analysis.js, src/css/analysis.css]
+    spec_refs: [interface.class_overview, interface.student_overview, interface.evaluation_overview, analytics.safeguards]
+    deliverables:
+      - Class cards, charts, distinct attempted vs first accepted table, filters, row → student timeline.
+      - Student calendar, context comparison table, progression labels, day evidence, read-only source + diff.
+      - Evaluation timeline with announcement/lesson/holiday markers, strict vs inclusive figures, left-censoring.
+      - Method notes next to every signal; no rankings.
+
+  - id: T12
+    title: Report view (preview, download, print)
+    agent: general-purpose
+    model: haiku
+    status: done
+    depends_on: [T00]
+    files: [src/ui-report.js, src/css/report.css]
+    spec_refs: [teacher_settings.student_report_export, interface.student_pdf_card.actions]
+    deliverables:
+      - Class/student/window controls, name vs pseudonym, span toggle, lens toggle, teacher warning text.
+      - Preview in a sandboxed iframe (srcdoc), Download PDF, Print / Bewaar als PDF.
+
+  - id: T13
+    title: Import view, methodology view and README
+    agent: general-purpose
+    model: haiku
+    status: done
+    depends_on: [T00]
+    files: [src/ui-import.js, src/ui-method.js, src/css/import-method.css, README.md]
+    spec_refs: [import_contract.validation, interface.methodology, interface.settings.teacher_workflow]
+    deliverables:
+      - Drag-and-drop ZIP import with progress, validation summary, mapped sample (first rows, no e-mails).
+      - Secondary CSV import with guided column mapping.
+      - Methodology page: glossary, show_limits, cluster algorithm, references (as text, not live links).
+      - README in Dutch: purpose, offline use, privacy, build and test commands.
+
+  - id: T14
+    title: Integration, build, regression run and fixes
+    agent: orchestrator
+    model: opus
+    status: done
+    depends_on: [T01, T02, T03, T04, T05, T06, T07, T08, T09, T10, T11, T12, T13]
+    deliverables:
+      - All tests green; build --check passes; contract mismatches fixed.
+      - Browser check with the anonymised fixture as a demo ZIP: every view renders, PDF is one page.
+
+  - id: T15
+    title: Offline, privacy and wording audit
+    agent: Explore
+    model: haiku
+    status: pending
+    depends_on: [T14]
+    deliverables:
+      - Report of any network API, remote URL, innerHTML with imported data, localStorage of pupil data,
+        e-mail or platform id in exports, and forbidden Dutch wording (thuis, huiswerk, zelfstandig, studietijd).
