@@ -13,16 +13,6 @@
     { key: 'labels', label: 'Klas (optioneel)', required: false, guess: ['labels', 'label', 'klas'] }
   ];
 
-  const WORKFLOW = [
-    { text: 'ZIP importeren', done: (x) => !!x.dataset },
-    { text: 'Klassen bevestigen', done: (x) => x.classes > 0 },
-    { text: 'Lesmomenten invoeren', done: (x) => x.slots > 0 },
-    { text: 'Vrije dagen en annulaties toevoegen' },
-    { text: 'Evaluaties invoeren', done: (x) => x.evaluations > 0 },
-    { text: 'Tijdlijnen en feedback bekijken' },
-    { text: 'Aankondigingsdatum registreren' },
-    { text: 'Leerlingkaart als PDF exporteren' }
-  ];
 
   const num = (x) => (Array.isArray(x) ? x.length : (Number(x) || 0));
   const list = (x) => (Array.isArray(x) ? x : []);
@@ -42,7 +32,7 @@
   }
 
   /* ---------- Dropzone en ZIP-import ---------- */
-  function dropZone(app) {
+  function dropZone(app, compact) {
     const h = DD.util.h;
     const errors = h('div', { class: 'import-errors' });
     let zone = null;
@@ -68,7 +58,7 @@
     });
 
     zone = h('div', {
-      class: 'drop-zone', role: 'button', tabindex: '0',
+      class: compact ? 'drop-zone drop-zone--compact' : 'drop-zone', role: 'button', tabindex: '0',
       onClick: () => input.click(),
       onKeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } },
       onDragover: (e) => { e.preventDefault(); zone.classList.add('is-dragging'); },
@@ -80,192 +70,110 @@
         if (f) start(f);
       }
     },
-    h('p', { class: 'drop-title' }, 'Sleep je ZIP-export hierheen'),
-    h('p', { class: 'muted hint' }, 'of klik om te kiezen \u00b7 info.csv + .py-bestanden'));
+    h('span', { class: 'drop-zone-icon', 'aria-hidden': 'true' }, '\u2191'),
+    h('p', { class: 'drop-title' }, compact ? 'Andere export inlezen' : 'Sleep je ZIP-export hierheen'),
+    h('p', { class: 'muted hint' }, compact ? 'Sleep een ZIP hierheen of klik' : 'of klik om te kiezen \u00b7 info.csv + .py-bestanden'));
 
     return h('section', { class: 'card', 'aria-label': 'ZIP-export importeren' }, zone, input, errors);
   }
 
-  /* ---------- Privacy ---------- */
+  /* ---------- Privacy: \u00e9\u00e9n regel ---------- */
   function privacyBox(app, hasData) {
     const h = DD.util.h;
-    return h('section', { class: 'card privacy-box', 'aria-label': 'Privacy' },
-      h('p', null, 'Alles blijft lokaal in deze browser en verdwijnt bij het sluiten van het tabblad.'),
-      h('button', {
-        type: 'button', class: 'btn btn-danger', disabled: !hasData,
-        onClick: () => app.clearStudentData()
-      }, 'Leerlinggegevens wissen'));
+    return h('div', { class: 'privacy-line' },
+      h('span', { class: 'muted' }, 'Alles blijft lokaal in deze browser en verdwijnt bij het sluiten van het tabblad.'),
+      hasData ? h('button', { type: 'button', class: 'btn btn-danger', onClick: () => app.clearStudentData() }, 'Leerlinggegevens wissen') : null);
   }
 
-  /* ---------- Validatiesamenvatting ---------- */
-  function validationCard(ds) {
+  /* ---------- Samenvatting: alleen wat de leerkracht nodig heeft ---------- */
+  function summaryCard(ds) {
     const h = DD.util.h;
     const U = DD.util;
     const v = ds.validation || {};
-    const attempts = num(v.attempts) || list(ds.attempts).length;
-    const unknownTotal = Object.values(v.unknownStatuses || {}).reduce((t, n) => t + (Number(n) || 0), 0);
+    const students = Object.keys(ds.students || {}).length;
+    const exercises = Object.keys(ds.exercises || {}).length;
     const period = v.firstEventMs != null && v.lastEventMs != null
-      ? `${U.fmtDateTime(v.firstEventMs)} \u2013 ${U.fmtDateTime(v.lastEventMs)}` : '';
+      ? `${U.fmtDate(U.localDate(v.firstEventMs))} – ${U.fmtDate(U.localDate(v.lastEventMs))}` : '';
 
-    const stats = [
-      ['Bestanden', num(v.archiveMembers)],
-      ['Python-bestanden', num(v.pythonMembers)],
-      ['Records', num(v.records)],
-      ['Pogingen', attempts],
-      ['Placeholders', num(v.placeholders) || num(ds.placeholders)],
-      ['Ongeldige rijen', num(v.invalidRows)],
-      ['Ontbrekend', num(v.missingFiles)],
-      ['Dubbele ID\u2019s', num(v.duplicateSubmissionIds)],
-      ['In meerdere reeksen', num(v.multiPathSubmissionIds)],
-      ['Conflicten', num(v.conflictingSubmissionIds)],
-      ['Onbekende status', unknownTotal],
-      ['Zonder tijdzone', num(v.timestampsWithoutOffset)]
-    ];
+    // Alleen echte problemen, in gewone taal. Dubbel vermelde inzendingen e.d. worden stil opgelost.
+    const unknownTotal = Object.values(v.unknownStatuses || {}).reduce((t, n) => t + (Number(n) || 0), 0);
+    const issues = [];
+    if (num(v.invalidRows)) issues.push({ text: `${num(v.invalidRows)} rij(en) onleesbaar en overgeslagen`, items: list(v.invalidRows).slice(0, 10).map((r) => `Regel ${r.line}: ${r.reason_nl}`) });
+    if (num(v.missingFiles)) issues.push({ text: `${num(v.missingFiles)} codebestand(en) ontbreken in de ZIP`, items: list(v.missingFiles).slice(0, 10) });
+    if (num(v.conflictingSubmissionIds)) issues.push({ text: `${num(v.conflictingSubmissionIds)} inzending(en) met tegenstrijdige gegevens; de eerste is gebruikt`, items: [] });
+    if (unknownTotal) issues.push({ text: `${unknownTotal} inzending(en) met een onbekende status`, items: Object.entries(v.unknownStatuses).map(([raw, n]) => `${raw || '(leeg)'}: ${n}`) });
 
-    const grid = h('div', { class: 'stat-grid' }, stats.map(([label, value]) =>
-      h('div', { class: 'stat' },
-        h('div', { class: 'stat-value' }, String(value)),
-        h('div', { class: 'stat-label' }, label))));
-
-    const details = [];
-    const invalid = list(v.invalidRows);
-    if (invalid.length) {
-      details.push(h('details', null,
-        h('summary', null, `Ongeldige rijen (${invalid.length})`),
-        h('ul', { class: 'import-list' }, invalid.slice(0, 10).map((r) =>
-          h('li', null, `Regel ${r.line}: ${r.reason_nl}`)))));
-    }
-    const missing = list(v.missingFiles);
-    if (missing.length) {
-      details.push(h('details', null,
-        h('summary', null, `Ontbrekende bestanden (${missing.length})`),
-        h('ul', { class: 'import-list' }, missing.slice(0, 10).map((f) => h('li', null, h('code', null, f)))),
-        missing.length > 10 ? h('p', { class: 'muted' }, `\u2026 en nog ${missing.length - 10}`) : null));
-    }
-    const dups = list(v.duplicateSubmissionIds);
-    const conflicts = list(v.conflictingSubmissionIds);
-    if (dups.length || conflicts.length) {
-      details.push(h('details', null,
-        h('summary', null, `Dubbele en conflicterende ID\u2019s (${dups.length + conflicts.length})`),
-        dups.length ? h('p', null, `Dubbel: ${dups.slice(0, 10).join(', ')}${dups.length > 10 ? ` \u2026 (${dups.length})` : ''}`) : null,
-        conflicts.length ? h('p', null, `Conflicterend: ${conflicts.slice(0, 10).join(', ')}${conflicts.length > 10 ? ` \u2026 (${conflicts.length})` : ''}`) : null));
-    }
-    const unknown = Object.entries(v.unknownStatuses || {});
-    if (unknown.length) {
-      details.push(h('details', null,
-        h('summary', null, `Onbekende statussen (${unknownTotal})`),
-        h('ul', { class: 'import-list' }, unknown.map(([raw, n]) =>
-          h('li', null, h('code', null, raw || '(leeg)'), `: ${n}`)))));
-    }
-    if (num(v.timestampsWithoutOffset)) {
-      details.push(h('p', { class: 'muted' }, 'Tijdstempels zonder offset zijn gelezen als Brusselse tijd.'));
-    }
-
-    return h('section', { class: 'card', 'aria-labelledby': 'import-val-title' },
-      h('h3', { id: 'import-val-title' }, 'Validatie'),
-      grid,
-      period ? h('p', { class: 'muted' }, period) : null,
-      details);
+    const stat = (value, label) => h('div', { class: 'stat' }, h('div', { class: 'stat-value' }, String(value)), h('div', { class: 'stat-label' }, label));
+    return h('section', { class: 'card import-summary', 'aria-labelledby': 'import-sum-title' },
+      h('div', { class: 'import-summary-head' },
+        h('h3', { id: 'import-sum-title' }, issues.length ? 'Ingelezen' : '✓ Ingelezen'),
+        period ? h('span', { class: 'muted' }, period) : null),
+      h('div', { class: 'stat-grid' },
+        stat(students, 'Leerlingen'),
+        stat(num(v.attempts) || list(ds.attempts).length, 'Inzendingen'),
+        stat(exercises, 'Oefeningen')),
+      issues.length ? h('details', { class: 'caveat import-issues' },
+        h('summary', null, issues.length === 1 ? issues[0].text : `${issues.length} aandachtspunten bij het inlezen`),
+        h('ul', { class: 'import-list' }, issues.map((i) => h('li', null, i.text,
+          i.items.length ? h('ul', null, i.items.map((t) => h('li', null, t))) : null)))) : null);
   }
 
-  /* ---------- Statusverdeling ---------- */
-  function statusCard(ds) {
-    const h = DD.util.h;
-    const U = DD.util;
-    const attempts = list(ds.attempts);
-    const counts = {};
-    for (const s of U.STATUSES) counts[s] = 0;
-    for (const a of attempts) counts[a.status] = (counts[a.status] || 0) + 1;
-    const total = attempts.length;
-    return h('section', { class: 'card', 'aria-labelledby': 'import-status-title' },
-      h('h3', { id: 'import-status-title' }, 'Statusverdeling'),
-      h('div', { class: 'table-wrap' },
-        h('table', { class: 'table' },
-          h('caption', { class: 'sr-only' }, 'Pogingen per status'),
-          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Status'), h('th', { scope: 'col', class: 'num' }, 'Pogingen'))),
-          h('tbody', null, U.STATUSES.map((s) => h('tr', null,
-            h('th', { scope: 'row' }, U.statusLabel(s)),
-            h('td', { class: 'num' }, U.fmtFraction(counts[s], total))))))));
-  }
-
-  /* ---------- Klaslabels ---------- */
+  /* ---------- Klassen: voorstel om klassen uit de exportlabels aan te maken ---------- */
   function classesCard(ds, state, app) {
     const h = DD.util.h;
-    const configured = list(state.config && state.config.classes);
-    const labels = Object.entries(ds.detectedLabels || {}).sort((a, b) => a[0].localeCompare(b[0], 'nl'));
-    const body = labels.length
-      ? h('div', { class: 'table-wrap' },
-        h('table', { class: 'table' },
-          h('caption', { class: 'sr-only' }, 'Gevonden klaslabels met aantal leerlingen'),
-          h('thead', null, h('tr', null,
-            h('th', { scope: 'col' }, 'Klaslabel'),
-            h('th', { scope: 'col', class: 'num' }, 'Leerlingen'),
-            h('th', { scope: 'col' }, 'Instelling'))),
-          h('tbody', null, labels.map(([label, n]) => {
-            const key = norm(label);
-            const cls = configured.find((c) => norm(c.class_code) === key || norm(c.class_id) === key);
-            return h('tr', null,
-              h('th', { scope: 'row' }, label),
-              h('td', { class: 'num' }, n),
-              h('td', null, cls ? `Klas ${cls.display_name || cls.class_code}` : 'Nog niet ingesteld'));
-          }))))
-      : h('p', { class: 'empty' }, 'Geen klaslabels gevonden.');
-    return h('section', { class: 'card', 'aria-labelledby': 'import-class-title' },
-      h('h3', { id: 'import-class-title' }, 'Klassen'),
-      body,
-      h('button', {
-        type: 'button', class: 'btn btn-primary',
-        onClick: () => app.navigate('settings', { settingsTab: 'classes' })
-      }, 'Klassen instellen'));
+    const suggestions = app.classSuggestions ? app.classSuggestions() : [];
+    const students = Object.values(ds.students || {});
+    const mapped = students.filter((s) => s.mapped_status === 'mapped').length;
+    const open = students.length - mapped - students.filter((s) => s.mapped_status === 'excluded').length;
+
+    if (suggestions.length && (suggestions.some((s) => s.likelyClass) || !state.config.classes.length)) {
+      const picked = new Set(suggestions.filter((s) => s.likelyClass).map((s) => s.label));
+      const createBtn = h('button', { type: 'button', class: 'btn btn-primary' });
+      const sync = () => {
+        createBtn.disabled = !picked.size;
+        createBtn.textContent = picked.size === 1 ? '1 klas aanmaken' : `${picked.size} klassen aanmaken`;
+      };
+      createBtn.addEventListener('click', () => app.createClassesFromLabels([...picked]));
+      sync();
+      return h('section', { class: 'card import-classes', 'aria-labelledby': 'import-class-title' },
+        h('h3', { id: 'import-class-title' }, 'Klassen gevonden in de export'),
+        h('div', { class: 'label-chips', role: 'group', 'aria-label': 'Klaslabels' }, suggestions.map((s) => {
+          const box = h('input', { type: 'checkbox', checked: picked.has(s.label), onChange: (e) => { if (e.target.checked) picked.add(s.label); else picked.delete(s.label); sync(); } });
+          return h('label', { class: 'label-chip' }, box, h('strong', null, s.label), h('span', { class: 'muted' }, `${s.count} lln.`));
+        })),
+        h('div', { class: 'toolbar' }, createBtn,
+          h('button', { type: 'button', class: 'btn', onClick: () => app.navigate('settings', { settingsTab: 'classes' }) }, 'Zelf instellen')));
+    }
+
+    if (!state.config.classes.length) {
+      return h('section', { class: 'card import-classes' },
+        h('h3', null, 'Klassen'),
+        h('p', { class: 'muted' }, 'Geen klaslabels in de export.'),
+        h('button', { type: 'button', class: 'btn btn-primary', onClick: () => app.navigate('settings', { settingsTab: 'classes' }) }, 'Klas aanmaken'));
+    }
+    return h('section', { class: 'card import-classes' },
+      h('h3', null, 'Klassen'),
+      h('p', null, `${mapped} van ${students.length} leerlingen gekoppeld aan een klas.`),
+      open > 0 ? h('button', { type: 'button', class: 'btn', onClick: () => app.navigate('settings', { settingsTab: 'classes' }) },
+        open === 1 ? '1 leerling zonder klas bekijken' : `${open} leerlingen zonder klas bekijken`) : null);
   }
 
-  /* ---------- Voorbeeld ---------- */
-  function sampleCard(ds) {
+  /* ---------- Volgende stappen ---------- */
+  function nextStepsCard(state, app) {
     const h = DD.util.h;
-    const U = DD.util;
-    const sample = list(ds.attempts).slice(0, 5);
-    const students = ds.students || {};
-    const exercises = ds.exercises || {};
-    return h('section', { class: 'card', 'aria-labelledby': 'import-sample-title' },
-      h('h3', { id: 'import-sample-title' }, 'Voorbeeld'),
-      sample.length
-        ? h('div', { class: 'table-wrap' },
-          h('table', { class: 'table' },
-            h('caption', { class: 'sr-only' }, 'Eerste vijf inzendingen na koppeling'),
-            h('thead', null, h('tr', null,
-              h('th', { scope: 'col' }, 'Datum en tijd'),
-              h('th', { scope: 'col' }, 'Oefening'),
-              h('th', { scope: 'col' }, 'Status'),
-              h('th', { scope: 'col' }, 'Leerling'))),
-            h('tbody', null, sample.map((a) => {
-              const st = students[a.student_id];
-              const ex = exercises[a.exercise_id];
-              return h('tr', null,
-                h('td', null, U.fmtDateTime(a.ms)),
-                h('td', null, ex && ex.title ? ex.title : a.exercise_id),
-                h('td', null, U.statusLabel(a.status)),
-                h('td', null, st && st.name ? st.name : '\u2014'));
-            }))))
-        : h('p', { class: 'empty' }, 'Geen inzendingen.'));
-  }
-
-  /* ---------- Werkstroom ---------- */
-  function workflowCard(state) {
-    const h = DD.util.h;
-    const x = {
-      dataset: state.dataset,
-      classes: list(state.config && state.config.classes).length,
-      slots: list(state.config && state.config.slots).length,
-      evaluations: list(state.config && state.config.evaluations).length
-    };
+    const c = state.config || {};
+    const steps = [
+      { text: 'Export importeren', done: !!state.dataset },
+      { text: 'Klassen', done: list(c.classes).length > 0, go: ['settings', { settingsTab: 'classes' }] },
+      { text: 'Lesrooster', done: list(c.slots).length > 0, go: ['settings', { settingsTab: 'timetables' }] },
+      { text: 'Evaluaties', done: list(c.evaluations).length > 0, go: ['settings', { settingsTab: 'evaluations' }] }
+    ];
     return h('section', { class: 'card', 'aria-labelledby': 'import-flow-title' },
       h('h3', { id: 'import-flow-title' }, 'Stappen'),
-      h('ol', { class: 'step-list' }, WORKFLOW.map((step) => {
-        const done = step.done ? step.done(x) : false;
-        return h('li', { class: done ? 'is-done' : null },
-          h('span', { class: 'step-check', 'aria-hidden': 'true' }, done ? '✓' : ''),
-          h('span', null, step.text, done ? h('span', { class: 'sr-only' }, ' (voltooid)') : null));
-      })));
+      h('ol', { class: 'step-list' }, steps.map((s) => h('li', { class: s.done ? 'is-done' : null },
+        h('span', { class: 'step-check', 'aria-hidden': 'true' }, s.done ? '✓' : ''),
+        h('span', null, s.text, s.done ? h('span', { class: 'sr-only' }, ' (voltooid)') : null),
+        !s.done && s.go ? h('button', { type: 'button', class: 'btn step-go', onClick: () => app.navigate(s.go[0], s.go[1]) }, 'Invullen') : null))));
   }
 
   /* ---------- CSV met kolomkoppeling ---------- */
@@ -397,18 +305,15 @@
     const ds = state.dataset;
 
     const root = h('section', { class: 'v-import', 'aria-labelledby': 'import-title' },
-      h('h2', { id: 'import-title' }, 'Importeren'),
-      dropZone(app),
-      privacyBox(app, !!ds));
+      h('h2', { id: 'import-title' }, 'Importeren'));
 
     if (ds) {
-      root.appendChild(validationCard(ds));
-      root.appendChild(statusCard(ds));
-      root.appendChild(classesCard(ds, state, app));
-      root.appendChild(sampleCard(ds));
+      // Na de import eerst het resultaat; de dropzone wordt een compacte balk onderaan.
+      root.append(summaryCard(ds), classesCard(ds, state, app), nextStepsCard(state, app), dropZone(app, true));
+    } else {
+      root.append(dropZone(app, false), nextStepsCard(state, app));
     }
-    root.appendChild(workflowCard(state));
-    root.appendChild(csvDetails(app));
+    root.append(privacyBox(app, !!ds), csvDetails(app));
     container.appendChild(root);
   }
 

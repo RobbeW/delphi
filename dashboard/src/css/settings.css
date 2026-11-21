@@ -43,3 +43,15 @@
   .v-settings .st-slot { font-size: .6rem; padding: 0; }
   .v-settings .st-labels li { flex-direction: column; align-items: flex-start; }
 }
+
+/* Klasformulier op één rij: velden en knop op dezelfde basislijn */
+.v-settings .st-inline-form { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(120px, 1fr) minmax(120px, 1fr) auto; gap: .75rem 1rem; align-items: end; }
+.v-settings .st-inline-actions { display: flex; gap: .5rem; }
+.v-settings .st-classform h3 { margin-bottom: .75rem; }
+@media (max-width: 720px) { .v-settings .st-inline-form { grid-template-columns: 1fr 1fr; } .v-settings .st-inline-actions { grid-column: 1 / -1; } }
+
+/* Gedetecteerde klaslabels */
+.v-settings .st-detected { border-color: var(--brand-soft); background: linear-gradient(120deg, var(--brand-tint), var(--surface) 60%); }
+.v-settings .st-detected-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .25rem; }
+.v-settings .st-detected-head h3 { margin: 0; }
+.v-settings .st-labels li:last-child { border-bottom: 0; }

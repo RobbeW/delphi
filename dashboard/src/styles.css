@@ -166,7 +166,8 @@ main:focus { outline: none; }
 .tab:hover { background: var(--brand-tint); color: var(--ink); }
 .tab[aria-selected="true"] { background: var(--brand); color: #fff; box-shadow: var(--shadow-lift); }
 
-.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .75rem 1rem; align-items: end; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .75rem 1rem; align-items: start; }
+.form-grid > .btn, .form-grid > button { align-self: end; }
 .field { display: flex; flex-direction: column; gap: .25rem; font-size: .88rem; }
 .field > span { font-weight: 700; color: var(--ink); }
 .field input, .field select, .field textarea, .toolbar select, .toolbar input {

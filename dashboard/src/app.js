@@ -253,6 +253,37 @@
     toast(warnings.length ? `Instellingen geladen met ${warnings.length} opmerking(en): ${warnings[0]}` : 'Instellingen geladen.', warnings.length ? 'warn' : 'info');
     return warnings;
   }
+  /** Klaslabels uit de import die nog geen klas zijn: [{label, count, likelyClass}]. */
+  function classSuggestions() {
+    const ds = DD.state.dataset;
+    if (!ds) return [];
+    const known = new Set();
+    for (const c of DD.state.config.classes) {
+      known.add(String(c.class_code || '').trim().toLowerCase());
+      known.add(String(c.class_id || '').trim().toLowerCase());
+    }
+    return Object.entries(ds.detectedLabels || {})
+      .filter(([label]) => label.trim() && !known.has(label.trim().toLowerCase()))
+      .map(([label, count]) => ({ label, count, likelyClass: /^\d/.test(label.trim()) }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'nl', { numeric: true }));
+  }
+  /** Maakt in één keer een klas per label (code = label, zodat leerlingen meteen gekoppeld worden). */
+  function createClassesFromLabels(labels) {
+    const list = (labels || []).map((l) => String(l).trim()).filter(Boolean);
+    if (!list.length) return;
+    const res = updateConfig((c) => {
+      const ids = new Set(c.classes.map((x) => x.class_id));
+      for (const label of list) {
+        const base = label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'klas';
+        let id = base, n = 2;
+        while (ids.has(id)) id = `${base}-${n++}`;
+        ids.add(id);
+        c.classes.push({ class_id: id, display_name: label.toUpperCase(), class_code: label, school_year: '', active: true, archived: false });
+      }
+    });
+    if (res.ok) toast(list.length === 1 ? `Klas ${list[0].toUpperCase()} aangemaakt.` : `${list.length} klassen aangemaakt.`);
+  }
+
   function toast(message, level = 'info') {
     const box = typeof document !== 'undefined' && document.getElementById('toasts');
     if (!box) return;
@@ -264,7 +295,8 @@
   DD.views = DD.views || {};
   DD.app = {
     NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, activeClasses,
-    clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine
+    clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine,
+    classSuggestions, createClassesFromLabels
   };
 
   if (typeof document !== 'undefined') {

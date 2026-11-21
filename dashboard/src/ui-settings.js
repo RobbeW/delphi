@@ -205,17 +205,16 @@
         else c.classes.push(Object.assign({ class_id: newId, active: true, archived: false }, vals));
       });
     };
-    return h('form', { class: 'card', novalidate: true, onSubmit: submit },
+    return h('form', { class: 'card st-classform', novalidate: true, onSubmit: submit },
       h('h3', null, d.id ? 'Klas bewerken' : 'Nieuwe klas'),
-      req(),
-      h('div', { class: 'form-grid' },
-        field('Klasnaam', inp(d, 'display_name', 'text', { required: true, 'aria-required': 'true', maxlength: 60, placeholder: 'bv. 3 Wetenschappen 2' }), { required: true }),
-        field('Klascode', inp(d, 'class_code', 'text', { required: true, 'aria-required': 'true', maxlength: 30, placeholder: 'bv. 3NW2' }), { required: true, hint: 'Gelijk aan het label in de export.' }),
-        field('Schooljaar', inp(d, 'school_year', 'text', { maxlength: 12, placeholder: '2026-2027' }))),
-      errorsBox(d),
-      h('div', { class: 'toolbar' },
-        h('button', { type: 'submit', class: 'btn btn-primary' }, d.id ? 'Opslaan' : 'Toevoegen'),
-        d.id ? btn('Annuleren', () => { D.cls = null; rerender(); }) : null));
+      h('div', { class: 'st-inline-form' },
+        field('Klasnaam', inp(d, 'display_name', 'text', { required: true, 'aria-required': 'true', maxlength: 60, placeholder: '3 Wetenschappen 2' }), { required: true }),
+        field('Klascode', inp(d, 'class_code', 'text', { required: true, 'aria-required': 'true', maxlength: 30, placeholder: '3NW2', title: 'Zelfde code als het label in de export' }), { required: true }),
+        field('Schooljaar', inp(d, 'school_year', 'text', { maxlength: 12, placeholder: '2026-2027' })),
+        h('div', { class: 'st-inline-actions' },
+          h('button', { type: 'submit', class: 'btn btn-primary' }, d.id ? 'Opslaan' : 'Toevoegen'),
+          d.id ? btn('Annuleren', () => { D.cls = null; rerender(); }) : null)),
+      errorsBox(d));
   }
 
   function classList() {
@@ -246,12 +245,16 @@
     const ds = DD.state.dataset;
     if (!ds) return h('p', { class: 'muted' }, 'Importeer een export om labels te detecteren.');
     const list = detectedLabelList();
-    return h('div', { class: 'card' },
-      h('h3', null, 'Gedetecteerde labels'),
-      list.length ? h('ul', { class: 'st-list st-labels' }, list.map((x) => h('li', null,
-        h('span', null, h('strong', null, x.label), x.count != null ? ` (${x.count} leerlingen)` : ''),
-        btn('Klas aanmaken', () => createClassFromLabel(x.label), 'btn-primary', { 'aria-label': `Klas aanmaken voor label ${x.label}` }))))
-        : h('p', { class: 'muted' }, 'Geen nieuwe labels.'));
+    if (!list.length) return null;
+    const classLike = list.filter((x) => /^\d/.test(x.label.trim())).map((x) => x.label);
+    return h('div', { class: 'card st-detected' },
+      h('div', { class: 'st-detected-head' },
+        h('h3', null, 'Klaslabels in de export'),
+        classLike.length > 1 && DD.app.createClassesFromLabels
+          ? btn(`Alle ${classLike.length} aanmaken`, () => DD.app.createClassesFromLabels(classLike), 'btn-primary') : null),
+      h('ul', { class: 'st-labels' }, list.map((x) => h('li', null,
+        h('span', null, h('strong', null, x.label), x.count != null ? h('span', { class: 'muted' }, ` · ${x.count} lln.`) : ''),
+        btn('Aanmaken', () => createClassFromLabel(x.label), null, { 'aria-label': `Klas aanmaken voor label ${x.label}` })))));
   }
 
   function mappingPanel() {
@@ -274,7 +277,12 @@
     };
     return h('div', { class: 'card' },
       h('h3', null, 'Koppeling leerlingen en klassen'),
-      h('p', { class: 'muted' }, `${counts.mapped} gekoppeld, ${counts.ambiguous} dubbelzinnig, ${counts.unmapped} niet gekoppeld, ${counts.excluded} uitgesloten (totaal ${Object.keys(ds.students || {}).length}).`),
+      h('p', { class: 'muted' }, [
+        `${counts.mapped} van ${Object.keys(ds.students || {}).length} leerlingen gekoppeld`,
+        counts.ambiguous ? `${counts.ambiguous} met meerdere klaslabels` : '',
+        counts.unmapped ? `${counts.unmapped} zonder klas` : '',
+        counts.excluded ? `${counts.excluded} uitgesloten` : ''
+      ].filter(Boolean).join(' · ')),
       h('p', { class: 'hint' }, 'Wordt nooit bewaard; geldt alleen voor deze sessie.'),
       h('div', { class: 'toolbar' },
         h('label', { class: 'st-check' }, h('input', {
@@ -304,7 +312,7 @@
   function tabClasses() {
     return h('div', null,
       h('h3', null, 'Klassen'),
-      classList(), classForm(), detectedPanel(), mappingPanel());
+      detectedPanel(), classList(), classForm(), mappingPanel());
   }
 
   /* =====================================================================

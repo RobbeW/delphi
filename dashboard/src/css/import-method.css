@@ -57,3 +57,35 @@
   .v-import .val-table th { width: auto; }
   .v-import .dropzone { padding: 1rem .75rem; }
 }
+
+/* Samenvatting na import */
+.v-import .drop-title { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ink); }
+.v-import .import-summary-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .6rem; }
+.v-import .import-summary-head h3 { margin: 0; }
+.v-import .import-issues { margin: .75rem 0 0; }
+.v-import .import-issues summary { cursor: pointer; font-weight: 600; color: var(--warn-ink); }
+
+/* Klaslabels als aanvinkbare chips */
+.v-import .label-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; }
+.v-import .label-chip {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  transition: border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
+}
+.v-import .label-chip:hover { border-color: var(--brand-soft); }
+.v-import .label-chip:has(input:checked) { border-color: var(--brand); background: var(--brand-tint); }
+.v-import .label-chip strong { color: var(--ink); }
+.v-import .label-chip .muted { font-size: .8rem; }
+.v-import .import-classes .toolbar { margin: 0; }
+
+/* Stappen met actieknop */
+.v-import .step-list li { align-items: center; }
+.v-import .step-list li > span:nth-child(2) { flex: 1; }
+.v-import .step-go { min-height: 30px; padding: .25rem .7rem; font-size: .85rem; }
+
+/* Compacte dropzone na import en privacyregel */
+.v-import .drop-zone--compact { min-height: 0; grid-template-columns: auto 1fr; justify-items: start; text-align: left; gap: .1rem 1rem; padding: .9rem 1.1rem; }
+.v-import .drop-zone--compact .drop-zone-icon { grid-row: span 2; width: 44px; height: 44px; font-size: 1.2rem; box-shadow: none; }
+.v-import .drop-zone--compact .drop-title { font-size: 1rem; }
+.v-import .drop-zone--compact .hint { margin: 0; }
+.v-import .privacy-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: 0 .25rem; font-size: .85rem; }
