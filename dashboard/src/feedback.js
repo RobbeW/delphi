@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
+/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
  * Maximaal twee boodschappen, gebaseerd op datums, terugkeren naar oefeningen en lescontext;
  * nooit op aantallen inzendingen als volume, nooit op (geschatte) minuten. */
 (function (DD) {

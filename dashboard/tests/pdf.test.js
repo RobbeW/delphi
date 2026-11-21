@@ -42,7 +42,7 @@ test('structure: header, trailer, xref offsets', () => {
   assert.match(s, /\/Root 1 0 R/);
   assert.match(s, /\/Info 5 0 R/);
   assert.match(s, /\/Title \(Leerlingkaart\)/);
-  assert.match(s, /\/Producer \(Oefenpatronen programmeren\)/);
+  assert.match(s, /\/Producer \(Effectief leren programmeren - dashboard voor leraren\)/);
   assert.match(s, /\/CreationDate \(D:\d{14}Z\)/);
   assert.doesNotMatch(s, /\/Author/);
   assert.equal(doc.pageCount, 1);

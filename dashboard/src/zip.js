@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — ZIP-lezer (centrale directory, ZIP64, lazy uitpakken, veiligheidslimieten). */
+/* Effectief leren programmeren - dashboard voor leraren — ZIP-lezer (centrale directory, ZIP64, lazy uitpakken, veiligheidslimieten). */
 (function (DD) {
   'use strict';
 

@@ -135,8 +135,8 @@
   function launchIntro() {
     if (reduced() || typeof document === 'undefined') return;
     const h = DD.util.h;
-    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Oefenpatronen programmeren');
-    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oefenpatronen programmeren' },
+    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren - dashboard voor leraren');
+    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren - dashboard voor leraren' },
       h('div', { class: 'intro__content' }, brandMark(112, true), title));
     document.body.appendChild(root);
     title.focus({ preventScroll: true });

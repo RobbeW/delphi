@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — leerlingkaart (PDF + afdrukbare HTML) voor precies één leerling. */
+/* Effectief leren programmeren - dashboard voor leraren — leerlingkaart (PDF + afdrukbare HTML) voor precies één leerling. */
 (function (DD) {
   'use strict';
 

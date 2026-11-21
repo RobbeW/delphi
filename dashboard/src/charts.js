@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — inline SVG-grafieken. Raakt `document` alleen binnen functies. */
+/* Effectief leren programmeren - dashboard voor leraren — inline SVG-grafieken. Raakt `document` alleen binnen functies. */
 (function (DD) {
   'use strict';
 

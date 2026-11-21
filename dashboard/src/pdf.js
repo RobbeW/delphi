@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — minimale offline PDF 1.4 schrijver (Helvetica, WinAnsi). */
+/* Effectief leren programmeren - dashboard voor leraren — minimale offline PDF 1.4 schrijver (Helvetica, WinAnsi). */
 (function (DD) {
   'use strict';
 
@@ -288,7 +288,7 @@
       objs[2] = `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`;
       objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
       objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-      objs[5] = `<< /Title ${pdfString(encodeWinAnsi(this.title))} /Producer ${pdfString(encodeWinAnsi('Oefenpatronen programmeren'))} ` +
+      objs[5] = `<< /Title ${pdfString(encodeWinAnsi(this.title))} /Producer ${pdfString(encodeWinAnsi('Effectief leren programmeren - dashboard voor leraren'))} ` +
         `/CreationDate (${pdfDate(new Date())}) >>`;
       this.pages.forEach((pg, i) => {
         const pn = pageObjNum(i);

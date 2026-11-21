@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — lesrooster, uitzonderingen, evaluatievensters en tijdsverdeling. */
+/* Effectief leren programmeren - dashboard voor leraren — lesrooster, uitzonderingen, evaluatievensters en tijdsverdeling. */
 (function (DD) {
   'use strict';
 

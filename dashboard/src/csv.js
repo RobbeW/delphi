@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — RFC 4180 CSV-parser (BOM, CRLF/LF/CR, quoted velden, scheidingsteken-detectie). */
+/* Effectief leren programmeren - dashboard voor leraren — RFC 4180 CSV-parser (BOM, CRLF/LF/CR, quoted velden, scheidingsteken-detectie). */
 (function (DD) {
   'use strict';
 

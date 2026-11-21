@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — analysemotor (CONTRACTS §5).
+/* Effectief leren programmeren - dashboard voor leraren — analysemotor (CONTRACTS §5).
  * Beschrijvende tellingen per leerling, klas en evaluatie. Geen rangschikkingen, geen scores,
  * geen "studietijd": de activiteitsspanne is een expliciet model op basis van inzendingstijdstippen. */
 (function (DD) {

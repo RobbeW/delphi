@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob: data:; child-src blob:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Oefenpatronen programmeren</title>
+<title>Effectief leren programmeren - dashboard voor leraren</title>
 <style>
-/* Oefenpatronen programmeren — basisstijl.
+/* Effectief leren programmeren - dashboard voor leraren — basisstijl.
    Componenttaal en beweging naar skore_analyser; kleuren: Project Delphi-huisstijl (paars/inkt, geen aqua/lime).
    View-specifieke stijl: src/css/*.css */
 :root {
@@ -497,7 +497,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 <header class="app-header">
   <div class="app-title">
     <span class="app-logo" id="app-logo" aria-hidden="true"></span>
-    <h1>Oefenpatronen programmeren</h1>
+    <h1>Effectief leren programmeren - dashboard voor leraren</h1>
   </div>
   <nav class="app-nav" aria-label="Hoofdnavigatie"><ul id="nav"></ul></nav>
 </header>
@@ -507,7 +507,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 <noscript><p class="empty">Deze toepassing vereist JavaScript.</p></noscript>
 <script>
 /* ---- util.js ---- */
-/* Oefenpatronen programmeren — gedeelde hulpfuncties (tijdzone, opmaak, veilige DOM). */
+/* Effectief leren programmeren - dashboard voor leraren — gedeelde hulpfuncties (tijdzone, opmaak, veilige DOM). */
 (function (DD) {
   'use strict';
 
@@ -873,8 +873,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   function launchIntro() {
     if (reduced() || typeof document === 'undefined') return;
     const h = DD.util.h;
-    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Oefenpatronen programmeren');
-    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Oefenpatronen programmeren' },
+    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren - dashboard voor leraren');
+    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren - dashboard voor leraren' },
       h('div', { class: 'intro__content' }, brandMark(112, true), title));
     document.body.appendChild(root);
     title.focus({ preventScroll: true });
@@ -971,7 +971,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- csv.js ---- */
-/* Oefenpatronen programmeren — RFC 4180 CSV-parser (BOM, CRLF/LF/CR, quoted velden, scheidingsteken-detectie). */
+/* Effectief leren programmeren - dashboard voor leraren — RFC 4180 CSV-parser (BOM, CRLF/LF/CR, quoted velden, scheidingsteken-detectie). */
 (function (DD) {
   'use strict';
 
@@ -1160,7 +1160,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- zip.js ---- */
-/* Oefenpatronen programmeren — ZIP-lezer (centrale directory, ZIP64, lazy uitpakken, veiligheidslimieten). */
+/* Effectief leren programmeren - dashboard voor leraren — ZIP-lezer (centrale directory, ZIP64, lazy uitpakken, veiligheidslimieten). */
 (function (DD) {
   'use strict';
 
@@ -1623,7 +1623,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- calendar.js ---- */
-/* Oefenpatronen programmeren — lesrooster, uitzonderingen, evaluatievensters en tijdsverdeling. */
+/* Effectief leren programmeren - dashboard voor leraren — lesrooster, uitzonderingen, evaluatievensters en tijdsverdeling. */
 (function (DD) {
   'use strict';
 
@@ -2087,7 +2087,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- analytics.js ---- */
-/* Oefenpatronen programmeren — analysemotor (CONTRACTS §5).
+/* Effectief leren programmeren - dashboard voor leraren — analysemotor (CONTRACTS §5).
  * Beschrijvende tellingen per leerling, klas en evaluatie. Geen rangschikkingen, geen scores,
  * geen "studietijd": de activiteitsspanne is een expliciet model op basis van inzendingstijdstippen. */
 (function (DD) {
@@ -2736,7 +2736,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- feedback.js ---- */
-/* Oefenpatronen programmeren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
+/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
  * Maximaal twee boodschappen, gebaseerd op datums, terugkeren naar oefeningen en lescontext;
  * nooit op aantallen inzendingen als volume, nooit op (geschatte) minuten. */
 (function (DD) {
@@ -2924,7 +2924,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- pdf.js ---- */
-/* Oefenpatronen programmeren — minimale offline PDF 1.4 schrijver (Helvetica, WinAnsi). */
+/* Effectief leren programmeren - dashboard voor leraren — minimale offline PDF 1.4 schrijver (Helvetica, WinAnsi). */
 (function (DD) {
   'use strict';
 
@@ -3214,7 +3214,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       objs[2] = `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`;
       objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
       objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-      objs[5] = `<< /Title ${pdfString(encodeWinAnsi(this.title))} /Producer ${pdfString(encodeWinAnsi('Oefenpatronen programmeren'))} ` +
+      objs[5] = `<< /Title ${pdfString(encodeWinAnsi(this.title))} /Producer ${pdfString(encodeWinAnsi('Effectief leren programmeren - dashboard voor leraren'))} ` +
         `/CreationDate (${pdfDate(new Date())}) >>`;
       this.pages.forEach((pg, i) => {
         const pn = pageObjNum(i);
@@ -3246,7 +3246,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- charts.js ---- */
-/* Oefenpatronen programmeren — inline SVG-grafieken. Raakt `document` alleen binnen functies. */
+/* Effectief leren programmeren - dashboard voor leraren — inline SVG-grafieken. Raakt `document` alleen binnen functies. */
 (function (DD) {
   'use strict';
 
@@ -3674,7 +3674,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- report.js ---- */
-/* Oefenpatronen programmeren — leerlingkaart (PDF + afdrukbare HTML) voor precies één leerling. */
+/* Effectief leren programmeren - dashboard voor leraren — leerlingkaart (PDF + afdrukbare HTML) voor precies één leerling. */
 (function (DD) {
   'use strict';
 

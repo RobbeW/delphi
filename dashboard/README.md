@@ -1,4 +1,4 @@
-# Oefenpatronen programmeren: lokaal leerlingendashboard
+# Effectief leren programmeren - dashboard voor leraren
 
 Een offline dashboard voor docenten die programmeeroefeningen opvolgen. Het leest de ZIP-export uit de leeromgeving en toont per klas en per leerling de spreiding van inzendingen, de context (binnen of buiten geplande lessen) en de aanloop naar een evaluatie. Het toont geen rangschikkingen, geen punten en geen gemeten studieduur.
 

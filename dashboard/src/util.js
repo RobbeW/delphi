@@ -1,4 +1,4 @@
-/* Oefenpatronen programmeren — gedeelde hulpfuncties (tijdzone, opmaak, veilige DOM). */
+/* Effectief leren programmeren - dashboard voor leraren — gedeelde hulpfuncties (tijdzone, opmaak, veilige DOM). */
 (function (DD) {
   'use strict';
 
