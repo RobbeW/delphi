@@ -1,24 +1,86 @@
 # Effectief leren programmeren - dashboard voor leraren
 
-Een offline dashboard voor docenten die programmeeroefeningen opvolgen. Het leest de ZIP-export uit de leeromgeving en toont per klas en per leerling de spreiding van inzendingen, de context (binnen of buiten geplande lessen) en de aanloop naar een evaluatie. Het toont geen rangschikkingen, geen punten en geen gemeten studieduur.
+Een offline dashboard dat uit de inzendingen van programmeeroefeningen afleidt hoe leerlingen oefenen in de aanloop naar een toets: gespreid of op het laatste moment, afwisselend of geblokt, hoeveel ze oplosten en hoelang ze ongeveer oefenden.
 
 De map `dashboard/` hoort bij het Delphi-project (`delphi/dashboard`). Er worden geen bestanden buiten deze map gewijzigd.
+
+## Doel
+
+Een leraar laadt twee bestanden en krijgt per klas en per leerling feedback op vijf signalen.
+
+**Invoer**
+
+1. **ZIP-export** van de inzendingen (`info.csv` + codebestanden). Verplicht.
+2. **Smartschool Planner-export** (`.xlsx`). Daaruit komen de lesmomenten per klas, de toetsdatums en de vrije dagen.
+3. **Controletabel**: één scherm waarin de leraar de voorgestelde klassen en toetsen nakijkt, per toets de **aankondigingsdatum** invult (die staat niet in de Planner) en zo nodig een leerling uitsluit.
+
+Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
+
+**Schermen**
+
+| Scherm | Inhoud |
+|---|---|
+| Start | ZIP en Planner neerzetten, controletabel |
+| Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden |
+| Leerling | De vijf signalen, een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
+
+## Begrippen
+
+- **Periode**: van de aankondigingsdatum (inclusief) tot en met de dag vóór de toets. Zonder aankondigingsdatum: de 21 dagen vóór de toets. Zonder toets: de laatste 28 dagen in de gegevens.
+- **Inzending**: één rij in `info.csv` met een `submission_id`, `status` en `created_at`. Rijen zonder een van die drie tellen niet mee.
+- **Tijdens de les / buiten de les**: een inzending valt tijdens de les als haar tijdstip binnen een lesmoment van de klas ligt (Planner, na aftrek van vrije dagen). Anders valt ze buiten de les. Bestaat er voor die klas geen rooster, dan meldt de controletabel dat en telt alles als buiten de les.
+- **Oefendag**: een datum met minstens één inzending.
+- **Sessie**: opeenvolgende inzendingen van één leerling op dezelfde dag, zonder pauze langer dan 30 minuten.
+- **Reeks**: de map net boven de map van de oefening in het pad van `filename` (bijvoorbeeld `hoofdstuk-2-selectie-if-en-else-statements`).
+- **Opgelost**: een oefening met minstens één inzending met status `correct`. Wie dezelfde oefening meermaals correct indient, telt één keer.
+
+## De vijf signalen
+
+Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt alleen wat de leerling buiten de geplande lessen deed: dat zegt het meest over het eigen oefengedrag.
+
+| # | Signaal | Wat het toont | Aandachtspunt als |
+|---|---|---|---|
+| 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag |
+| 2 | **Afwisseling** | Aandeel sessies waarin de leerling oefeningen uit minstens 2 reeksen indiende | minstens 3 sessies en minder dan 25 % daarvan afwisselend |
+| 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
+| 4 | **Oefentijd** | Geschatte oefentijd, totaal en buiten de les, in minuten | geen drempel: alleen ter informatie |
+| 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
+
+**Oefentijd berekenen.** Per sessie: tijd tussen de eerste en de laatste inzending, plus 5 minuten voor het werk vóór de eerste inzending. Een sessie met één inzending telt dus 5 minuten. Valt een sessie deels in een les, dan wordt de tijd naar rato verdeeld over tijdens en buiten de les. Onder het getal staat altijd: *Schatting op basis van inzendtijden. Lezen, nadenken en oefenen zonder in te dienen zijn niet zichtbaar.*
+
+## Feedback
+
+Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandachtspunt, in de volgorde Aanloop, Spreiding, Afwisseling, Opgelost. Zonder aandachtspunt verschijnt één bevestigende zin. Elke zin noemt het getal waarop hij steunt.
+
+| Signaal | Zin |
+|---|---|
+| Aanloop | Het grootste deel van je oefenwerk viel in de laatste twee dagen voor de toets. Plan de volgende keer al oefenmomenten in de eerste week na de aankondiging. |
+| Spreiding | Je oefende buiten de les op weinig verschillende dagen. Korte oefenmomenten op meer dagen helpen je om de leerstof te onthouden. |
+| Afwisseling | Je werkte meestal aan één reeks tegelijk. Wissel binnen een oefenmoment af tussen oefeningen uit verschillende reeksen. |
+| Opgelost | Je loste oefeningen op, maar kwam er niet op terug. Probeer een opgeloste oefening een paar dagen later opnieuw zonder je oplossing te bekijken. |
+| Geen aandachtspunt | Je oefende gespreid over meerdere dagen en wisselde af tussen reeksen. Ga zo door. |
+
+## Wat het dashboard niet doet
+
+- Geen punten, rangschikkingen of voorspellingen van toetsresultaten.
+- Geen uitvoering of beoordeling van de code van leerlingen.
+- Geen server, accounts of netwerkverkeer.
 
 ## Gebruik
 
 1. Open `dashboard/index.html` rechtstreeks in een browser. Dat werkt zonder internet (`file://`).
-2. Importeer de ZIP-export op het tabblad **Importeren**, of begin met de demo-ZIP in `dashboard/demo/`.
-3. Stel klassen, lesmomenten en evaluaties in via **Instellingen**.
+2. Zet de ZIP-export en de Planner-export neer op het startscherm, of begin met de bestanden in `dashboard/demo/`.
+3. Kijk de controletabel na en vul de aankondigingsdatums in.
 
 `index.html` is een gegenereerd bestand. Het bouwen gebeurt met het commando hieronder.
 
 ## Privacy
 
 - Bestanden worden lokaal in de browser verwerkt. Er wordt niets verstuurd: de pagina bevat geen netwerkaanroepen, externe scripts, lettertypes of afbeeldingen.
-- Leerlinggegevens blijven in het geheugen van het tabblad en verdwijnen wanneer je het sluit. Via **Leerlinggegevens wissen** kun je ze eerder verwijderen.
-- Instellingen (klassen, rooster, afwijkingen, evaluaties, voorkeuren) bevatten geen leerlingdata. Ze worden alleen bewaard als je dat expliciet aanzet.
-- Een leerlingkaart (PDF of afdrukbare HTML) bevat alleen de gegevens van de gekozen leerling.
-- PDF's zijn persoonsgegevens. Bewaar en verdeel ze volgens het schoolbeleid.
+- Leerlinggegevens blijven in het geheugen van het tabblad en verdwijnen wanneer je het sluit.
+- Alleen de controletabel (klassen, toetsen, aankondigingsdatums, uitgesloten klascodes) kan in de browser bewaard worden. Die bevat geen leerlinggegevens.
+- Een afgedrukte leerlingkaart bevat alleen de gegevens van die leerling. Bewaar en verdeel ze volgens het schoolbeleid.
+- Echte exports horen niet in de repository: `.gitignore` sluit `*.zip` en `*.xlsx` uit, behalve de demobestanden.
 
 ## Bouwen en testen
 
@@ -31,24 +93,16 @@ node --test dashboard/tests/*.test.js # unit- en acceptatietests
 
 Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules samen tot één bestand. De modules worden in een vaste volgorde ingelezen (zie `build.mjs`).
 
-## Demo-ZIP
+## Demo
 
-`dashboard/demo/` bevat een geanonimiseerde, synthetische ZIP-export. Namen, e-mailadressen en codes zijn verzonnen. Gebruik die om de werking te verkennen, niet om echte leerlingen te beoordelen.
+`dashboard/demo/` bevat een geanonimiseerde, synthetische ZIP-export en Planner-export. Namen, e-mailadressen en codes zijn verzonnen. Gebruik die om de werking te verkennen, niet om echte leerlingen te beoordelen.
 
-## Bestanden in `src/`
+## Stand van de code
 
-- `index.template.html`: de pagina-skelet waarin CSS en JavaScript worden ingevoegd.
-- `styles.css`, `css/*.css`: stijl, per view een eigen bestand.
-- `util.js`: tijdzone (Europe/Brussels), opmaak in het Nederlands, veilige DOM-hulpfuncties.
-- `csv.js`, `zip.js`: lezen van CSV en ZIP, met limieten tegen zip-bommen en padtraversie.
-- `importer.js`: omzetting van `info.csv` naar inzendingen, placeholders en validatie.
-- `calendar.js`: rooster, afwijkingen, evaluatievensters en intervalverdeling.
-- `analytics.js`, `feedback.js`: berekeningen per leerling en klas, en formatieve feedback.
-- `pdf.js`, `report.js`: leerlingkaart als één A4-pagina.
-- `charts.js`: SVG-grafieken.
-- `ui-import.js`, `ui-settings.js`, `ui-analysis.js`, `ui-report.js`, `ui-method.js`: de weergaven.
-- `app.js`: navigatie, toestand en gedeelde instellingen.
+Deze README is de specificatie. De code in `src/` volgt nog de vorige, uitgebreidere versie en wordt in stappen afgeslankt:
 
-## Werkverdeling
-
-`tasks.yaml` beschrijft de taken per module. `CONTRACTS.md` beschrijft de interfaces tussen de modules. De bron van de functionele eisen is `student_coding_progress_dashboard_v4.yaml`.
+1. Specificatie herschrijven (deze README). ✓
+2. Schrappen wat niet bij de vijf signalen hoort.
+3. Eén startscherm: ZIP + Planner + controletabel in plaats van de instellingen.
+4. Afwisseling toevoegen, oefentijd volwaardig tonen.
+5. Klas- en leerlingscherm herbouwen rond de vijf signalen, afdrukken via een printstijl.
