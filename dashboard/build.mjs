@@ -12,7 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.join(here, 'src');
 
 export const JS_ORDER = [
-  'util', 'csv', 'zip', 'xlsx', 'importer', 'calendar', 'planner', 'analytics', 'feedback',
+  'util', 'motion', 'csv', 'zip', 'xlsx', 'importer', 'calendar', 'planner', 'analytics', 'feedback',
   'ui-common', 'ui-start', 'ui-class', 'ui-student', 'app'
 ];
 

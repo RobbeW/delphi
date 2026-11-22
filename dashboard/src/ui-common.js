@@ -19,7 +19,9 @@
       key: 'sessionLength', title: 'Sessieduur', flagLabel: 'Langer dan 50 min',
       help: 'Langste oefenmoment buiten de les. Advies: 25 tot 50 minuten aan één stuk; langer is blokken.',
       value: (s) => (s.sessionLength.sessions ? `${s.sessionLength.longestMinutes} min` : '—'),
-      sub: (s) => `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
+      sub: (s) => (s.sessionLength.sessions
+        ? `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
+        : 'geen oefenmoment buiten de les')
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',
@@ -28,10 +30,16 @@
       sub: (s) => `oefeningen · ${s.solved.returned} teruggekeerd`
     },
     {
-      key: 'time', title: 'Oefentijd', flagLabel: '',
-      help: 'Geschatte tijd op basis van inzendtijden.',
-      value: (s) => `${s.time.totalMinutes} min`,
-      sub: (s) => `${s.time.outsideMinutes} min buiten de les`
+      key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',
+      help: 'Geschatte tijd tijdens de lesmomenten, op basis van inzendtijden.',
+      value: (s) => `${s.time.insideMinutes} min`,
+      sub: (s) => `van ${s.time.totalMinutes} min in totaal`
+    },
+    {
+      key: 'timeOutside', title: 'Oefentijd buiten de les', flagLabel: '',
+      help: 'Geschatte tijd buiten de lesmomenten, op basis van inzendtijden.',
+      value: (s) => `${s.time.outsideMinutes} min`,
+      sub: (s) => `van ${s.time.totalMinutes} min in totaal`
     },
     {
       key: 'leadUp', title: 'Aanloop', flagLabel: 'Vooral laatste 2 dagen',

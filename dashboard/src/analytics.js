@@ -204,7 +204,10 @@
         // Eigen oefenmoment: vooral buiten de les. Een aanloop die net voor de les begint, telt niet mee.
         if (sec - inside > inside) ownMinutes.push((sec - inside) / 60);
       }
-      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
+      const time = {
+        totalMinutes: Math.round(totalSec / 60), insideMinutes: Math.round(insideSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60),
+        totalSeconds: totalSec, insideSeconds: insideSec, outsideSeconds: totalSec - insideSec
+      };
       const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
       const sessionLength = {
         sessions: ownMinutes.length, longSessions,

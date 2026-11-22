@@ -24,7 +24,7 @@ Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 |---|---|
 | Start | ZIP en Planner neerzetten, controletabel |
 | Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden. Bovenaan: hoeveel leerlingen per aandachtspunt |
-| Leerling | De vijf signalen, een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
+| Leerling | De vijf signalen (oefentijd in twee kaarten: in en buiten de les), een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
 
 ## Begrippen
 
@@ -44,7 +44,7 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 | 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag (minstens 5 inzendingen) |
 | 2 | **Sessieduur** | Langste eigen oefenmoment, en hoeveel eigen oefenmomenten langer duurden dan 50 minuten. Advies aan leerlingen: 25 tot 50 minuten aan één stuk; langer is blokken. Eigen = meer tijd buiten dan tijdens de les; alleen de tijd buiten de les telt | minstens één oefenmoment buiten de les langer dan 50 minuten |
 | 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
-| 4 | **Oefentijd** | Geschatte oefentijd, totaal en buiten de les, in minuten | geen drempel: alleen ter informatie |
+| 4 | **Oefentijd** | Geschatte oefentijd in minuten, apart getoond voor **in de les** en **buiten de les** (met het totaal eronder) | geen drempel: alleen ter informatie |
 | 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
 
 **Oefentijd berekenen.** Per sessie: tijd tussen de eerste en de laatste inzending, plus 5 minuten voor het werk vóór de eerste inzending. Een sessie met één inzending telt dus 5 minuten. Valt een sessie deels in een les, dan wordt de tijd naar rato verdeeld over tijdens en buiten de les. Onder het getal staat altijd: *De oefentijd is een schatting op basis van inzendtijden. Lezen, nadenken en oefenen zonder in te dienen zijn niet zichtbaar.*
@@ -104,6 +104,7 @@ Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules 
 | Bestand | Inhoud |
 |---|---|
 | `util.js` | Tijdzone (Europe/Brussels), opmaak in het Nederlands, veilige DOM-hulp |
+| `motion.js` | Merkteken, intro, import-overlay, schuivende navigatie en het onthullen van een scherm. Staat stil bij "beweging verminderen" |
 | `csv.js`, `zip.js`, `xlsx.js` | Lezen van CSV, ZIP en Excel, met limieten tegen zip-bommen en padtraversie |
 | `importer.js` | `info.csv` naar inzendingen, leerlingen en klaskoppeling |
 | `calendar.js` | Lesmomenten, vrije dagen, toetsperiode, vaste parameters (`PARAMS`) |

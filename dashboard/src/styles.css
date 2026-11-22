@@ -180,6 +180,46 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .drop-zone-help { max-width: 36ch; color: var(--muted); font-size: .88rem; }
 
 
+/* ---- Beweging (src/motion.js) ---- */
+.app-logo { display: inline-grid; width: 36px; height: 36px; flex: 0 0 auto; }
+.app-logo svg { display: block; }
+.app-nav ul.has-indicator button[aria-current="page"] { background: transparent; }
+.slide-indicator {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+  border-radius: 10px; background: var(--brand); box-shadow: var(--shadow-lift);
+  transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out), height var(--motion-medium) var(--ease-out), opacity var(--motion-fast);
+}
+/* Import-overlay */
+.splash {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(82, 0, 255, 0.07), transparent 60%), rgba(247, 246, 250, 0.96);
+  animation: dd-fade var(--motion-medium) var(--ease-standard);
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+.splash[data-leaving="true"] { opacity: 0; }
+.splash__accent { position: absolute; right: -6rem; bottom: -6rem; width: 18rem; height: 18rem; border-radius: 50%; background: var(--brand-soft); opacity: .25; }
+.splash__card { position: relative; display: grid; justify-items: center; gap: .85rem; width: min(22rem, calc(100vw - 2rem)); padding: 2rem 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: center; box-shadow: var(--shadow); }
+.splash__title { margin: 0; font-size: 1.2rem; }
+.splash__title:focus { outline: none; }
+.splash__bar { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.splash__fill { display: block; width: 100%; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); transition: transform var(--motion-medium) var(--ease-standard); }
+.splash__row { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 1.5rem; }
+.splash__step { margin: 0; color: var(--muted); font-size: .9rem; }
+.splash__check { color: var(--brand); font-weight: 800; animation: dd-pop var(--motion-medium) var(--ease-out); }
+.splash__loader { display: inline-flex; gap: 4px; }
+.splash__loader span { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: dd-dot 900ms var(--ease-standard) infinite; }
+.splash__loader span:nth-child(2) { background: var(--brand-dark); animation-delay: 120ms; }
+.splash__loader span:nth-child(3) { background: var(--brand-soft); animation-delay: 240ms; }
+
+/* Intro bij openen */
+.intro { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; background: var(--ink); color: #fff; }
+.intro__content { display: grid; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; }
+.intro__title { margin: 0; font-size: 2rem; color: #fff; }
+.intro__title:focus { outline: none; }
+.intro__sub { margin: 0; color: var(--brand-soft); font-size: 1.05rem; font-weight: 600; }
+@keyframes dd-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes dd-dot { 0%, 100% { transform: scale(.6); opacity: .5; } 50% { transform: scale(1); opacity: 1; } }
+
 /* Meldingen */
 .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
 .toast { background: var(--ink); color: #fff; padding: .6rem .9rem; border-radius: 10px; box-shadow: var(--shadow); max-width: 26rem; font-size: .9rem; animation: dd-toast var(--motion-medium) var(--ease-out); }
@@ -201,6 +241,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {
-  .app-header, .context-bar, .toasts, .toolbar { display: none !important; }
+  .app-header, .context-bar, .toasts, .toolbar, .splash, .intro { display: none !important; }
   body { background: #fff; }
 }

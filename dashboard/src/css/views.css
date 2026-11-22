@@ -38,7 +38,9 @@
 
 /* ---- Leerling ---- */
 .student-head h2 { margin-bottom: .2rem; }
-.signal-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.signal-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+@media (min-width: 640px) { .signal-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .signal-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .signal-card { margin: 0; display: flex; flex-direction: column; gap: .2rem; }
 .signal-card .signal-title { font-weight: 700; color: var(--ink); font-size: .9rem; }
 .signal-card .badge { align-self: flex-start; margin-top: .35rem; }
@@ -82,7 +84,7 @@
   .no-print, .skip-link { display: none !important; }
   main { padding: 0; width: 100%; }
   .card { box-shadow: none; break-inside: avoid; padding: .6rem .7rem; margin-bottom: .6rem; }
-  .signal-cards { grid-template-columns: repeat(5, 1fr); gap: .4rem; margin: .5rem 0; }
+  .signal-cards { grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .5rem 0; }
   .signal-card .stat-value { font-size: 1.3rem; }
   .student-grid { grid-template-columns: 3fr 2fr; gap: .6rem; }
   .cal-day { min-height: 46px; }

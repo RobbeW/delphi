@@ -100,6 +100,7 @@
         onClick: () => navigate(item.id)
       }, item.label)));
     }
+    if (DD.motion) DD.motion.slideIndicator(nav, 'button[aria-current="page"]');
   }
 
   function renderContextBar() {
@@ -134,10 +135,18 @@
     if (!view) return;
     try {
       view.render(main, { state: DD.state, app: DD.app, util: U });
+      if (DD.motion) DD.motion.revealView(main, viewSignature());
     } catch (err) {
       console.error(err);
       main.appendChild(U.h('div', { class: 'caveat', role: 'alert' }, 'Er ging iets mis bij het tonen van dit scherm: ', String(err && err.message || err)));
     }
+  }
+
+  /** Verandert alleen bij een echte inhoudswissel; dan speelt de onthulling opnieuw. */
+  function viewSignature() {
+    const s = DD.state, u = s.ui;
+    return [u.view, u.classId, u.view === 'student' ? u.studentId : '', u.recent ? 'recent' : u.evaluationId,
+      s.dataset ? s.dataset.importedAt : 0, s.config.slots.length, s.config.evaluations.length].join('|');
   }
 
   function setState(patch) {
@@ -171,10 +180,10 @@
     return b[0] === 0x50 && b[1] === 0x4b;
   }
 
-  async function readExport(file) {
+  async function readExport(file, onProgress) {
     const buf = await file.arrayBuffer();
     if (!(/\.zip$/i.test(file.name) || isZip(buf))) throw new Error('Kies een ZIP-export met info.csv.');
-    const dataset = await DD.importer.fromArchive(await DD.zip.open(buf), { sourceName: file.name });
+    const dataset = await DD.importer.fromArchive(await DD.zip.open(buf), { sourceName: file.name, onProgress });
     dataset.sourceName = file.name;
     return dataset;
   }
@@ -227,14 +236,26 @@
     const zip = list.find((f) => !isXlsx(f));
     const xlsx = list.find(isXlsx);
     if (!zip && !xlsx) throw new Error('Kies een ZIP-export en/of een Planner-export (.xlsx).');
+    const splash = DD.motion ? DD.motion.splash : null;
+    if (splash) splash.open(zip ? 'Export inlezen' : 'Planner inlezen');
+    try {
+      await importInto(zip, xlsx, splash);
+    } catch (err) {
+      if (splash) splash.close();
+      throw err;
+    }
+  }
+
+  async function importInto(zip, xlsx, splash) {
     const msgs = [];
     if (zip) {
-      const dataset = await readExport(zip);
+      const dataset = await readExport(zip, splash ? splash.update : null);
       DD.state.dataset = dataset;
       const added = [];
       updateConfig((c) => { added.push(addClassesFromLabels(c, dataset)); });
       msgs.push(`${Object.keys(dataset.students).length} leerlingen ingelezen` + (added[0] ? `, ${added[0] === 1 ? '1 klas' : added[0] + ' klassen'} aangemaakt` : '') + '.');
     }
+    if (xlsx && splash) splash.set(0.85, 'Lesrooster uit de Planner halen\u2026');
     const planner = xlsx ? await readPlanner(xlsx) : DD.state.pendingPlanner;
     if (planner && DD.state.dataset) {
       DD.state.pendingPlanner = null;
@@ -245,6 +266,7 @@
       msgs.push('Planner ingelezen. Zet nu de ZIP-export neer; dan wordt het lesrooster toegepast.');
     }
     rebuildEngine();
+    if (splash) await splash.finish(DD.state.dataset ? `${Object.keys(DD.state.dataset.students).length} leerlingen ingelezen` : 'Planner ingelezen');
     render();
     if (msgs.length) toast(msgs.join(' '));
   }
@@ -304,8 +326,14 @@
   };
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
-    else render();
+    const start = () => {
+      const logo = document.getElementById('app-logo');
+      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(36, true));
+      render();
+      if (DD.motion) DD.motion.launchIntro();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
     // Gegevens verdwijnen bij sluiten; waarschuw alleen als er leerlinggegevens geladen zijn.
     globalThis.addEventListener('beforeunload', (e) => { if (DD.state.dataset) { e.preventDefault(); e.returnValue = ''; } });
   }

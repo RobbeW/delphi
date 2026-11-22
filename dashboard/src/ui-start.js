@@ -81,7 +81,12 @@
             type: 'date', value: e.announcement_date || '', max: U.addDays(e.date, -1),
             'aria-label': `Aankondigingsdatum van ${e.title}`,
             class: e.announcement_date ? null : 'is-missing',
-            onChange: (ev) => app.setAnnouncement(e.evaluation_id, ev.target.value)
+            'data-ann': e.evaluation_id,
+            onChange: (ev) => {
+              const res = app.setAnnouncement(e.evaluation_id, ev.target.value);
+              // Bevestiging: het (opnieuw getekende) veld pulseert kort in de merkkleur.
+              if (res && res.ok && DD.motion) DD.motion.pulse(document.querySelector(`[data-ann="${e.evaluation_id}"]`));
+            }
           })),
           h('td', { class: 'num' }, h('button', { type: 'button', class: 'btn btn-small btn-danger', onClick: () => app.removeEvaluation(e.evaluation_id) }, 'Verwijderen')))),
         h('tr', { class: 'add-row' }, h('td', null, title), h('td', null, date), h('td', { colspan: 2 }, add)))));

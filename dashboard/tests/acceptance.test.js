@@ -75,6 +75,8 @@ test('fixture: de vijf signalen', () => {
   assert.equal(Math.round(s.time.outsideSeconds), E.modelled_activity_seconds_outside_lessons);
   assert.equal(s.time.totalMinutes, E.rounded_display_total_minutes);
   assert.equal(s.time.outsideMinutes, E.rounded_display_outside_lessons_minutes);
+  assert.equal(Math.round(s.time.insideSeconds), E.modelled_activity_seconds_during_lessons);
+  assert.equal(s.time.insideMinutes, E.rounded_display_during_lessons_minutes);
   // 5. aanloop: 5 van 53 in de laatste twee dagen
   assert.equal(s.leadUp.lastCount, 5);
   assert.equal(s.leadUp.flag, false);

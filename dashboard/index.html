@@ -189,6 +189,46 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .drop-zone-help { max-width: 36ch; color: var(--muted); font-size: .88rem; }
 
 
+/* ---- Beweging (src/motion.js) ---- */
+.app-logo { display: inline-grid; width: 36px; height: 36px; flex: 0 0 auto; }
+.app-logo svg { display: block; }
+.app-nav ul.has-indicator button[aria-current="page"] { background: transparent; }
+.slide-indicator {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
+  border-radius: 10px; background: var(--brand); box-shadow: var(--shadow-lift);
+  transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out), height var(--motion-medium) var(--ease-out), opacity var(--motion-fast);
+}
+/* Import-overlay */
+.splash {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, rgba(82, 0, 255, 0.07), transparent 60%), rgba(247, 246, 250, 0.96);
+  animation: dd-fade var(--motion-medium) var(--ease-standard);
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+.splash[data-leaving="true"] { opacity: 0; }
+.splash__accent { position: absolute; right: -6rem; bottom: -6rem; width: 18rem; height: 18rem; border-radius: 50%; background: var(--brand-soft); opacity: .25; }
+.splash__card { position: relative; display: grid; justify-items: center; gap: .85rem; width: min(22rem, calc(100vw - 2rem)); padding: 2rem 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: center; box-shadow: var(--shadow); }
+.splash__title { margin: 0; font-size: 1.2rem; }
+.splash__title:focus { outline: none; }
+.splash__bar { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: var(--line); }
+.splash__fill { display: block; width: 100%; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); transition: transform var(--motion-medium) var(--ease-standard); }
+.splash__row { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 1.5rem; }
+.splash__step { margin: 0; color: var(--muted); font-size: .9rem; }
+.splash__check { color: var(--brand); font-weight: 800; animation: dd-pop var(--motion-medium) var(--ease-out); }
+.splash__loader { display: inline-flex; gap: 4px; }
+.splash__loader span { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: dd-dot 900ms var(--ease-standard) infinite; }
+.splash__loader span:nth-child(2) { background: var(--brand-dark); animation-delay: 120ms; }
+.splash__loader span:nth-child(3) { background: var(--brand-soft); animation-delay: 240ms; }
+
+/* Intro bij openen */
+.intro { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; background: var(--ink); color: #fff; }
+.intro__content { display: grid; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; }
+.intro__title { margin: 0; font-size: 2rem; color: #fff; }
+.intro__title:focus { outline: none; }
+.intro__sub { margin: 0; color: var(--brand-soft); font-size: 1.05rem; font-weight: 600; }
+@keyframes dd-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes dd-dot { 0%, 100% { transform: scale(.6); opacity: .5; } 50% { transform: scale(1); opacity: 1; } }
+
 /* Meldingen */
 .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
 .toast { background: var(--ink); color: #fff; padding: .6rem .9rem; border-radius: 10px; box-shadow: var(--shadow); max-width: 26rem; font-size: .9rem; animation: dd-toast var(--motion-medium) var(--ease-out); }
@@ -210,7 +250,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {
-  .app-header, .context-bar, .toasts, .toolbar { display: none !important; }
+  .app-header, .context-bar, .toasts, .toolbar, .splash, .intro { display: none !important; }
   body { background: #fff; }
 }
 
@@ -255,7 +295,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
 /* ---- Leerling ---- */
 .student-head h2 { margin-bottom: .2rem; }
-.signal-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.signal-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+@media (min-width: 640px) { .signal-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .signal-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .signal-card { margin: 0; display: flex; flex-direction: column; gap: .2rem; }
 .signal-card .signal-title { font-weight: 700; color: var(--ink); font-size: .9rem; }
 .signal-card .badge { align-self: flex-start; margin-top: .35rem; }
@@ -299,7 +341,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   .no-print, .skip-link { display: none !important; }
   main { padding: 0; width: 100%; }
   .card { box-shadow: none; break-inside: avoid; padding: .6rem .7rem; margin-bottom: .6rem; }
-  .signal-cards { grid-template-columns: repeat(5, 1fr); gap: .4rem; margin: .5rem 0; }
+  .signal-cards { grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .5rem 0; }
   .signal-card .stat-value { font-size: 1.3rem; }
   .student-grid { grid-template-columns: 3fr 2fr; gap: .6rem; }
   .cal-day { min-height: 46px; }
@@ -313,6 +355,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 <a class="skip-link" href="#main">Naar de inhoud</a>
 <header class="app-header">
   <div class="app-title">
+    <span class="app-logo" id="app-logo" aria-hidden="true"></span>
     <h1>Effectief leren programmeren - dashboard voor leraren</h1>
   </div>
   <nav class="app-nav" aria-label="Hoofdnavigatie"><ul id="nav"></ul></nav>
@@ -549,6 +592,243 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     h, escapeHtml, sum, median, uniq, sortedDates, hashString, sanitizeFilenamePart,
     download, uid, clone
   };
+})(globalThis.DD = globalThis.DD || {});
+
+/* ---- motion.js ---- */
+/* Beweging: merkteken, intro, import-overlay, schuivende navigatie en het onthullen van een scherm
+   (kaarten, getallen, kalender, tabelrijen, aandachtspunten, feedback).
+   Web Animations API, alleen transform/opacity. Alles is een no-op bij prefers-reduced-motion, in een verborgen
+   tabblad of zonder DOM; de eindtoestand is altijd de normale toestand van het element. */
+(function (DD) {
+  'use strict';
+
+  const FAST = 150, MEDIUM = 260, SLOW = 520;
+  const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const EASE_STANDARD = 'cubic-bezier(0.2, 0, 0, 1)';
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function reduced() {
+    if (typeof document === 'undefined' || document.hidden) return true;
+    if (typeof globalThis.matchMedia !== 'function') return false;
+    return !!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  const can = (n) => !reduced() && n && typeof n.animate === 'function';
+
+  function enter(node, { delay = 0, y = 8, duration = MEDIUM } = {}) {
+    if (!can(node)) return null;
+    return node.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration, delay, easing: EASE_OUT, fill: 'backwards' });
+  }
+  function stagger(nodes, step = 40, opts = {}) {
+    [...nodes].forEach((n, i) => enter(n, { ...opts, delay: (opts.delay || 0) + Math.min(i, 12) * step }));
+  }
+  function popIn(nodes, { step = 20, delay = 0, max = 30 } = {}) {
+    [...nodes].forEach((n, i) => {
+      if (!can(n)) return;
+      n.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }],
+        { duration: MEDIUM, delay: delay + Math.min(i, max) * step, easing: EASE_OUT, fill: 'backwards' });
+    });
+  }
+  function grow(nodes, { step = 12, delay = 0, axis = 'x' } = {}) {
+    [...nodes].forEach((n, i) => {
+      if (!can(n)) return;
+      n.style.transformOrigin = axis === 'x' ? '0% 50%' : '50% 100%';
+      const k = axis === 'x' ? 'scaleX' : 'scaleY';
+      n.animate([{ transform: `${k}(0)` }, { transform: `${k}(1)` }],
+        { duration: SLOW, delay: delay + Math.min(i, 40) * step, easing: EASE_OUT, fill: 'backwards' });
+    });
+  }
+
+  /** Telt een getal op, met behoud van een eenheid ("122 min", "55 %", "5 dagen"). Schermlezers krijgen meteen de eindwaarde. */
+  const NUMBER = /^(\d{1,6})(\s?(?:min|%|dagen|dag))?$/;
+  function countUp(node, { duration = SLOW } = {}) {
+    if (!node) return;
+    const m = NUMBER.exec(node.textContent.trim());
+    if (!m || reduced() || typeof requestAnimationFrame !== 'function') return;
+    const to = Number(m[1]), unit = m[2] || '';
+    if (!to) return;
+    const finalText = node.textContent;
+    const hidden = document.createElement('span');
+    hidden.className = 'sr-only';
+    hidden.textContent = finalText;
+    const visible = document.createElement('span');
+    visible.setAttribute('aria-hidden', 'true');
+    visible.textContent = '0' + unit;
+    node.replaceChildren(hidden, visible);
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      visible.textContent = Math.round(to * (1 - (1 - t) ** 3)) + unit;
+      if (t < 1 && visible.isConnected) requestAnimationFrame(tick);
+      else node.textContent = finalText;
+    };
+    requestAnimationFrame(tick);
+    setTimeout(() => { if (visible.isConnected) node.textContent = finalText; }, duration + 400);
+  }
+
+  /** Na elke render; speelt alleen bij een echte inhoudswissel (ander scherm, klas, leerling, toets of export). */
+  let lastSignature = null;
+  function revealView(main, signature) {
+    if (!main || signature === lastSignature) return;
+    lastSignature = signature;
+    if (reduced()) return;
+    enter(main, { y: 10, duration: MEDIUM });
+    // Kaarten en signaalkaarten na elkaar
+    const cards = [...main.querySelectorAll('.card')].filter((c) => !c.parentElement.closest('.card'));
+    stagger(cards, 45, { delay: 60 });
+    // Getallen tellen op
+    main.querySelectorAll('.stat-value').forEach((el) => countUp(el));
+    [...main.querySelectorAll('.signal-table .cell-value')].slice(0, 120).forEach((el) => countUp(el, { duration: MEDIUM * 2 }));
+    // Aandachtspunten: tellers en badges springen op
+    popIn(main.querySelectorAll('.flag-count'), { step: 50, delay: 120 });
+    popIn(main.querySelectorAll('.signal-card .badge, .signal-table .badge'), { step: 15, delay: 300, max: 40 });
+    // Tabelrijen schuiven één voor één in
+    stagger([...main.querySelectorAll('.signal-table tbody tr')].slice(0, 30), 25, { delay: 120, y: 6 });
+    // Kalender: dagen verschijnen, balkjes groeien, A en T springen op
+    popIn(main.querySelectorAll('.cal-day:not(.is-blank)'), { step: 12, delay: 150, max: 40 });
+    grow(main.querySelectorAll('.cal-bar'), { delay: 450 });
+    popIn(main.querySelectorAll('.cal-mark, .cal-solved'), { step: 30, delay: 650 });
+    // Feedback schuift van links in, met de merkkleur als rand
+    [...main.querySelectorAll('.feedback-item')].forEach((n, i) => {
+      if (can(n)) n.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'translateX(0)' }],
+        { duration: MEDIUM, delay: 400 + i * 120, easing: EASE_OUT, fill: 'backwards' });
+    });
+  }
+
+  /** Kleine bevestiging op een element (bv. een opgeslagen aankondigingsdatum). */
+  function pulse(node) {
+    if (!can(node)) return;
+    node.animate([{ boxShadow: '0 0 0 0 rgba(82, 0, 255, .45)' }, { boxShadow: '0 0 0 8px rgba(82, 0, 255, 0)' }], { duration: SLOW, easing: EASE_OUT });
+  }
+
+  /* ---------- Merkteken: paarse tegel, stijgende lijn, eindpunt ---------- */
+  function brandMark(size = 40, animated = false) {
+    const h = DD.util.h;
+    const line = h('svg:path', { d: 'M13 42 L24 34 L33 38 L45 22', fill: 'none', stroke: '#C9B8FF', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    const dot = h('svg:circle', { cx: 47, cy: 19, r: 6, fill: '#FFFFFF' });
+    const svg = h('svg:svg', { class: 'brand-mark', width: size, height: size, viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
+      h('svg:rect', { width: 64, height: 64, rx: 14, fill: '#5200FF' }),
+      h('svg:path', { d: 'M13 46 H51', stroke: '#C9B8FF', 'stroke-opacity': 0.4, 'stroke-width': 2 }),
+      line, dot);
+    if (animated && !reduced()) {
+      requestAnimationFrame(() => {
+        if (line.getTotalLength && line.animate) {
+          const len = line.getTotalLength();
+          line.animate([{ strokeDasharray: `${len}`, strokeDashoffset: `${len}` }, { strokeDasharray: `${len}`, strokeDashoffset: '0' }],
+            { duration: 620, delay: 150, easing: EASE_STANDARD, fill: 'backwards' });
+        }
+        if (dot.animate) {
+          dot.style.transformBox = 'fill-box';
+          dot.style.transformOrigin = 'center';
+          dot.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }],
+            { duration: 420, delay: 700, easing: EASE_OUT, fill: 'backwards' });
+        }
+      });
+    }
+    return svg;
+  }
+
+  /* ---------- Intro bij openen (één keer, overslaanbaar met een toets, klik of bestand) ---------- */
+  function launchIntro() {
+    if (reduced()) return;
+    const h = DD.util.h;
+    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren');
+    const sub = h('p', { class: 'intro__sub' }, 'dashboard voor leraren');
+    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren - dashboard voor leraren' },
+      h('div', { class: 'intro__content' }, brandMark(112, true), title, sub));
+    document.body.appendChild(root);
+    title.focus({ preventScroll: true });
+    [title, sub].forEach((n, i) => n.animate && n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 300, delay: 400 + i * 150, easing: EASE_OUT, fill: 'backwards' }));
+    const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      events.forEach((e) => document.removeEventListener(e, close, true));
+      root.style.pointerEvents = 'none';
+      if (root.animate) root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE_STANDARD, fill: 'forwards' });
+      setTimeout(() => { root.remove(); const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }, 280);
+    };
+    events.forEach((e) => document.addEventListener(e, close, true));
+    setTimeout(close, 1800);
+  }
+
+  /* ---------- Import-overlay met voortgangsbalk en stippenlader ---------- */
+  const splash = (() => {
+    let root = null, fill = null, step = null, row = null, openedAt = 0;
+    function open(title) {
+      close();
+      if (typeof document === 'undefined') return;
+      const intro = document.querySelector('.intro');
+      if (intro) intro.remove();
+      const h = DD.util.h;
+      openedAt = Date.now();
+      fill = h('span', { class: 'splash__fill' });
+      step = h('p', { class: 'splash__step', role: 'status', 'aria-live': 'polite' }, 'Archief openen…');
+      row = h('div', { class: 'splash__row' }, h('span', { class: 'splash__loader', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')), step);
+      const titleEl = h('h2', { class: 'splash__title', tabindex: '-1' }, title || 'Export inlezen');
+      const card = h('div', { class: 'splash__card' }, brandMark(48, true), titleEl,
+        h('div', { class: 'splash__bar', role: 'progressbar', 'aria-label': 'Voortgang', 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill), row);
+      root = h('div', { class: 'splash', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Export inlezen' }, h('span', { class: 'splash__accent', 'aria-hidden': 'true' }), card);
+      document.body.appendChild(root);
+      titleEl.focus({ preventScroll: true });
+      if (can(card)) card.animate([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: MEDIUM, easing: EASE_OUT, fill: 'backwards' });
+      set(0.05);
+    }
+    function set(ratio, text) {
+      if (!root) return;
+      fill.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
+      root.querySelector('.splash__bar').setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      if (text) step.textContent = text;
+    }
+    /** Vertaalt importer-voortgang {phase, done, total} naar balk en tekst. */
+    function update(p) {
+      if (!p) return;
+      const frac = p.total ? p.done / p.total : 0;
+      if (/lezen/.test(p.phase)) set(0.2, 'info.csv lezen…');
+      else if (/verwerken/.test(p.phase)) set(0.3, 'Inzendingen verwerken…');
+      else if (/controleren/.test(p.phase)) set(0.3 + 0.4 * frac, `Rijen controleren… ${Math.round(frac * 100)} %`);
+      else if (/klaar/.test(p.phase)) set(0.75, 'Klassen herkennen…');
+    }
+    async function finish(text) {
+      if (!root) return;
+      set(1, text || 'Klaar');
+      row.replaceChild(DD.util.h('span', { class: 'splash__check', 'aria-hidden': 'true' }, '✓'), row.firstChild);
+      await wait(Math.max(300, 800 - (Date.now() - openedAt)));
+      if (!reduced() && root) { root.dataset.leaving = 'true'; await wait(FAST + 20); }
+      close();
+    }
+    function close() { if (root) root.remove(); root = null; }
+    return { open, set, update, finish, close };
+  })();
+
+  /* ---------- Schuivende pil onder het actieve navigatie-item ---------- */
+  let lastIndicator = null;
+  function slideIndicator(container, activeSelector) {
+    if (!container || typeof container.getBoundingClientRect !== 'function') return;
+    container.classList.add('has-indicator');
+    let ind = container.querySelector(':scope > .slide-indicator');
+    if (!ind) { ind = document.createElement('span'); ind.className = 'slide-indicator'; ind.setAttribute('aria-hidden', 'true'); container.appendChild(ind); }
+    const active = container.querySelector(activeSelector);
+    if (!active) { ind.style.opacity = '0'; lastIndicator = null; return; }
+    const c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
+    const next = { x: a.left - c.left + container.scrollLeft, y: a.top - c.top, w: a.width, h: a.height };
+    const paint = (p) => { ind.style.width = `${p.w}px`; ind.style.height = `${p.h}px`; ind.style.transform = `translate(${p.x}px, ${p.y}px)`; };
+    ind.style.opacity = '1';
+    ind.style.transition = 'none';
+    if (lastIndicator && !reduced()) { paint(lastIndicator); void ind.offsetWidth; ind.style.transition = ''; }
+    paint(next);
+    void ind.offsetWidth;
+    ind.style.transition = '';
+    lastIndicator = next;
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    let t = null;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { lastIndicator = null; if (DD.app) DD.app.render(); }, 120); });
+  }
+
+  DD.motion = { reduced, enter, stagger, popIn, grow, countUp, revealView, pulse, brandMark, launchIntro, splash, slideIndicator, wait };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- csv.js ---- */
@@ -2034,7 +2314,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         // Eigen oefenmoment: vooral buiten de les. Een aanloop die net voor de les begint, telt niet mee.
         if (sec - inside > inside) ownMinutes.push((sec - inside) / 60);
       }
-      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
+      const time = {
+        totalMinutes: Math.round(totalSec / 60), insideMinutes: Math.round(insideSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60),
+        totalSeconds: totalSec, insideSeconds: insideSec, outsideSeconds: totalSec - insideSec
+      };
       const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
       const sessionLength = {
         sessions: ownMinutes.length, longSessions,
@@ -2186,7 +2469,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       key: 'sessionLength', title: 'Sessieduur', flagLabel: 'Langer dan 50 min',
       help: 'Langste oefenmoment buiten de les. Advies: 25 tot 50 minuten aan één stuk; langer is blokken.',
       value: (s) => (s.sessionLength.sessions ? `${s.sessionLength.longestMinutes} min` : '—'),
-      sub: (s) => `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
+      sub: (s) => (s.sessionLength.sessions
+        ? `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
+        : 'geen oefenmoment buiten de les')
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',
@@ -2195,10 +2480,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       sub: (s) => `oefeningen · ${s.solved.returned} teruggekeerd`
     },
     {
-      key: 'time', title: 'Oefentijd', flagLabel: '',
-      help: 'Geschatte tijd op basis van inzendtijden.',
-      value: (s) => `${s.time.totalMinutes} min`,
-      sub: (s) => `${s.time.outsideMinutes} min buiten de les`
+      key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',
+      help: 'Geschatte tijd tijdens de lesmomenten, op basis van inzendtijden.',
+      value: (s) => `${s.time.insideMinutes} min`,
+      sub: (s) => `van ${s.time.totalMinutes} min in totaal`
+    },
+    {
+      key: 'timeOutside', title: 'Oefentijd buiten de les', flagLabel: '',
+      help: 'Geschatte tijd buiten de lesmomenten, op basis van inzendtijden.',
+      value: (s) => `${s.time.outsideMinutes} min`,
+      sub: (s) => `van ${s.time.totalMinutes} min in totaal`
     },
     {
       key: 'leadUp', title: 'Aanloop', flagLabel: 'Vooral laatste 2 dagen',
@@ -2335,7 +2626,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
             type: 'date', value: e.announcement_date || '', max: U.addDays(e.date, -1),
             'aria-label': `Aankondigingsdatum van ${e.title}`,
             class: e.announcement_date ? null : 'is-missing',
-            onChange: (ev) => app.setAnnouncement(e.evaluation_id, ev.target.value)
+            'data-ann': e.evaluation_id,
+            onChange: (ev) => {
+              const res = app.setAnnouncement(e.evaluation_id, ev.target.value);
+              // Bevestiging: het (opnieuw getekende) veld pulseert kort in de merkkleur.
+              if (res && res.ok && DD.motion) DD.motion.pulse(document.querySelector(`[data-ann="${e.evaluation_id}"]`));
+            }
           })),
           h('td', { class: 'num' }, h('button', { type: 'button', class: 'btn btn-small btn-danger', onClick: () => app.removeEvaluation(e.evaluation_id) }, 'Verwijderen')))),
         h('tr', { class: 'add-row' }, h('td', null, title), h('td', null, date), h('td', { colspan: 2 }, add)))));
@@ -2707,6 +3003,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         onClick: () => navigate(item.id)
       }, item.label)));
     }
+    if (DD.motion) DD.motion.slideIndicator(nav, 'button[aria-current="page"]');
   }
 
   function renderContextBar() {
@@ -2741,10 +3038,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     if (!view) return;
     try {
       view.render(main, { state: DD.state, app: DD.app, util: U });
+      if (DD.motion) DD.motion.revealView(main, viewSignature());
     } catch (err) {
       console.error(err);
       main.appendChild(U.h('div', { class: 'caveat', role: 'alert' }, 'Er ging iets mis bij het tonen van dit scherm: ', String(err && err.message || err)));
     }
+  }
+
+  /** Verandert alleen bij een echte inhoudswissel; dan speelt de onthulling opnieuw. */
+  function viewSignature() {
+    const s = DD.state, u = s.ui;
+    return [u.view, u.classId, u.view === 'student' ? u.studentId : '', u.recent ? 'recent' : u.evaluationId,
+      s.dataset ? s.dataset.importedAt : 0, s.config.slots.length, s.config.evaluations.length].join('|');
   }
 
   function setState(patch) {
@@ -2778,10 +3083,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     return b[0] === 0x50 && b[1] === 0x4b;
   }
 
-  async function readExport(file) {
+  async function readExport(file, onProgress) {
     const buf = await file.arrayBuffer();
     if (!(/\.zip$/i.test(file.name) || isZip(buf))) throw new Error('Kies een ZIP-export met info.csv.');
-    const dataset = await DD.importer.fromArchive(await DD.zip.open(buf), { sourceName: file.name });
+    const dataset = await DD.importer.fromArchive(await DD.zip.open(buf), { sourceName: file.name, onProgress });
     dataset.sourceName = file.name;
     return dataset;
   }
@@ -2834,14 +3139,26 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     const zip = list.find((f) => !isXlsx(f));
     const xlsx = list.find(isXlsx);
     if (!zip && !xlsx) throw new Error('Kies een ZIP-export en/of een Planner-export (.xlsx).');
+    const splash = DD.motion ? DD.motion.splash : null;
+    if (splash) splash.open(zip ? 'Export inlezen' : 'Planner inlezen');
+    try {
+      await importInto(zip, xlsx, splash);
+    } catch (err) {
+      if (splash) splash.close();
+      throw err;
+    }
+  }
+
+  async function importInto(zip, xlsx, splash) {
     const msgs = [];
     if (zip) {
-      const dataset = await readExport(zip);
+      const dataset = await readExport(zip, splash ? splash.update : null);
       DD.state.dataset = dataset;
       const added = [];
       updateConfig((c) => { added.push(addClassesFromLabels(c, dataset)); });
       msgs.push(`${Object.keys(dataset.students).length} leerlingen ingelezen` + (added[0] ? `, ${added[0] === 1 ? '1 klas' : added[0] + ' klassen'} aangemaakt` : '') + '.');
     }
+    if (xlsx && splash) splash.set(0.85, 'Lesrooster uit de Planner halen\u2026');
     const planner = xlsx ? await readPlanner(xlsx) : DD.state.pendingPlanner;
     if (planner && DD.state.dataset) {
       DD.state.pendingPlanner = null;
@@ -2852,6 +3169,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       msgs.push('Planner ingelezen. Zet nu de ZIP-export neer; dan wordt het lesrooster toegepast.');
     }
     rebuildEngine();
+    if (splash) await splash.finish(DD.state.dataset ? `${Object.keys(DD.state.dataset.students).length} leerlingen ingelezen` : 'Planner ingelezen');
     render();
     if (msgs.length) toast(msgs.join(' '));
   }
@@ -2911,8 +3229,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   };
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
-    else render();
+    const start = () => {
+      const logo = document.getElementById('app-logo');
+      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(36, true));
+      render();
+      if (DD.motion) DD.motion.launchIntro();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
     // Gegevens verdwijnen bij sluiten; waarschuw alleen als er leerlinggegevens geladen zijn.
     globalThis.addEventListener('beforeunload', (e) => { if (DD.state.dataset) { e.preventDefault(); e.returnValue = ''; } });
   }
