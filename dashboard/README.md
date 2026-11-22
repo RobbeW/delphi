@@ -102,7 +102,7 @@ Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules 
 Deze README is de specificatie. De code in `src/` volgt nog de vorige, uitgebreidere versie en wordt in stappen afgeslankt:
 
 1. Specificatie herschrijven (deze README). ✓
-2. Schrappen wat niet bij de vijf signalen hoort.
+2. Schrappen wat niet bij de vijf signalen hoort. ✓
 3. Eén startscherm: ZIP + Planner + controletabel in plaats van de instellingen.
 4. Afwisseling toevoegen, oefentijd volwaardig tonen.
 5. Klas- en leerlingscherm herbouwen rond de vijf signalen, afdrukken via een printstijl.

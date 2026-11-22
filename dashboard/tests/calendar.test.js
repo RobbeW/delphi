@@ -104,64 +104,44 @@ test('rescheduled removes the slot and adds replacement; overlaps are unioned', 
   assert.equal(li.intervals[0][1] - li.intervals[0][0], 60 * 60000);
 });
 
-test('evaluationWindow: date-only evaluation and announcement', () => {
-  const w = C.evaluationWindow({ evaluation_id: 'e1', date: '2026-11-12', announcement_date: '2026-10-26' }, C.defaultConfig().preferences);
-  assert.equal(w.dateOnlyEvaluation, true);
+test('evaluationWindow: from the announcement day up to the day before the test', () => {
+  const w = C.evaluationWindow({ evaluation_id: 'e1', date: '2026-11-12', announcement_date: '2026-10-26' });
   assert.equal(w.lastIncludedDate, '2026-11-11');
   assert.equal(w.cutoffMs, U.startOfDay('2026-11-12'));
-  assert.equal(w.report.startDate, '2026-10-26');
-  assert.equal(w.report.endDate, '2026-11-11');
-  assert.equal(w.report.provisional, true);
-  assert.equal(w.report.ambiguousDate, '2026-10-26');
-  assert.equal(w.report.strictStartMs, U.startOfDay('2026-10-27'));
-  assert.equal(w.report.strictExclusive, false);
-  assert.equal(w.report.label_nl, 'Rapportperiode vanaf aankondigingsdatum (inclusief, tijdstip onbekend)');
-  assert.equal(w.announcement.dateOnly, true);
-  assert.equal(w.lookback.endDate, '2026-11-11');
-  assert.equal(w.lookback.startDate, '2026-10-22');
-  assert.equal(w.lookback.endMs, w.cutoffMs);
+  assert.equal(w.window.startDate, '2026-10-26');
+  assert.equal(w.window.endDate, '2026-11-11');
+  assert.equal(w.window.startMs, U.startOfDay('2026-10-26'));
+  assert.equal(w.window.endMs, w.cutoffMs);
+  assert.equal(w.window.evaluation_id, 'e1');
+  assert.deepEqual(w.announcement, { date: '2026-10-26' });
   assert.deepEqual(w.validation, []);
 });
 
-test('evaluationWindow: timed variants and no announcement', () => {
-  const w = C.evaluationWindow({ date: '2026-11-12', start_time: '09:00', announcement_date: '2026-10-26', announcement_time: '14:30' });
-  assert.equal(w.dateOnlyEvaluation, false);
-  assert.equal(w.cutoffMs, ms('2026-11-12', '09:00'));
-  assert.equal(w.lastIncludedDate, '2026-11-12');
-  assert.equal(w.report.startMs, ms('2026-10-26', '14:30'));
-  assert.equal(w.report.provisional, false);
-  assert.equal(w.report.ambiguousDate, null);
-  assert.equal(w.report.strictStartMs, ms('2026-10-26', '14:30'));
-  assert.equal(w.report.strictExclusive, true);
-  assert.equal(w.announcement.time, '14:30');
-
-  const m = C.evaluationWindow({ date: '2026-11-12', start_time: '09:00', announcement_date: '2026-10-26' });
-  assert.equal(m.report.provisional, true);
-  assert.equal(m.cutoffMs, ms('2026-11-12', '09:00'));
-
+test('evaluationWindow: without announcement the 21 days before the test', () => {
   const n = C.evaluationWindow({ date: '2026-11-12' });
-  assert.equal(n.report, null);
   assert.equal(n.announcement, null);
+  assert.equal(n.window.startDate, '2026-10-22');
+  assert.equal(n.window.endDate, '2026-11-11');
+  assert.equal(C.PARAMS.evaluation_lookback_days, 21);
 });
 
 test('evaluation validation errors', () => {
   const w = C.evaluationWindow({ date: '2026-11-12', announcement_date: '2026-11-13' });
-  assert.ok(w.validation.some((v) => v.level === 'error' && v.message_nl === 'De aankondigingsdatum mag niet later zijn dan de evaluatiedatum.'));
+  assert.ok(w.validation.some((v) => v.level === 'error' && v.message_nl === 'De aankondigingsdatum moet vóór de toetsdatum liggen.'));
+  assert.equal(w.announcement, null);
 
   const cfg = makeConfig((c) => {
     c.evaluations.push(
       { evaluation_id: 'a', class_id: 'c1', title: 't', date: '2026-11-12', announcement_date: '2026-11-13' },
-      { evaluation_id: 'b', class_id: 'c1', title: 't', date: '2026-11-12', start_time: '09:00', announcement_date: '2026-11-12', announcement_time: '09:00' },
-      { evaluation_id: 'c', class_id: 'c1', title: 't', date: '2026-11-12', internal_planned_on: '2026-11-20' },
+      { evaluation_id: 'b', class_id: 'c1', title: 't', date: '2026-11-12', announcement_date: '2026-11-12' },
       { evaluation_id: 'd', class_id: '', title: 't', date: '' }
     );
   });
   const errs = C.validateConfig(cfg).filter((v) => v.level === 'error');
   assert.ok(errs.some((v) => v.path === 'evaluations[0].announcement_date'));
-  assert.ok(errs.some((v) => v.path === 'evaluations[1].announcement_time'));
-  assert.ok(errs.some((v) => v.path === 'evaluations[2].internal_planned_on'));
-  assert.ok(errs.some((v) => v.path === 'evaluations[3].date'));
-  assert.ok(errs.some((v) => v.path === 'evaluations[3].class_id'));
+  assert.ok(errs.some((v) => v.path === 'evaluations[1].announcement_date'));
+  assert.ok(errs.some((v) => v.path === 'evaluations[2].date'));
+  assert.ok(errs.some((v) => v.path === 'evaluations[2].class_id'));
 });
 
 test('validateConfig: slots, exceptions, classes', () => {
@@ -187,18 +167,18 @@ test('validateConfig: slots, exceptions, classes', () => {
   assert.ok(has(/klascode/));
 });
 
-test('normaliseConfig strips personal/unknown data and clamps preferences', () => {
+test('normaliseConfig strips personal/unknown data and old fields', () => {
   const { config, warnings } = C.normaliseConfig({
     version: 4,
     students: [{ id: 'S1', name: 'Jan' }],
     teacher_email: 'jan@school.be',
     classes: [{ class_id: 'c1', class_code: '3nw2', display_name: '3NW2', mapping: { S1: 'c1' }, email: 'a@b.be' }],
     slots: [{ slot_id: 's', class_id: 'c1', weekday: '1', start: '9:00', end: '09:50' }],
-    preferences: { cluster_gap_minutes: 500, practice_window_days: 'abc', activity_span_enabled: false }
+    evaluations: [{ evaluation_id: 'e', class_id: 'c1', title: 'T', date: '2026-11-12', start_time: '09:00', status: 'cancelled', change_log: [{ at: 1 }] }],
+    preferences: { cluster_gap_minutes: 500 }
   });
-  assert.equal(config.preferences.cluster_gap_minutes, 120);
-  assert.equal(config.preferences.practice_window_days, 28);
-  assert.equal(config.preferences.activity_span_enabled, false);
+  assert.equal('preferences' in config, false);
+  assert.deepEqual(config.evaluations[0], { evaluation_id: 'e', class_id: 'c1', title: 'T', date: '2026-11-12', announcement_date: '' });
   assert.equal('students' in config, false);
   assert.equal('teacher_email' in config, false);
   assert.equal('mapping' in config.classes[0], false);
@@ -207,23 +187,17 @@ test('normaliseConfig strips personal/unknown data and clamps preferences', () =
   assert.equal(config.slots[0].weekday, 1);
   assert.ok(warnings.some((w) => /students/.test(w)));
   assert.ok(warnings.some((w) => /teacher_email/.test(w)));
-  assert.ok(warnings.some((w) => /120/.test(w)));
   assert.ok(!JSON.stringify(config).includes('@'));
   assert.equal(C.normaliseConfig('garbage').warnings.length, 1);
   assert.deepEqual(C.normaliseConfig(C.defaultConfig()).config, C.defaultConfig());
 });
 
-test('reportWindow, logEvaluationChange, constants', () => {
+test('reportWindow and constants', () => {
   const r = C.reportWindow({ startDate: '2026-10-26', endDate: '2026-10-26' });
   assert.equal(r.startMs, U.startOfDay('2026-10-26'));
   assert.equal(r.endMs, U.startOfDay('2026-10-27'));
   assert.equal(r.kind, 'dates');
-  const ev = { date: '2026-11-12', change_log: [] };
-  C.logEvaluationChange(ev, 'date', '2026-11-12');
-  assert.equal(ev.change_log.length, 0);
-  C.logEvaluationChange(ev, 'date', '2026-11-19');
-  assert.equal(ev.change_log.length, 1);
-  assert.deepEqual([ev.change_log[0].field, ev.change_log[0].from, ev.change_log[0].to], ['date', '2026-11-12', '2026-11-19']);
   assert.equal(C.EXCEPTION_TYPES.holiday, 'Vrije dag');
-  assert.equal(C.PREFERENCE_LIMITS.cluster_gap_minutes.max, 120);
+  assert.equal(C.PARAMS.cluster_gap_minutes, 30);
+  assert.ok(Object.isFrozen(C.PARAMS));
 });

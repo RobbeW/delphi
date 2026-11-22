@@ -1,6 +1,6 @@
-/* Importeren (view .v-import) en meetmethode (view .v-method) */
-.v-import h2, .v-method h2 { margin-bottom: .25rem; }
-.v-import > p, .v-method > p { color: var(--muted); }
+/* Importeren (view .v-import) */
+.v-import h2 { margin-bottom: .25rem; }
+.v-import > p { color: var(--muted); }
 
 /* Dropzone en voortgang */
 .v-import .dropzone { border: 2px dashed var(--brand); border-radius: var(--radius); background: #FAF8FF; padding: 1.25rem; text-align: center; color: var(--ink); margin-bottom: .75rem; transition: background .15s, border-color .15s; }
@@ -32,28 +32,11 @@
 .v-import .privacy-box p:last-of-type { margin-bottom: .75rem; }
 
 /* CSV met kolomkoppeling */
-.v-import .csv-details > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-.v-import .csv-details[open] > summary { margin-bottom: .75rem; }
-.v-import .csv-details input[type="file"] { font: inherit; margin: .25rem 0 .75rem; max-width: 100%; }
 .v-import .csv-map { margin-bottom: .5rem; }
-.v-import .csv-details .table-wrap { margin: .5rem 0 .75rem; }
-.v-import .csv-details .btn { margin-top: .25rem; }
 
 /* Meetmethode */
-.v-method .method-section > h3 { margin-bottom: .6rem; }
-.v-method .method-glossary { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: .5rem 1rem; margin: 0; }
-.v-method .method-glossary dt { font-weight: 600; color: var(--ink); }
-.v-method .method-glossary dd { margin: 0; }
-.v-method .method-list, .v-method .method-steps { padding-left: 1.3rem; margin: .25rem 0 .75rem; }
-.v-method .method-list li, .v-method .method-steps li { margin-bottom: .35rem; }
-.v-method .method-list.sources { list-style: disc; }
-.v-method .method-section .caveat { margin-top: .25rem; }
-.v-method .method-section .table-wrap { margin-top: .5rem; }
-.v-method .method-section h4 { margin-top: 1rem; }
 
 @media (max-width: 640px) {
-  .v-method .method-glossary { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .v-method .method-glossary dt { margin-top: .5rem; }
   .v-import .val-table th { width: auto; }
   .v-import .dropzone { padding: 1rem .75rem; }
 }

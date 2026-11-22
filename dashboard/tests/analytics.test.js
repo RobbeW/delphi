@@ -19,23 +19,17 @@ const DD = globalThis.DD;
 const U = DD.util;
 
 /* ---------- helpers ---------- */
-const PREFS = {
-  practice_window_days: 28, evaluation_lookback_days: 21, suggested_practice_days_per_week: 3,
-  minimum_days_for_revisit: 2, last_minute_window_days: 2, cluster_gap_minutes: 30,
-  activity_span_enabled: true, pre_first_submission_allowance_minutes: 5, include_activity_span_on_pdf: true
-};
 function mkConfig(opts = {}) {
   const withSlots = opts.slots !== false;
   return {
-    version: 4,
+    version: 5,
     classes: [{ class_id: 'c1', display_name: 'C1', class_code: 'C1', school_year: '2026-2027', active: true, archived: false }],
     slots: withSlots ? [
       { slot_id: 's-ma', class_id: 'c1', weekday: 1, start: '11:15', end: '12:05', effective_from: '', effective_until: '' },
       { slot_id: 's-do', class_id: 'c1', weekday: 4, start: '08:30', end: '09:20', effective_from: '', effective_until: '' }
     ] : [],
     exceptions: opts.exceptions || [],
-    evaluations: opts.evaluations || [],
-    preferences: Object.assign({}, PREFS, opts.preferences || {})
+    evaluations: opts.evaluations || []
   };
 }
 const STATUS = { w: 'incorrect_result', c: 'syntax_or_compilation_error', r: 'runtime_error', ok: 'accepted' };
@@ -55,8 +49,7 @@ function mkDataset(events, students) {
   for (const a of attempts) exercises[a.exercise_id] = { exercise_id: a.exercise_id, title: 'Titel ' + a.exercise_id, course_path: 'H1', observed_in_catalogue: true };
   return {
     sourceName: 'test', importedAt: 0, attempts, placeholders: [], students: st, exercises, detectedLabels: {},
-    validation: { firstEventMs: attempts.length ? attempts[0].ms : null, lastEventMs: attempts.length ? attempts[attempts.length - 1].ms : null },
-    archive: null
+    validation: { firstEventMs: attempts.length ? attempts[0].ms : null, lastEventMs: attempts.length ? attempts[attempts.length - 1].ms : null }
   };
 }
 const win = (a, b) => DD.calendar.reportWindow({ startDate: a, endDate: b });
@@ -124,30 +117,8 @@ test('equal gap stays in the same cluster; greater gap splits', () => {
   assert.deepEqual(eng.clusters('s1').map((c) => c.count), [2, 1]);
 });
 
-test('activity span disabled → enabled:false and null modelled values', () => {
-  const ds = mkDataset([['s1', 'E1', TUE, '10:00', 'w']]);
-  const eng = DD.analytics.createEngine(ds, mkConfig({ preferences: { activity_span_enabled: false } }));
-  const s = eng.summary('s1', win(TUE, TUE));
-  assert.equal(s.activity.enabled, false);
-  assert.equal(s.activity.modelledSeconds, null);
-  assert.equal(s.activity.displayMinutes, null);
-  assert.equal(s.dailyRows[0].modelledSeconds, null);
-  assert.equal(s.dailyRows[0].modelledByContext, null);
-  assert.equal(s.practiceDays.total.length, 1);
-});
-
-test('sensitivity recomputes clusters at 15/30/45 minutes', () => {
-  const ds = mkDataset(['09:00', '09:18', '09:42', '12:05', '12:20'].map((t) => ['s1', 'E1', TUE, t, 'w']));
-  const eng = DD.analytics.createEngine(ds, mkConfig());
-  const res = eng.sensitivity('s1', win(TUE, TUE));
-  assert.deepEqual(res.map((r) => r.gapMinutes), [15, 30, 45]);
-  assert.deepEqual(res.map((r) => r.clusters), [4, 2, 2]);
-  assert.equal(res[1].modelledSeconds.total, 4020);
-  assert.equal(res[0].modelledSeconds.total, (5 + 5 + 5 + 15 + 5) * 60);  // 18- and 24-minute gaps split at 15
-});
-
 /* ---------- exercise accounting ---------- */
-test('10 attempted inside + 4 outside with 2 overlap → 12 distinct, never summed', () => {
+test('10 attempted inside + 4 outside with 2 in both → 12 distinct, never summed', () => {
   const ev = [];
   for (let i = 1; i <= 10; i++) ev.push(['s1', 'E' + i, MON, `11:${String(15 + i).padStart(2, '0')}`, 'w']);
   for (const i of [9, 10, 11, 12]) ev.push(['s1', 'E' + i, TUE, `18:${String(10 + i).padStart(2, '0')}`, 'w']);
@@ -155,7 +126,6 @@ test('10 attempted inside + 4 outside with 2 overlap → 12 distinct, never summ
   const s = eng.summary('s1', win(MON, TUE));
   assert.equal(s.attempted.inside.length, 10);
   assert.equal(s.attempted.outside.length, 4);
-  assert.deepEqual(s.attempted.overlapInsideOutside, ['E10', 'E9']);
   assert.equal(s.attempted.total.length, 12);
   assert.deepEqual(s.practiceDays.inside, [MON]);
   assert.deepEqual(s.practiceDays.outside, [TUE]);
@@ -203,16 +173,6 @@ test('newly accepted contexts are disjoint and reconcile to the total', () => {
   assert.deepEqual(s.newlyAccepted, { total: ['E1', 'E2', 'E3'], inside: ['E1'], outside: ['E2', 'E3'], unknown: [] });
   const s2 = eng.summary('s2', win(MON, TUE));
   assert.deepEqual(s2.newlyAccepted.unknown, ['E1']);
-});
-
-test('cross-context kinds', () => {
-  const ev = [['s1', 'X', TUE, '19:00', 'w'], ['s1', 'X', '2026-11-02', '11:30', 'ok'],      // outside → accepted inside
-    ['s1', 'Y', MON, '11:30', 'w'], ['s1', 'Y', TUE, '19:10', 'w'],                          // both contexts, not accepted
-    ['s1', 'Z', MON, '11:40', 'w'], ['s1', 'Z', TUE, '19:20', 'ok']];                        // inside → accepted outside
-  const eng = DD.analytics.createEngine(mkDataset(ev), mkConfig());
-  const s = eng.summary('s1', win(MON, '2026-11-02'));
-  const kinds = Object.fromEntries(s.crossContext.map((c) => [c.exercise_id, c.kind]));
-  assert.deepEqual(kinds, { X: 'outside_then_accepted_inside', Y: 'both_contexts_not_accepted', Z: 'inside_then_accepted_outside' });
 });
 
 test('no timetable → all unknown, never outside; unmapped student → unknown', () => {
@@ -270,7 +230,7 @@ test('changing gap or allowance changes only modelled spans', () => {
   const ds = mkDataset(ev);
   const w = win(MON, '2026-11-08');
   const a = DD.analytics.createEngine(ds, mkConfig());
-  const b = DD.analytics.createEngine(ds, mkConfig({ preferences: { cluster_gap_minutes: 10, pre_first_submission_allowance_minutes: 0 } }));
+  const b = DD.analytics.createEngine(ds, mkConfig(), { params: { cluster_gap_minutes: 10, pre_first_submission_allowance_minutes: 0 } });
   const sa = a.summary('s1', w), sb = b.summary('s1', w);
   assert.notEqual(sa.activity.modelledSeconds.total, sb.activity.modelledSeconds.total);
   assert.notEqual(sa.activity.clusters, sb.activity.clusters);
@@ -294,23 +254,19 @@ function annEngine(today) {
     ['s1', 'E1', MON, '08:00', 'w'], ['s1', 'E1', MON, '11:30', 'ok'], ['s1', 'E2', MON, '20:00', 'w'],
     ['s1', 'E2', '2026-10-29', '08:40', 'ok'], ['s1', 'E3', '2026-11-04', '19:00', 'w'], ['s1', 'E3', '2026-11-12', '10:00', 'ok']
   ];
-  const evaluation = { evaluation_id: 'ev1', class_id: 'c1', title: 'Toets', date: '2026-11-12', start_time: '', duration_minutes: null,
-    internal_planned_on: '', announcement_date: MON, announcement_time: '', status: 'upcoming', change_log: [] };
+  const evaluation = { evaluation_id: 'ev1', class_id: 'c1', title: 'Toets', date: '2026-11-12', announcement_date: MON };
   const cfg = mkConfig({ evaluations: [evaluation] });
   return { eng: DD.analytics.createEngine(mkDataset(ev), cfg, { today }), evaluation, cfg };
 }
 
-test('date-only announcement: ambiguous day vs strictly-after counts; test date excluded', () => {
+test('announcement window: announcement day included, test date excluded', () => {
   const { eng, evaluation } = annEngine('2026-11-21');
   const ea = eng.evaluationAnalysis('c1', evaluation);
   const s = ea.class.students[0].summary;
-  assert.equal(s.window.provisional, true);
+  assert.equal(s.window.startDate, MON);
+  assert.equal(s.window.endDate, '2026-11-11');
   assert.equal(s.attempts.total, 5);                 // 12 Nov (test date) excluded
-  assert.equal(s.announcement.ambiguousDayAttempts, 3);
-  assert.equal(s.announcement.strictPostAttempts, 2);
-  assert.equal(s.dailyRows[0].ambiguousOrder, true);
-  assert.equal(ea.strictClass.students[0].summary.attempts.total, 2);
-  assert.equal(ea.strictClass.students[0].summary.practiceDays.total.includes(MON), false);
+  assert.equal(s.dailyRows[0].attempts, 3);          // announcement day counts in full
   assert.equal(ea.future, false);
   assert.equal(ea.generalPracticeOnly, true);
   assert.equal(ea.leftCensored, false);
@@ -401,7 +357,7 @@ test('feedback guard: concentration on a scheduled-lesson day does not trigger',
 });
 
 test('feedback: late_recorded_activity_only only for past window with known announcement', () => {
-  const evaluation = { evaluation_id: 'ev1', class_id: 'c1', title: 'T', date: '2026-11-12', start_time: '', announcement_date: MON, announcement_time: '', status: 'completed' };
+  const evaluation = { evaluation_id: 'ev1', class_id: 'c1', title: 'T', date: '2026-11-12', announcement_date: MON };
   const ds = mkDataset([['s0', 'E0', '2026-10-20', '10:00', 'w'], ['s1', 'E1', '2026-11-10', '19:00', 'w'], ['s1', 'E1', '2026-11-11', '19:00', 'ok']]);
   const past = DD.analytics.createEngine(ds, mkConfig(), { today: '2026-11-20' });
   const ea = past.evaluationAnalysis('c1', evaluation);
@@ -434,7 +390,6 @@ test('3NW2 regression fixture reproduces the spec aggregates', { skip: !fs.exist
   assert.equal(s.attempted.total.length, x.distinct_attempted_exercises_total);
   assert.equal(s.attempted.inside.length, x.distinct_attempted_exercises_during_lessons);
   assert.equal(s.attempted.outside.length, x.distinct_attempted_exercises_outside_lessons);
-  assert.equal(s.attempted.overlapInsideOutside.length, x.distinct_exercises_attempted_in_both_contexts);
   assert.equal(s.newlyAccepted.total.length, x.first_observed_accepted_exercises_total);
   assert.equal(s.newlyAccepted.inside.length, x.first_observed_accepted_during_lessons);
   assert.equal(s.newlyAccepted.outside.length, x.first_observed_accepted_outside_lessons);
@@ -448,11 +403,6 @@ test('3NW2 regression fixture reproduces the spec aggregates', { skip: !fs.exist
   assert.equal(s.activity.displayMinutes.total, x.rounded_display_total_minutes);
   assert.equal(s.activity.displayMinutes.inside, x.rounded_display_during_lessons_minutes);
   assert.equal(s.activity.displayMinutes.outside, x.rounded_display_outside_lessons_minutes);
-  assert.equal(s.announcement.ambiguousDayAttempts, x.date_only_announcement_day_attempts_of_unknown_order);
-  assert.equal(s.announcement.strictPostAttempts, x.strictly_post_announcement_attempts_when_announcement_time_unknown);
-  const kinds = Object.fromEntries(s.crossContext.map((c) => [c.exercise_id, c.kind]));
-  assert.equal(kinds[x.exerciseX], 'outside_then_accepted_inside');
-  assert.equal(kinds[x.exerciseY], 'both_contexts_not_accepted');
   const fb = DD.feedback.select(s, { evaluationAnalysis: ea, config: f.config });
   assert.ok(fb.length <= 2);
 });

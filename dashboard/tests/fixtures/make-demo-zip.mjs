@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Maakt dashboard/demo/demo-3nw2.zip en dashboard/demo/demo-settings.json.
+ * Maakt dashboard/demo/demo-3nw2.zip.
  * Volledig synthetisch en persoonloos: leerling A (de regressiefixture) plus ~10 verzonnen leerlingen,
  * een niet-gelabeld account en een account met label 'leerkracht'. Seeded PRNG, dus reproduceerbaar.
  * Gebruik: node tests/fixtures/make-demo-zip.mjs
@@ -194,6 +194,5 @@ const entries = [['info.csv', csv], ...[...files.entries()].sort((a, b) => (a[0]
 await fs.mkdir(outDir, { recursive: true });
 const zipPath = path.join(outDir, 'demo-3nw2.zip');
 await fs.writeFile(zipPath, buildZip(entries));
-await fs.writeFile(path.join(outDir, 'demo-settings.json'), JSON.stringify(F.config, null, 2) + '\n');
 const real = rows.filter((r) => r.submission_id).length;
 console.log(`demo-3nw2.zip: ${entries.length} bestanden, ${real} inzendingen, ${new Set(rows.map((r) => r.id)).size} accounts -> ${zipPath}`);

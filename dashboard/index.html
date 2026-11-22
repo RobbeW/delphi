@@ -76,8 +76,6 @@ a { color: var(--brand-dark); }
 }
 .app-title { display: flex; gap: .7rem; align-items: center; min-width: 0; }
 .app-title h1 { font-size: 1.1rem; margin: 0; font-weight: 800; }
-.app-logo { display: inline-grid; width: 40px; height: 40px; flex: 0 0 auto; }
-.app-logo svg { display: block; }
 
 /* Gesegmenteerde navigatie met schuivende pil */
 .app-nav ul {
@@ -91,13 +89,8 @@ a { color: var(--brand-dark); }
   transition: color var(--motion-medium) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
 }
 .app-nav button:hover:not(:disabled):not([aria-current="page"]) { background: var(--brand-tint); }
-.app-nav button[aria-current="page"] { color: #fff; }
+.app-nav button[aria-current="page"] { color: #fff; background: var(--brand); }
 .app-nav button:disabled { opacity: .4; cursor: not-allowed; }
-.slide-indicator {
-  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
-  border-radius: 10px; background: var(--brand); box-shadow: var(--shadow-lift);
-  transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out), height var(--motion-medium) var(--ease-out), opacity var(--motion-fast);
-}
 
 .context-bar {
   display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
@@ -111,7 +104,7 @@ a { color: var(--brand-dark); }
 main { flex: 1; width: min(1320px, 100%); margin: 0 auto; padding: clamp(1rem, 2.4vw, 1.75rem); }
 main:focus { outline: none; }
 
-/* ---- Bouwstenen (CONTRACTS.md §8) ---- */
+/* ---- Bouwstenen ---- */
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 1rem 1.1rem; box-shadow: var(--shadow-soft); margin-bottom: 1rem; min-width: 0;
@@ -218,34 +211,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .ui-progress-bar { height: 100%; background: var(--brand); transition: width 240ms ease; }
 .ui-spinner { display: inline-block; width: 1em; height: 1em; border: 2px solid var(--brand-soft); border-top-color: var(--brand); border-radius: 50%; animation: dd-spin 800ms linear infinite; }
 
-/* Import-overlay */
-.splash {
-  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, rgba(82, 0, 255, 0.07), transparent 60%), rgba(247, 246, 250, 0.96);
-  animation: dd-fade var(--motion-medium) var(--ease-standard);
-  transition: opacity var(--motion-fast) var(--ease-standard);
-}
-.splash[data-leaving="true"] { opacity: 0; }
-.splash__accent { position: absolute; right: -6rem; bottom: -6rem; width: 18rem; height: 18rem; border-radius: 50%; background: var(--brand-soft); opacity: .25; }
-.splash__card { position: relative; display: grid; justify-items: center; gap: .85rem; width: min(22rem, calc(100vw - 2rem)); padding: 2rem 1.75rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: center; box-shadow: var(--shadow); }
-.splash__title { margin: 0; font-size: 1.2rem; }
-.splash__title:focus { outline: none; }
-.splash__bar { width: 100%; height: 6px; overflow: hidden; border-radius: 999px; background: var(--line); }
-.splash__fill { display: block; width: 100%; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); transition: transform var(--motion-medium) var(--ease-standard); }
-.splash__row { display: flex; align-items: center; justify-content: center; gap: .6rem; min-height: 1.5rem; }
-.splash__step { margin: 0; color: var(--muted); font-size: .9rem; }
-.splash__check { color: var(--brand); font-weight: 800; animation: dd-pop var(--motion-medium) var(--ease-out); }
-.splash__loader { display: inline-flex; gap: 4px; }
-.splash__loader span { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); animation: dd-dot 900ms var(--ease-standard) infinite; }
-.splash__loader span:nth-child(2) { background: var(--brand-dark); animation-delay: 120ms; }
-.splash__loader span:nth-child(3) { background: var(--brand-soft); animation-delay: 240ms; }
-
-/* Intro bij openen */
-.intro { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; background: var(--ink); color: #fff; }
-.intro__content { display: grid; justify-items: center; gap: .75rem; padding: 1.5rem; text-align: center; }
-.intro__title { margin: 0; font-size: 2rem; color: #fff; }
-.intro__title:focus { outline: none; }
-
 /* Meldingen */
 .toasts { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: .5rem; z-index: 90; }
 .toast { background: var(--ink); color: #fff; padding: .6rem .9rem; border-radius: 10px; box-shadow: var(--shadow); max-width: 26rem; font-size: .9rem; animation: dd-toast var(--motion-medium) var(--ease-out); }
@@ -255,8 +220,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 @keyframes dd-spin { to { transform: rotate(360deg); } }
 @keyframes dd-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dd-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes dd-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
-@keyframes dd-dot { 0%, 100% { transform: scale(.6); opacity: .5; } 50% { transform: scale(1); opacity: 1; } }
 @keyframes dd-toast { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 @media (max-width: 720px) {
@@ -270,7 +233,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {
-  .app-header, .context-bar, .toasts, .toolbar, .splash, .intro { display: none !important; }
+  .app-header, .context-bar, .toasts, .toolbar { display: none !important; }
   body { background: #fff; }
 }
 
@@ -314,10 +277,10 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .cards > .card:has(.chart-contextbar) { grid-column: span 2; }
 @media (max-width: 720px) { .cards > .card:has(.chart-contextbar) { grid-column: auto; } }
 
-/* ---- css/import-method.css ---- */
-/* Importeren (view .v-import) en meetmethode (view .v-method) */
-.v-import h2, .v-method h2 { margin-bottom: .25rem; }
-.v-import > p, .v-method > p { color: var(--muted); }
+/* ---- css/import.css ---- */
+/* Importeren (view .v-import) */
+.v-import h2 { margin-bottom: .25rem; }
+.v-import > p { color: var(--muted); }
 
 /* Dropzone en voortgang */
 .v-import .dropzone { border: 2px dashed var(--brand); border-radius: var(--radius); background: #FAF8FF; padding: 1.25rem; text-align: center; color: var(--ink); margin-bottom: .75rem; transition: background .15s, border-color .15s; }
@@ -349,28 +312,11 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .v-import .privacy-box p:last-of-type { margin-bottom: .75rem; }
 
 /* CSV met kolomkoppeling */
-.v-import .csv-details > summary { cursor: pointer; font-weight: 600; color: var(--ink); }
-.v-import .csv-details[open] > summary { margin-bottom: .75rem; }
-.v-import .csv-details input[type="file"] { font: inherit; margin: .25rem 0 .75rem; max-width: 100%; }
 .v-import .csv-map { margin-bottom: .5rem; }
-.v-import .csv-details .table-wrap { margin: .5rem 0 .75rem; }
-.v-import .csv-details .btn { margin-top: .25rem; }
 
 /* Meetmethode */
-.v-method .method-section > h3 { margin-bottom: .6rem; }
-.v-method .method-glossary { display: grid; grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr); gap: .5rem 1rem; margin: 0; }
-.v-method .method-glossary dt { font-weight: 600; color: var(--ink); }
-.v-method .method-glossary dd { margin: 0; }
-.v-method .method-list, .v-method .method-steps { padding-left: 1.3rem; margin: .25rem 0 .75rem; }
-.v-method .method-list li, .v-method .method-steps li { margin-bottom: .35rem; }
-.v-method .method-list.sources { list-style: disc; }
-.v-method .method-section .caveat { margin-top: .25rem; }
-.v-method .method-section .table-wrap { margin-top: .5rem; }
-.v-method .method-section h4 { margin-top: 1rem; }
 
 @media (max-width: 640px) {
-  .v-method .method-glossary { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .v-method .method-glossary dt { margin-top: .5rem; }
   .v-import .val-table th { width: auto; }
   .v-import .dropzone { padding: 1rem .75rem; }
 }
@@ -429,10 +375,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .v-report .report-controls select { width: 100%; font: inherit; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); min-width: 0; }
 .v-report .report-controls fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .75rem .6rem; margin: 0 0 .75rem; min-width: 0; }
 .v-report .report-controls legend { font-weight: 600; color: var(--ink); padding: 0 .3rem; font-size: .9rem; }
-.v-report .report-option { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-size: .92rem; cursor: pointer; }
-.v-report .report-option input { margin-top: .25rem; }
-.v-report .report-option small { display: block; color: var(--muted); font-size: .8rem; }
-.v-report .report-option input:disabled, .v-report .report-option input:disabled + span { opacity: .55; cursor: not-allowed; }
 .v-report .report-controls > .muted { font-size: .85rem; }
 .v-report .report-preview { display: flex; flex-direction: column; align-items: center; gap: .75rem; min-width: 0; }
 .v-report .report-preview > .caveat { width: 100%; margin: 0; }
@@ -460,8 +402,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 .v-settings .st-checkdesc { margin: .15rem 0 .75rem 1.6rem; font-size: .88rem; }
 .v-settings .st-fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .9rem .9rem; margin: .75rem 0; min-width: 0; }
 .v-settings .st-fieldset legend { font-weight: 600; padding: 0 .4rem; color: var(--ink); }
-.v-settings .st-internal { background: #FAF8FF; }
-.v-settings .st-announced { border-color: var(--mark-ann); background: #FFFBF0; }
 .v-settings .st-repl { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .5rem; }
 .v-settings .st-preview h4 { margin-top: 0; }
 .v-settings .table th[scope="row"] { background: transparent; position: static; }
@@ -509,7 +449,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 <a class="skip-link" href="#main">Naar de inhoud</a>
 <header class="app-header">
   <div class="app-title">
-    <span class="app-logo" id="app-logo" aria-hidden="true"></span>
     <h1>Effectief leren programmeren - dashboard voor leraren</h1>
   </div>
   <nav class="app-nav" aria-label="Hoofdnavigatie"><ul id="nav"></ul></nav>
@@ -746,241 +685,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     h, escapeHtml, sum, median, uniq, sortedDates, hashString, sanitizeFilenamePart,
     download, uid, clone
   };
-})(globalThis.DD = globalThis.DD || {});
-
-/* ---- motion.js ---- */
-/* Beweging: fade-and-rise, stagger, count-up, grafiek-onthulling, merkteken, intro en import-overlay.
-   Overgenomen uit de motion-taal van skore_analyser (Web Animations API, alleen transform/opacity).
-   Alles is een no-op bij prefers-reduced-motion of in een verborgen tabblad; de eindtoestand is altijd
-   de normale toestand van het element. */
-(function (DD) {
-  'use strict';
-
-  const FAST = 150, MEDIUM = 260, SLOW = 520;
-  const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
-  const EASE_STANDARD = 'cubic-bezier(0.2, 0, 0, 1)';
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  function reduced() {
-    if (typeof document !== 'undefined' && document.hidden) return true;
-    if (typeof globalThis.matchMedia !== 'function') return false;
-    return !!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-  const can = (n) => !reduced() && n && typeof n.animate === 'function';
-
-  function enter(node, { delay = 0, y = 8, duration = MEDIUM } = {}) {
-    if (!can(node)) return null;
-    return node.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration, delay, easing: EASE_OUT, fill: 'backwards' });
-  }
-  function fade(node, { delay = 0, duration = FAST } = {}) {
-    if (!can(node)) return null;
-    return node.animate([{ opacity: 0 }, { opacity: 1 }], { duration, delay, easing: EASE_STANDARD, fill: 'backwards' });
-  }
-  function stagger(nodes, step = 40, opts = {}) {
-    [...nodes].forEach((n, i) => enter(n, { ...opts, delay: (opts.delay || 0) + Math.min(i, 12) * step }));
-  }
-
-  /** Telt zichtbare cijfers op; schermlezers krijgen meteen de eindwaarde. */
-  function countUp(node, to, { duration = SLOW, from = 0, format = (n) => String(n) } = {}) {
-    if (!node) return;
-    const finalText = format(to);
-    if (!Number.isFinite(to) || reduced() || typeof requestAnimationFrame !== 'function' || from === to) { node.textContent = finalText; return; }
-    const hidden = document.createElement('span');
-    hidden.className = 'sr-only';
-    hidden.textContent = finalText;
-    const visible = document.createElement('span');
-    visible.setAttribute('aria-hidden', 'true');
-    visible.textContent = format(from);
-    node.replaceChildren(hidden, visible);
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - start) / duration));
-      visible.textContent = format(Math.round(from + (to - from) * (1 - (1 - t) ** 3)));
-      if (t < 1 && visible.isConnected) requestAnimationFrame(tick);
-      else node.textContent = finalText;
-    };
-    requestAnimationFrame(tick);
-    setTimeout(() => { if (visible.isConnected) node.textContent = finalText; }, duration + 400);
-  }
-
-  function growBars(rects, { step = 15, delay = 0, axis = 'y' } = {}) {
-    [...rects].forEach((r, i) => {
-      if (!can(r)) return;
-      r.style.transformBox = 'fill-box';
-      r.style.transformOrigin = axis === 'y' ? '50% 100%' : '0% 50%';
-      const k = axis === 'y' ? 'scaleY' : 'scaleX';
-      r.animate([{ transform: `${k}(0)` }, { transform: `${k}(1)` }],
-        { duration: MEDIUM, delay: delay + Math.min(i, 40) * step, easing: EASE_OUT, fill: 'backwards' });
-    });
-  }
-  function popIn(nodes, { step = 20, delay = 0 } = {}) {
-    [...nodes].forEach((n, i) => {
-      if (!can(n)) return;
-      n.style.transformBox = 'fill-box';
-      n.style.transformOrigin = 'center';
-      n.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
-        { duration: MEDIUM, delay: delay + Math.min(i, 30) * step, easing: EASE_OUT, fill: 'backwards' });
-    });
-  }
-
-  /** Grafieken onthullen zodra ze in beeld scrollen. */
-  function revealChart(svg) {
-    const run = () => {
-      growBars(svg.querySelectorAll('.dd-bar rect'));
-      if (svg.classList.contains('chart-contextbar')) growBars(svg.querySelectorAll('g > rect'), { axis: 'x', step: 60 });
-      if (svg.classList.contains('chart-distribution')) popIn(svg.querySelectorAll('circle'), { step: 12 });
-      popIn(svg.querySelectorAll('.dd-cell'), { step: 8 });
-    };
-    if (typeof IntersectionObserver !== 'function') { run(); return; }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); run(); }
-    }, { threshold: 0.15 });
-    io.observe(svg);
-  }
-
-  /** Wordt na elke render van een view aangeroepen; speelt alleen bij een echte inhoudswissel. */
-  let lastSignature = null;
-  function revealView(main, signature) {
-    if (!main || signature === lastSignature) return;
-    lastSignature = signature;
-    if (reduced()) return;
-    enter(main, { y: 10, duration: MEDIUM });
-    const cards = [...main.querySelectorAll('.card')].filter((c) => !c.parentElement.closest('.card'));
-    stagger(cards, 40, { delay: 60 });
-    main.querySelectorAll('.stat-value').forEach((el) => {
-      const raw = el.textContent.trim();
-      if (/^\d{1,6}$/.test(raw)) countUp(el, Number(raw));
-    });
-    main.querySelectorAll('svg.chart').forEach(revealChart);
-  }
-
-  /* ---------- Merkteken: paarse tegel, stijgende lijn, eindpunt ---------- */
-  function brandMark(size = 40, animated = false) {
-    const h = DD.util.h;
-    const line = h('svg:path', { d: 'M13 42 L24 34 L33 38 L45 22', fill: 'none', stroke: '#C9B8FF', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    const dot = h('svg:circle', { cx: 47, cy: 19, r: 6, fill: '#FFFFFF' });
-    const svg = h('svg:svg', { class: 'brand-mark', width: size, height: size, viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
-      h('svg:rect', { width: 64, height: 64, rx: 14, fill: '#5200FF' }),
-      h('svg:path', { d: 'M13 46 H51', stroke: '#C9B8FF', 'stroke-opacity': 0.4, 'stroke-width': 2 }),
-      line, dot);
-    if (animated && !reduced()) {
-      requestAnimationFrame(() => {
-        if (line.getTotalLength && line.animate) {
-          const len = line.getTotalLength();
-          line.animate([{ strokeDasharray: `${len}`, strokeDashoffset: `${len}` }, { strokeDasharray: `${len}`, strokeDashoffset: '0' }],
-            { duration: 620, delay: 150, easing: EASE_STANDARD, fill: 'backwards' });
-        }
-        if (dot.animate) {
-          dot.style.transformBox = 'fill-box';
-          dot.style.transformOrigin = 'center';
-          dot.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }],
-            { duration: 420, delay: 700, easing: EASE_OUT, fill: 'backwards' });
-        }
-      });
-    }
-    return svg;
-  }
-
-  /* ---------- Intro bij openen (één keer, overslaanbaar) ---------- */
-  function launchIntro() {
-    if (reduced() || typeof document === 'undefined') return;
-    const h = DD.util.h;
-    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren - dashboard voor leraren');
-    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren - dashboard voor leraren' },
-      h('div', { class: 'intro__content' }, brandMark(112, true), title));
-    document.body.appendChild(root);
-    title.focus({ preventScroll: true });
-    if (title.animate) title.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
-      { duration: 300, delay: 400, easing: EASE_OUT, fill: 'backwards' });
-    const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      events.forEach((e) => document.removeEventListener(e, close, true));
-      root.style.pointerEvents = 'none';
-      if (root.animate) root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE_STANDARD, fill: 'forwards' });
-      setTimeout(() => { root.remove(); const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }, 280);
-    };
-    events.forEach((e) => document.addEventListener(e, close, true));
-    setTimeout(close, 1800);
-  }
-
-  /* ---------- Import-overlay met voortgangsbalk en stippenlader ---------- */
-  const splash = (() => {
-    let root = null, fill = null, step = null, row = null, openedAt = 0;
-    function open() {
-      close();
-      const intro = document.querySelector('.intro');
-      if (intro) intro.remove();
-      const h = DD.util.h;
-      openedAt = Date.now();
-      fill = h('span', { class: 'splash__fill' });
-      step = h('p', { class: 'splash__step', role: 'status', 'aria-live': 'polite' }, 'Archief openen…');
-      row = h('div', { class: 'splash__row' }, h('span', { class: 'splash__loader', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')), step);
-      const titleEl = h('h2', { class: 'splash__title', tabindex: '-1' }, 'Export inlezen');
-      const card = h('div', { class: 'splash__card' }, brandMark(48), titleEl,
-        h('div', { class: 'splash__bar', role: 'progressbar', 'aria-label': 'Voortgang import', 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill), row);
-      root = h('div', { class: 'splash', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Export inlezen' }, h('span', { class: 'splash__accent', 'aria-hidden': 'true' }), card);
-      document.body.appendChild(root);
-      titleEl.focus({ preventScroll: true });
-      if (can(card)) card.animate([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: MEDIUM, easing: EASE_OUT, fill: 'backwards' });
-      set(0.05);
-    }
-    function set(ratio, text) {
-      if (!root) return;
-      fill.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
-      root.querySelector('.splash__bar').setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
-      if (text) step.textContent = text;
-    }
-    /** Vertaalt importer-voortgang {phase, done, total} naar balk + tekst. */
-    function update(p) {
-      if (!p) return;
-      const frac = p.total ? p.done / p.total : 0;
-      if (/lezen/.test(p.phase)) set(0.2, 'info.csv lezen…');
-      else if (/verwerken/.test(p.phase)) set(0.35, 'Inzendingen verwerken…');
-      else if (/controleren/.test(p.phase)) set(0.35 + 0.5 * frac, `Rijen controleren… ${Math.round(frac * 100)} %`);
-      else if (/klaar/.test(p.phase)) set(0.9, 'Analyse voorbereiden…');
-    }
-    async function finish() {
-      if (!root) return;
-      set(1, 'Klaar');
-      row.replaceChild(DD.util.h('span', { class: 'splash__check', 'aria-hidden': 'true' }, '✓'), row.firstChild);
-      await wait(Math.max(300, 700 - (Date.now() - openedAt)));
-      if (!reduced() && root) { root.dataset.leaving = 'true'; await wait(FAST + 20); }
-      close();
-    }
-    function close() { if (root) root.remove(); root = null; }
-    return { open, update, finish, close };
-  })();
-
-  /* ---------- Schuivende indicator onder het actieve navigatie-item ---------- */
-  let lastIndicator = null;
-  function slideIndicator(container, activeSelector) {
-    if (!container) return;
-    let ind = container.querySelector(':scope > .slide-indicator');
-    if (!ind) { ind = document.createElement('span'); ind.className = 'slide-indicator'; ind.setAttribute('aria-hidden', 'true'); container.appendChild(ind); }
-    const active = container.querySelector(activeSelector);
-    if (!active) { ind.style.opacity = '0'; lastIndicator = null; return; }
-    const c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
-    const next = { x: a.left - c.left + container.scrollLeft, y: a.top - c.top, w: a.width, h: a.height };
-    const paint = (p) => { ind.style.width = `${p.w}px`; ind.style.height = `${p.h}px`; ind.style.transform = `translate(${p.x}px, ${p.y}px)`; };
-    ind.style.opacity = '1';
-    ind.style.transition = 'none';
-    if (lastIndicator && !reduced()) { paint(lastIndicator); void ind.offsetWidth; ind.style.transition = ''; }
-    paint(next);
-    void ind.offsetWidth;
-    ind.style.transition = '';
-    lastIndicator = next;
-  }
-  if (typeof window !== 'undefined') {
-    let t = null;
-    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { lastIndicator = null; if (DD.app) DD.app.render(); }, 120); });
-  }
-
-  DD.motion = { DURATION: { FAST, MEDIUM, SLOW }, EASE_OUT, EASE_STANDARD, reduced, enter, fade, stagger, countUp, growBars, popIn,
-    revealView, revealChart, brandMark, launchIntro, splash, slideIndicator, wait };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- csv.js ---- */
@@ -1569,8 +1273,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         records: rows.length, attempts: 0, placeholders: 0,
         invalidRows: [], missingFiles: [], duplicateSubmissionIds: [], conflictingSubmissionIds: [], multiPathSubmissionIds: [],
         unknownStatuses: {}, timestampsWithoutOffset: 0, firstEventMs: null, lastEventMs: null
-      },
-      archive: null
+      }
     };
     const v = ds.validation;
     const seen = new Map();
@@ -1687,24 +1390,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     for (let i = 0; i < rows.length; i += 2000) { progress('rijen controleren', Math.min(i + 2000, rows.length), rows.length); await tick(); }
     const ds = fromRows(rows, { memberNames, sourceName: opts.sourceName || '', archiveMembers: names.length, pythonMembers });
     for (const e of parsed.errors || []) ds.validation.invalidRows.push({ line: e.line, reason_nl: 'CSV-fout: ' + e.message });
-    ds.archive = archive;
     progress('klaar', rows.length, rows.length);
     return ds;
-  }
-
-  function fromMappedCsv(rows, mapping, opts) {
-    const m = mapping || {};
-    const out = rows.map((r) => {
-      const o = {
-        id: r[m.student], exercise_id: r[m.exercise], submission_id: r[m.submission],
-        created_at: r[m.timestamp], status: r[m.status]
-      };
-      if (m.title) o.name_nl = r[m.title];
-      if (m.name) o.full_name = r[m.name];
-      if (m.labels) o.labels = r[m.labels];
-      return o;
-    });
-    return fromRows(out, opts || {});
   }
 
   function applyClassMapping(dataset, config) {
@@ -1742,7 +1429,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       .map((l) => ({ label: l, studentCount: dataset.detectedLabels[l], suggested_class_id: 'klas-' + l.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }));
   }
 
-  DD.importer = { fromRows, fromArchive, fromMappedCsv, applyClassMapping, setStudentClass, suggestClasses, STATUS_MAP };
+  DD.importer = { fromRows, fromArchive, applyClassMapping, setStudentClass, suggestClasses, STATUS_MAP };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- calendar.js ---- */
@@ -1752,20 +1439,18 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   const U = DD.util;
 
-  const PREFERENCE_LIMITS = {
-    practice_window_days: { min: 7, max: 90, default: 28 },
-    evaluation_lookback_days: { min: 7, max: 90, default: 21 },
-    suggested_practice_days_per_week: { min: 1, max: 7, default: 3 },
-    minimum_days_for_revisit: { min: 1, max: 21, default: 2 },
-    last_minute_window_days: { min: 1, max: 7, default: 2 },
-    cluster_gap_minutes: { min: 5, max: 120, default: 30 },
-    pre_first_submission_allowance_minutes: { min: 0, max: 15, default: 5 }
-  };
-  const BOOL_PREFS = { activity_span_enabled: true, include_activity_span_on_pdf: true };
+  /** Vaste analyseparameters (README, "Begrippen"). Niet instelbaar. */
+  const PARAMS = Object.freeze({
+    practice_window_days: 28,                    // periode zonder toets
+    evaluation_lookback_days: 21,                // periode voor een toets zonder aankondigingsdatum
+    minimum_days_for_revisit: 2,                 // teruggekeerd = op minstens zoveel datums ingediend
+    last_minute_window_days: 2,                  // laatste dagen voor de toets
+    cluster_gap_minutes: 30,                     // nieuwe sessie na een langere pauze
+    pre_first_submission_allowance_minutes: 5    // werk voor de eerste inzending van een sessie
+  });
   const EXCEPTION_TYPES = {
     holiday: 'Vrije dag', cancelled: 'Les geschrapt', additional_lesson: 'Extra les', rescheduled: 'Verplaatste les'
   };
-  const EVAL_STATUSES = ['upcoming', 'completed', 'cancelled'];
 
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
@@ -1786,21 +1471,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   };
 
   /* ---------- Config ---------- */
-  function limitsForExport() {
-    const o = {};
-    for (const [k, v] of Object.entries(PREFERENCE_LIMITS)) o[k] = { min: v.min, max: v.max };
-    return o;
-  }
-  function defaultPreferences() {
-    const p = {};
-    for (const [k, v] of Object.entries(PREFERENCE_LIMITS)) p[k] = v.default;
-    return Object.assign(p, BOOL_PREFS);
-  }
   function defaultConfig() {
-    return {
-      version: 4, classes: [], slots: [], exceptions: [], evaluations: [],
-      preferences: defaultPreferences(), preference_limits: limitsForExport()
-    };
+    return { version: 5, classes: [], slots: [], exceptions: [], evaluations: [] };
   }
 
   function cleanText(v, warnings, where) {
@@ -1823,7 +1495,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       warnings.push('De instellingen konden niet gelezen worden; standaardwaarden worden gebruikt.');
       return { config: cfg, warnings };
     }
-    const known = ['version', 'classes', 'slots', 'exceptions', 'evaluations', 'preferences', 'preference_limits'];
+    const known = ['version', 'classes', 'slots', 'exceptions', 'evaluations', 'preferences', 'preference_limits']; // oude velden worden stil genegeerd
     for (const k of Object.keys(src)) {
       if (known.includes(k)) continue;
       if (PERSONAL_KEY_RE.test(k)) warnings.push('Veld "' + k + '" lijkt persoonsgegevens te bevatten en is niet overgenomen.');
@@ -1883,40 +1555,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
     (Array.isArray(src.evaluations) ? src.evaluations : []).forEach((e, i) => {
       if (!isObj(e)) { warnings.push('Evaluatie ' + (i + 1) + ' is ongeldig en overgeslagen.'); return; }
-      const dur = Number(e.duration_minutes);
-      const log = [];
-      for (const l of Array.isArray(e.change_log) ? e.change_log : []) {
-        if (isObj(l) && Number.isFinite(Number(l.at))) {
-          log.push({ at: Number(l.at), field: str(l.field), from: l.from == null ? '' : str(l.from), to: l.to == null ? '' : str(l.to) });
-        }
-      }
       cfg.evaluations.push({
         evaluation_id: mkId(e.evaluation_id, 'eval'), class_id: str(e.class_id),
         title: cleanText(e.title, warnings, 'Evaluatie ' + (i + 1)), date: normDate(e.date),
-        start_time: normTime(e.start_time), duration_minutes: dur > 0 && Number.isFinite(dur) ? Math.round(dur) : null,
-        internal_planned_on: normDate(e.internal_planned_on), announcement_date: normDate(e.announcement_date),
-        announcement_time: normTime(e.announcement_time),
-        status: EVAL_STATUSES.includes(e.status) ? e.status : 'upcoming', change_log: log
+        announcement_date: normDate(e.announcement_date)
       });
     });
 
-    const sp = isObj(src.preferences) ? src.preferences : {};
-    for (const [k, lim] of Object.entries(PREFERENCE_LIMITS)) {
-      if (sp[k] == null || sp[k] === '') continue;
-      const n0 = Number(sp[k]);
-      if (!Number.isFinite(n0)) {
-        warnings.push('Voorkeur "' + k + '" is geen getal; standaardwaarde ' + lim.default + ' gebruikt.');
-        continue;
-      }
-      const n = Math.round(n0);
-      const c = Math.min(lim.max, Math.max(lim.min, n));
-      if (c !== n) warnings.push('Voorkeur "' + k + '" (' + n + ') lag buiten de grenzen en is aangepast naar ' + c + '.');
-      cfg.preferences[k] = c;
-    }
-    for (const k of Object.keys(BOOL_PREFS)) {
-      if (typeof sp[k] === 'boolean') cfg.preferences[k] = sp[k];
-      else if (sp[k] === 'true' || sp[k] === 'false') cfg.preferences[k] = sp[k] === 'true';
-    }
     return { config: cfg, warnings };
   }
 
@@ -1931,18 +1576,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   function evaluationChecks(ev) {
     const out = [];
     if (!ev || !ev.date) return out;
-    if (ev.announcement_date) {
-      if (ev.announcement_date > ev.date) {
-        out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum mag niet later zijn dan de evaluatiedatum.' });
-      } else if (ev.announcement_date === ev.date && ev.announcement_time && ev.start_time) {
-        const a = toMin(ev.announcement_time), s = toMin(ev.start_time);
-        if (a != null && s != null && a >= s) {
-          out.push({ level: 'error', field: 'announcement_time', message_nl: 'Op dezelfde dag moet het aankondigingsuur vóór het beginuur van de evaluatie liggen.' });
-        }
-      }
-    }
-    if (ev.internal_planned_on && ev.internal_planned_on > ev.date) {
-      out.push({ level: 'error', field: 'internal_planned_on', message_nl: 'De interne planningsdatum mag niet later zijn dan de evaluatiedatum.' });
+    if (ev.announcement_date && ev.announcement_date >= ev.date) {
+      out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum moet vóór de toetsdatum liggen.' });
     }
     return out;
   }
@@ -2131,81 +1766,39 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       startMs: startDate ? U.startOfDay(startDate) : null,
       endMs: endDate ? U.startOfDay(U.addDays(endDate, 1)) : null,
       label_nl: o.label_nl || (startDate && endDate ? 'Periode ' + U.fmtDate(startDate) + ' – ' + U.fmtDate(endDate) : 'Periode'),
-      provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-      evaluation_id: null, notes_nl: []
+      evaluation_id: o.evaluation_id || null
     };
   }
 
-  function evaluationWindow(evaluation, preferences) {
+
+  /**
+   * Periode voor een toets: van de aankondigingsdatum (inclusief) tot en met de dag vóór de toets.
+   * Zonder aankondigingsdatum: de `evaluation_lookback_days` dagen vóór de toets.
+   */
+  function evaluationWindow(evaluation) {
     const ev = evaluation || {};
-    const prefs = Object.assign(defaultPreferences(), preferences || {});
-    const lookbackDays = Math.max(1, Math.round(Number(prefs.evaluation_lookback_days) || 21));
     const validation = evaluationChecks(ev).map((v) => ({ level: v.level, message_nl: v.message_nl }));
-    const dateOnly = !ev.start_time;
-    const out = {
-      evaluation_id: ev.evaluation_id || null, dateOnlyEvaluation: dateOnly, cutoffMs: null, lastIncludedDate: null,
-      lookback: null, announcement: null, report: null, validation
-    };
+    const out = { evaluation_id: ev.evaluation_id || null, cutoffMs: null, lastIncludedDate: null, announcement: null, window: null, validation };
     if (!ev.date) {
       validation.push({ level: 'error', message_nl: 'Een evaluatie heeft een datum nodig.' });
       return out;
     }
-    out.cutoffMs = dateOnly ? U.startOfDay(ev.date) : U.localToEpoch(ev.date, ev.start_time);
-    out.lastIncludedDate = dateOnly ? U.addDays(ev.date, -1) : ev.date;
-
-    const lbStart = U.addDays(out.lastIncludedDate, -(lookbackDays - 1));
-    out.lookback = {
-      kind: 'evaluation', startDate: lbStart, endDate: out.lastIncludedDate,
-      startMs: U.startOfDay(lbStart), endMs: out.cutoffMs,
-      label_nl: 'Laatste ' + lookbackDays + ' dagen voor de evaluatie',
-      provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-      evaluation_id: out.evaluation_id, notes_nl: []
-    };
-
-    if (!ev.announcement_date) return out;
-    const annTimed = !!ev.announcement_time;
-    const annDate = ev.announcement_date;
-    out.announcement = {
-      date: annDate, time: annTimed ? ev.announcement_time : null, dateOnly: !annTimed,
-      ambiguousDate: annTimed ? null : annDate
-    };
-    const notes = [];
-    let startMs, strictStartMs, strictExclusive, provisional, label;
-    if (annTimed) {
-      startMs = U.localToEpoch(annDate, ev.announcement_time);
-      strictStartMs = startMs; strictExclusive = true; provisional = false;
-      label = 'Rapportperiode vanaf aankondiging (' + U.fmtDate(annDate) + ' ' + ev.announcement_time + ')';
-    } else {
-      startMs = U.startOfDay(annDate);
-      strictStartMs = U.startOfDay(U.addDays(annDate, 1)); strictExclusive = false; provisional = true;
-      label = 'Rapportperiode vanaf aankondigingsdatum (inclusief, tijdstip onbekend)';
-      notes.push('Dag van aankondiging: volgorde onbekend');
-    }
-    if (startMs >= out.cutoffMs) notes.push('Het rapportvenster is leeg: de aankondiging valt niet vóór de evaluatie.');
-    out.report = {
-      kind: 'evaluation', startDate: annDate, endDate: out.lastIncludedDate,
-      startMs, endMs: out.cutoffMs, label_nl: label, provisional,
-      ambiguousDate: annTimed ? null : annDate, strictStartMs, strictExclusive,
-      evaluation_id: out.evaluation_id, notes_nl: notes
-    };
+    out.cutoffMs = U.startOfDay(ev.date);
+    out.lastIncludedDate = U.addDays(ev.date, -1);
+    const announced = !!ev.announcement_date && ev.announcement_date < ev.date;
+    if (announced) out.announcement = { date: ev.announcement_date };
+    const startDate = announced ? ev.announcement_date : U.addDays(out.lastIncludedDate, -(PARAMS.evaluation_lookback_days - 1));
+    out.window = reportWindow({
+      kind: 'evaluation', startDate, endDate: out.lastIncludedDate, evaluation_id: out.evaluation_id,
+      label_nl: announced ? 'Van de aankondiging tot de toets' : 'Laatste ' + PARAMS.evaluation_lookback_days + ' dagen voor de toets'
+    });
     return out;
   }
 
-  /** Zet `field` op `newValue` en voegt een change_log-regel toe als de waarde verschilt. */
-  function logEvaluationChange(evaluation, field, newValue) {
-    if (!evaluation) return;
-    const from = evaluation[field] == null ? '' : evaluation[field];
-    const to = newValue == null ? '' : newValue;
-    if (String(from) === String(to)) return;
-    evaluation[field] = newValue;
-    if (!Array.isArray(evaluation.change_log)) evaluation.change_log = [];
-    evaluation.change_log.push({ at: Date.now(), field, from, to });
-  }
-
   DD.calendar = {
-    PREFERENCE_LIMITS, EXCEPTION_TYPES,
+    PARAMS, EXCEPTION_TYPES,
     defaultConfig, normaliseConfig, validateConfig, timetableKnown, lessonIntervals, classifyMs,
-    allocateInterval, reportWindow, evaluationWindow, logEvaluationChange, invalidate
+    allocateInterval, reportWindow, evaluationWindow, invalidate
   };
 })(globalThis.DD = globalThis.DD || {});
 
@@ -2363,7 +1956,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
    */
   function applyToConfig(config, proposal, selection) {
     const res = { classes: 0, slots: 0, evaluations: 0, holidays: 0, skipped: 0 };
-    const today = U.todayDate();
     const classFor = (code) => {
       let c = config.classes.find((x) => lower(x.class_code) === lower(code) || lower(x.class_id) === lower(code));
       if (!c) {
@@ -2393,9 +1985,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         touched.set(cls.class_id, cls);
         if (config.evaluations.some((x) => x.class_id === cls.class_id && x.date === e.date && lower(x.title) === lower(e.title))) { res.skipped++; continue; }
         config.evaluations.push({
-          evaluation_id: U.uid('eval'), class_id: cls.class_id, title: e.title, date: e.date, start_time: e.start_time,
-          duration_minutes: null, internal_planned_on: '', announcement_date: '', announcement_time: '',
-          status: e.date < today ? 'completed' : 'upcoming', change_log: []
+          evaluation_id: U.uid('eval'), class_id: cls.class_id, title: e.title, date: e.date, announcement_date: ''
         });
         res.evaluations++;
       }
@@ -2418,19 +2008,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- analytics.js ---- */
-/* Effectief leren programmeren - dashboard voor leraren — analysemotor (CONTRACTS §5).
- * Beschrijvende tellingen per leerling, klas en evaluatie. Geen rangschikkingen, geen scores,
- * geen "studietijd": de activiteitsspanne is een expliciet model op basis van inzendingstijdstippen. */
+/* Effectief leren programmeren - dashboard voor leraren — analysemotor.
+ * Beschrijvende tellingen per leerling, klas en toets. De oefentijd is een schatting op basis van inzendtijden. */
 (function (DD) {
   'use strict';
 
   const CTX = ['inside', 'outside', 'unknown'];
-  const DEFAULT_PREFERENCES = {
-    practice_window_days: 28, evaluation_lookback_days: 21, suggested_practice_days_per_week: 3,
-    minimum_days_for_revisit: 2, last_minute_window_days: 2, cluster_gap_minutes: 30,
-    activity_span_enabled: true, pre_first_submission_allowance_minutes: 5,
-    include_activity_span_on_pdf: true
-  };
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
   const THIRD_LABELS = ['Eerste derde van de periode', 'Middelste derde van de periode', 'Laatste derde van de periode'];
 
@@ -2457,8 +2040,9 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const CAL = DD.calendar;
     const opts = options || {};
     const ds = dataset || { attempts: [], placeholders: [], students: {}, exercises: {}, validation: {} };
-    const cfg = config || (CAL && CAL.defaultConfig ? CAL.defaultConfig() : { classes: [], slots: [], exceptions: [], evaluations: [], preferences: {} });
-    const P = Object.assign({}, DEFAULT_PREFERENCES, cfg.preferences || {});
+    const cfg = config || CAL.defaultConfig();
+    // opts.params overschrijft de vaste parameters; alleen bedoeld voor tests.
+    const P = Object.assign({}, CAL.PARAMS, opts.params || {});
     const students = ds.students || {};
     const exercises = ds.exercises || {};
 
@@ -2683,7 +2267,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
     /* ---------- student summary ---------- */
     function windowKey(w) {
-      return [w.startMs, w.endMs, w.ambiguousDate || '', w.strictStartMs == null ? '' : w.strictStartMs, w.strictExclusive ? 1 : 0].join('|');
+      return w.startMs + '|' + w.endMs;
     }
 
     function summary(studentId, w) {
@@ -2731,8 +2315,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         total: attemptedTotal,
         inside: Array.from(attSets.inside).sort(),
         outside: Array.from(attSets.outside).sort(),
-        unknown: Array.from(attSets.unknown).sort(),
-        overlapInsideOutside: attemptedTotal.filter((id) => attSets.inside.has(id) && attSets.outside.has(id))
+        unknown: Array.from(attSets.unknown).sort()
       };
 
       const newlyAccepted = { total: [], inside: [], outside: [], unknown: [] };
@@ -2747,9 +2330,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       }
 
       const acceptedBeforeWindow = [], unresolved = [], revisited = [], laterReviewAfterSuccess = [];
-      const resumedWhileUnfinished = [], errorToAccepted = [], crossContext = [];
+      const resumedWhileUnfinished = [], errorToAccepted = [];
       const newlySet = new Set(newlyAccepted.total);
-      const overlapSet = new Set(attempted.overlapInsideOutside);
       for (const id of attemptedTotal) {
         const o = outs[id];
         const e = exMap.get(id);
@@ -2777,19 +2359,9 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           }
           if (hadError) errorToAccepted.push(id);
         }
-        let kind = null;
-        const fa = o.firstAttemptContext;
-        const fc = acceptedByEnd ? o.firstAcceptedContext : null;
-        if (acceptedByEnd && fa === 'outside' && fc === 'inside') kind = 'outside_then_accepted_inside';
-        else if (acceptedByEnd && fa === 'inside' && fc === 'outside') kind = 'inside_then_accepted_outside';
-        else if (overlapSet.has(id)) kind = acceptedByEnd ? 'both_contexts_accepted_same' : 'both_contexts_not_accepted';
-        if (kind && (overlapSet.has(id) || newlySet.has(id))) {
-          crossContext.push({ exercise_id: id, firstAttemptContext: fa, firstAcceptedContext: fc, kind });
-        }
       }
 
-      /* activity span (model) */
-      const enabled = P.activity_span_enabled !== false;
+      /* geschatte oefentijd (model) */
       const { gapMinutes, allowanceMinutes } = clusterParams();
       const clipped = clippedClusters(studentId, w);
       const modelled = { total: 0, inside: 0, outside: 0, unknown: 0 };
@@ -2808,16 +2380,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           for (const k of CTX) m[k] += v[k] || 0;
         }
       }
-      const activity = enabled ? {
+      const activity = {
         enabled: true, gapMinutes, allowanceMinutes, clusters: clipped.length, singleSubmissionClusters: singles,
         observedSeconds, modelledSeconds: modelled,
         displayMinutes: {
           total: Math.round(modelled.total / 60), inside: Math.round(modelled.inside / 60),
           outside: Math.round(modelled.outside / 60), unknown: Math.round(modelled.unknown / 60)
         }
-      } : {
-        enabled: false, gapMinutes, allowanceMinutes, clusters: null, singleSubmissionClusters: null,
-        observedSeconds: null, modelledSeconds: null, displayMinutes: null
       };
 
       const practiceDates = Array.from(pdSets.total).sort();
@@ -2828,10 +2397,9 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         return {
           date, attempts: d.attempts, byContext: d.byContext,
           newlyAccepted: d.newlyAcceptedIds.length, newlyAcceptedIds: d.newlyAcceptedIds.slice().sort(),
-          clusters: enabled ? (clustersPerDay.get(date) || 0) : null,
-          modelledSeconds: enabled ? m.inside + m.outside + m.unknown : null,
-          modelledByContext: enabled ? m : null,
-          ambiguousOrder: !!w.ambiguousDate && date === w.ambiguousDate,
+          clusters: clustersPerDay.get(date) || 0,
+          modelledSeconds: m.inside + m.outside + m.unknown,
+          modelledByContext: m,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday'),
           isLessonDay: info.intervals.length > 0
         };
@@ -2851,19 +2419,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       const gaps = [];
       for (let i = 1; i < practiceDates.length; i++) gaps.push(U.daysBetween(practiceDates[i - 1], practiceDates[i]));
 
-      let announcement = null;
-      if (w.ambiguousDate || w.strictStartMs != null) {
-        let amb = 0, strict = 0, firstStrict = null;
-        for (const a of win) {
-          if (w.ambiguousDate && a.local_date === w.ambiguousDate) amb++;
-          if (w.strictStartMs != null && (w.strictExclusive ? a.ms > w.strictStartMs : a.ms >= w.strictStartMs)) {
-            strict++;
-            if (firstStrict == null) firstStrict = a.ms;
-          }
-        }
-        announcement = { ambiguousDayAttempts: amb, strictPostAttempts: strict, firstStrictPostMs: firstStrict,
-                         firstInclusiveMs: win.length ? win[0].ms : null };
-      }
 
       let timetableKnown;
       if (classId == null) timetableKnown = false;
@@ -2872,7 +2427,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
       return {
         student_id: studentId, class_id: classId, window: w, timetableKnown,
-        attempts: counts, announcement,
+        attempts: counts,
         practiceDays: {
           total: practiceDates, inside: Array.from(pdSets.inside).sort(),
           outside: Array.from(pdSets.outside).sort(), unknown: Array.from(pdSets.unknown).sort()
@@ -2880,7 +2435,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         isoWeeks, gapsBetweenPracticeDays: gaps,
         firstPracticeDate: practiceDates[0] || null, lastPracticeDate: practiceDates[practiceDates.length - 1] || null,
         attempted, newlyAccepted, acceptedBeforeWindow, unresolved, revisited, laterReviewAfterSuccess,
-        resumedWhileUnfinished, errorToAccepted, crossContext, dailyRows, activity
+        resumedWhileUnfinished, errorToAccepted, dailyRows, activity
       };
     }
 
@@ -2900,7 +2455,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       const list = ids.map((id) => ({ student_id: id, summary: summary(id, w) }));
       const sums = list.map((x) => x.summary);
       const attemptsByContext = zero(), practiceDaysByContext = zero(), newlyAcceptedByContext = zero();
-      let overlapExercises = 0, studentsWithRevisit = 0, activeStudents = 0;
+      let studentsWithRevisit = 0, activeStudents = 0;
       const dates = windowDates(w);
       const dayAgg = new Map(dates.map((d) => [d, { date: d, activeStudents: 0, attempts: 0, byContext: zero(), newlyAccepted: 0 }]));
       const exAgg = new Map();
@@ -2916,7 +2471,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       for (const s of sums) {
         if (s.attempts.total > 0) activeStudents++;
         if (s.revisited.length) studentsWithRevisit++;
-        overlapExercises += s.attempted.overlapInsideOutside.length;
         for (const k of CTX) {
           attemptsByContext[k] += s.attempts[k];
           practiceDaysByContext[k] += s.practiceDays[k].length;
@@ -2958,29 +2512,19 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         medianPracticeDays: U.median(sums.map((s) => s.practiceDays.total.length)),
         medianAttempted: U.median(sums.map((s) => s.attempted.total.length)),
         medianNewlyAccepted: U.median(sums.map((s) => s.newlyAccepted.total.length)),
-        studentsWithRevisit, attemptsByContext, practiceDaysByContext, newlyAcceptedByContext, overlapExercises,
+        studentsWithRevisit, attemptsByContext, practiceDaysByContext, newlyAcceptedByContext,
         weeks, days, exerciseTable,
         practiceDayDistribution: sums.map((s) => s.practiceDays.total.length).sort((a, b) => a - b)
       };
     }
 
     /* ---------- evaluation analysis ---------- */
-    function strictWindowOf(rep) {
-      const startMs = rep.strictExclusive ? rep.strictStartMs + 1 : rep.strictStartMs;
-      return Object.assign({}, rep, {
-        startDate: rep.ambiguousDate ? U.addDays(rep.ambiguousDate, 1) : U.localDate(rep.strictStartMs),
-        startMs, provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-        label_nl: 'Zeker na aankondiging', notes_nl: []
-      });
-    }
-
     function evaluationAnalysis(classId, evaluation) {
-      const ew = CAL.evaluationWindow(evaluation, P);
+      const ew = CAL.evaluationWindow(evaluation);
       const today = opts.today || U.todayDate();
-      const main = ew.report || ew.lookback;
+      const main = ew.window;
       const ann = ew.announcement || null;
       const cls = classSummary(classId, main);
-      const strictClass = ann && ew.report && ew.report.strictStartMs != null ? classSummary(classId, strictWindowOf(ew.report)) : null;
       const dates = U.dateRange(main.startDate, main.endDate);
       const dayRows = new Map(cls.days.map((d) => [d.date, d]));
       const future = today < evaluation.date;
@@ -3019,8 +2563,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           date, isLessonDay: info.intervals.length > 0,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday'),
           isFuture: date > today, attempts: r ? r.attempts : 0, activeStudents: r ? r.activeStudents : 0,
-          byContext: r ? r.byContext : zero(), newlyAccepted: r ? r.newlyAccepted : 0,
-          ambiguousOrder: !!main.ambiguousDate && date === main.ambiguousDate
+          byContext: r ? r.byContext : zero(), newlyAccepted: r ? r.newlyAccepted : 0
         };
       });
 
@@ -3028,21 +2571,10 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         evaluation, window: ew, today, future, elapsedDays, remainingDays,
         daysSinceAnnouncement: ann ? Math.max(0, U.daysBetween(ann.date, today < evaluation.date ? today : evaluation.date)) : null,
         leftCensored, generalPracticeOnly: true,
-        class: cls, strictClass, thirds,
+        class: cls, thirds,
         lastMinute: { startDate: lmStart, endDate: main.endDate, attempts: lmAttempts, activeStudents: lmStudents.size },
         calendar
       };
-    }
-
-    function sensitivity(studentId, w, gaps) {
-      const list = gaps || [15, 30, 45];
-      const { allowanceMinutes } = clusterParams();
-      return list.map((gapMinutes) => {
-        const clipped = clippedClusters(studentId, w, { gapMinutes, allowanceMinutes });
-        const m = { total: 0, inside: 0, outside: 0, unknown: 0 };
-        for (const c of clipped) for (const k of CTX) { m[k] += c.alloc[k]; m.total += c.alloc[k]; }
-        return { gapMinutes, clusters: clipped.length, modelledSeconds: m };
-      });
     }
 
     function dataCoverage() {
@@ -3057,17 +2589,17 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return {
       config: cfg, dataset: ds, preferences: P,
       classOf, studentIds, attempts, outcomes, clusters, summary, classSummary,
-      evaluationAnalysis, sensitivity, dataCoverage,
+      evaluationAnalysis, dataCoverage,
       lessonInfo, displayName: (id) => displayName(students[id]) || id,
       exerciseTitle: (id) => (exercises[id] && exercises[id].title) || id
     };
   }
 
-  DD.analytics = { createEngine, DEFAULT_PREFERENCES };
+  DD.analytics = { createEngine };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- feedback.js ---- */
-/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
+/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback.
  * Maximaal twee boodschappen, gebaseerd op datums, terugkeren naar oefeningen en lescontext;
  * nooit op aantallen inzendingen als volume, nooit op (geschatte) minuten. */
 (function (DD) {
@@ -3083,7 +2615,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     late_recorded_activity_only: 'In deze gegevens verschijnt je oefenactiviteit vooral kort voor de toets. Overweeg bij een volgende evaluatie enkele oefenmomenten vroeger te spreiden.',
     outside_vs_lesson_practice: 'Je oefende zowel tijdens de lesmomenten als daarbuiten. Buiten de geplande lessen zien we op enkele dagen inzendingen; andere manieren waarop je studeerde zijn niet zichtbaar.',
     unfinished_revisit: 'Je keerde op een latere dag terug naar een oefening die nog niet correct was. Dat laat zien dat je de oplossing opnieuw probeerde te verbeteren.',
-    first_correct_across_contexts: 'Je begon aan een oefening buiten de geplande les en kreeg ze later tijdens de les correct. Dit toont een vervolg in je oefentraject, niet waar al het denkwerk gebeurde.',
     report_short_practice_spread: 'Buiten de geplande lessen zijn slechts op enkele dagen inzendingen geregistreerd. Een volgende keer kun je eerder in de periode een al opgeloste oefening opnieuw proberen zonder de uitwerking te bekijken.'
   };
   const ACTIVITY_SPAN_CAVEAT = 'De geschatte activiteitsspanne is berekend uit de tijdstippen van inzendingen en een veronderstelde leestijd. Dit is geen meting van je studietijd.';
@@ -3105,13 +2636,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
    *    4 report_short_practice_spread
    *  General group:
    *    5 single_day_concentration  6 distributed_practice  7 unfinished_revisit
-   *    8 first_correct_across_contexts  9 revisit_opportunity  10 outside_vs_lesson_practice
-   *  Limitation: 11 unknown_context — when it applies it always takes the last free slot (replacing the
+   *    8 revisit_opportunity  9 outside_vs_lesson_practice
+   *  Limitation: 10 unknown_context — when it applies it always takes the last free slot (replacing the
    *  second message if needed), so a missing timetable or left-censored export is never hidden. */
   const ORDER = [
     'ahead_of_evaluation', 'late_recorded_activity_only', 'practice_started_after_announcement',
     'report_short_practice_spread', 'single_day_concentration', 'distributed_practice', 'unfinished_revisit',
-    'first_correct_across_contexts', 'revisit_opportunity', 'outside_vs_lesson_practice', 'unknown_context'
+    'revisit_opportunity', 'outside_vs_lesson_practice', 'unknown_context'
   ];
   const EVAL_GROUP = new Set(ORDER.slice(0, 4));
 
@@ -3133,7 +2664,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     if (ea && ea.window) {
       ew = ea.window;
       ann = ew.announcement || null;
-      const main = ew.report || ew.lookback;
+      const main = ew.window;
       if (main) {
         evStart = main.startDate;
         evEnd = main.endDate;
@@ -3141,13 +2672,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       }
       lmStart = ea.lastMinute ? ea.lastMinute.startDate : null;
     }
-    const strictDays = () => {
-      if (!ann || !evEnd) return [];
-      const out = evDays.filter((d) => d > ann.date);
-      const firstStrict = s.announcement && s.announcement.firstStrictPostMs;
-      if (!ann.dateOnly && firstStrict != null && U.localDate(firstStrict) === ann.date) out.unshift(ann.date);
-      return out;
-    };
+    // Oefendagen na de aankondigingsdag (de dag zelf telt niet: de volgorde met de les is onbekend).
+    const daysAfterAnnouncement = () => (ann && evEnd ? evDays.filter((d) => d > ann.date) : []);
 
     if (ea && ea.future && evDays.length) {
       const today = ea.today || U.todayDate();
@@ -3163,18 +2689,16 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         `vallen in de laatste dagen voor de toets (vanaf ${U.fmtDate(lmStart)}).`;
     }
     if (ea && ann && !ea.leftCensored) {
-      const sd = strictDays();
+      const sd = daysAfterAnnouncement();
       if (sd.length >= 2) {
-        rules.practice_started_after_announcement = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn inzendingen geregistreerd op ${sd.length} verschillende dagen` +
-          (ann.dateOnly ? ' (de dag van de aankondiging zelf niet meegeteld).' : '.');
+        rules.practice_started_after_announcement = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn inzendingen geregistreerd op ${sd.length} verschillende dagen.`;
       }
     }
     if (ea && ann && !ea.future && s.timetableKnown) {
       const out = new Set(s.practiceDays.outside);
-      const sdOut = strictDays().filter((d) => out.has(d));
+      const sdOut = daysAfterAnnouncement().filter((d) => out.has(d));
       if (sdOut.length >= 1 && sdOut.length <= T.fewDaysMax) {
-        rules.report_short_practice_spread = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn buiten geplande lesmomenten inzendingen geregistreerd op ${plural(sdOut.length, 'dag', 'dagen')}` +
-          (ann.dateOnly ? ' (de dag van de aankondiging zelf niet meegeteld).' : '.');
+        rules.report_short_practice_spread = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn buiten geplande lesmomenten inzendingen geregistreerd op ${plural(sdOut.length, 'dag', 'dagen')}.`;
       }
     }
 
@@ -3197,11 +2721,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       const n = s.resumedWhileUnfinished.length;
       rules.unfinished_revisit = `${plural(n, 'oefening werd', 'oefeningen werden')} op minstens twee verschillende dagen ingediend ` +
         `voordat ze voor het eerst correct waren in de beschikbare gegevens, of ze zijn nog niet correct in de gegevens.`;
-    }
-    const cross = s.crossContext.filter((c) => c.kind === 'outside_then_accepted_inside' && s.newlyAccepted.inside.includes(c.exercise_id));
-    if (cross.length) {
-      rules.first_correct_across_contexts = `${plural(cross.length, 'oefening werd', 'oefeningen werden')} eerst buiten geplande lesmomenten ingediend ` +
-        `en voor het eerst correct (in de beschikbare gegevens) tijdens een gepland lesmoment, bv. ${titleOf(cross[0].exercise_id)}.`;
     }
     if (w.endDate) {
       const limit = U.addDays(w.endDate, -T.revisitObservationDays);
@@ -3252,328 +2771,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   }
 
   DD.feedback = { select, ACTIVITY_SPAN_CAVEAT, TEXT, ORDER, THRESHOLDS: T };
-})(globalThis.DD = globalThis.DD || {});
-
-/* ---- pdf.js ---- */
-/* Effectief leren programmeren - dashboard voor leraren — minimale offline PDF 1.4 schrijver (Helvetica, WinAnsi). */
-(function (DD) {
-  'use strict';
-
-  const PT_PER_MM = 72 / 25.4;
-  const PAGE_W = 210;
-  const PAGE_H = 297;
-
-  /* ---------- AFM-breedtes, codes 32..255 in WinAnsi-volgorde ---------- */
-  function build(spec) {
-    // spec: array van [startCode, [widths...]]
-    const t = new Array(256).fill(0);
-    for (const [start, ws] of spec) ws.forEach((w, i) => { t[start + i] = w; });
-    return t;
-  }
-  const rep = (w, n) => new Array(n).fill(w);
-
-  const HELV = build([
-    [32, [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278]], // 32-47
-    [48, [...rep(556, 10), 278, 278, 584, 584, 584, 556]], // 48-63
-    [64, [1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778]], // @ A-O
-    [80, [667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556]], // P-Z [ \ ] ^ _
-    [96, [333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556]], // ` a-o
-    [112, [556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 350]], // p-z { | } ~ (127)
-    [128, [556, 350, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 350, 611, 350]], // 128-143
-    [144, [350, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 350, 500, 667]], // 144-159
-    [160, [278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333]], // 160-175
-    [176, [400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611]], // 176-191
-    [192, [...rep(667, 6), 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278]], // 192-207
-    [208, [722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611]], // 208-223
-    [224, [...rep(556, 6), 889, 500, 556, 556, 556, 556, 278, 278, 278, 278]], // 224-239
-    [240, [556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500]] // 240-255
-  ]);
-
-  const BOLD = build([
-    [32, [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278]],
-    [48, [...rep(556, 10), 333, 333, 584, 584, 584, 611]],
-    [64, [975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778]],
-    [80, [667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556]],
-    [96, [333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611]],
-    [112, [611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 350]],
-    [128, [556, 350, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 350, 611, 350]],
-    [144, [350, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 350, 500, 667]],
-    [160, [278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333]],
-    [176, [400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611]],
-    [192, [...rep(722, 6), 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278]],
-    [208, [722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611]],
-    [224, [...rep(556, 6), 889, 556, 556, 556, 556, 556, 278, 278, 278, 278]],
-    [240, [611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556]]
-  ]);
-
-  /* ---------- JS-string -> WinAnsi ---------- */
-  const WIN_EXTRA = {
-    0x20AC: 128, 0x201A: 130, 0x0192: 131, 0x201E: 132, 0x2026: 133, 0x2020: 134, 0x2021: 135,
-    0x02C6: 136, 0x2030: 137, 0x0160: 138, 0x2039: 139, 0x0152: 140, 0x017D: 142,
-    0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2013: 150, 0x2014: 151,
-    0x02DC: 152, 0x2122: 153, 0x0161: 154, 0x203A: 155, 0x0153: 156, 0x017E: 158, 0x0178: 159
-  };
-  const QUESTION = 63;
-
-  /** JS string -> array of WinAnsi byte codes (onbekend -> '?'). */
-  function encodeWinAnsi(str) {
-    const out = [];
-    for (const ch of String(str == null ? '' : str)) {
-      const cp = ch.codePointAt(0);
-      if (cp === 9 || cp === 10 || cp === 13 || cp === 0xA0) out.push(cp === 0xA0 ? 160 : 32);
-      else if (cp < 32 || cp === 127) out.push(32);
-      else if (cp < 128) out.push(cp);
-      else if (cp >= 160 && cp <= 255) out.push(cp);
-      else if (WIN_EXTRA[cp] != null) out.push(WIN_EXTRA[cp]);
-      else out.push(QUESTION);
-    }
-    return out;
-  }
-
-  /** Byte codes -> PDF letterlijke string (als latin1-tekens, met ( ) \ ontsnapt). */
-  function pdfString(codes) {
-    let s = '(';
-    for (const c of codes) {
-      if (c === 40 || c === 41 || c === 92) s += '\\' + String.fromCharCode(c);
-      else s += String.fromCharCode(c);
-    }
-    return s + ')';
-  }
-
-  function widthUnits(codes, bold) {
-    const t = bold ? BOLD : HELV;
-    let w = 0;
-    for (const c of codes) w += t[c] || 0;
-    return w;
-  }
-  const unitsToMm = (units, size) => (units / 1000) * size / PT_PER_MM;
-
-  /* ---------- Hulpfuncties ---------- */
-  function num(n) {
-    const v = Math.round(n * 1000) / 1000;
-    return Object.is(v, -0) ? '0' : String(v);
-  }
-  const pt = (mm) => mm * PT_PER_MM;
-  function colorOps(hex, stroke) {
-    const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(String(hex || ''));
-    let h = m ? m[1] : '000000';
-    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
-    const r = parseInt(h.slice(0, 2), 16) / 255;
-    const g = parseInt(h.slice(2, 4), 16) / 255;
-    const b = parseInt(h.slice(4, 6), 16) / 255;
-    return `${num(r)} ${num(g)} ${num(b)} ${stroke ? 'RG' : 'rg'}`;
-  }
-
-  /* ---------- Pagina ---------- */
-  class Page {
-    constructor() {
-      this.ops = [];
-      this.width = PAGE_W;
-      this.height = PAGE_H;
-    }
-
-    measure(str, size = 9, bold = false) {
-      return unitsToMm(widthUnits(encodeWinAnsi(str), bold), size);
-    }
-
-    /** Afbreken op spaties binnen maxWidthMm; \n = harde regelbreuk; te lange woorden worden gebroken. */
-    wrap(str, size = 9, bold = false, maxWidthMm = 100) {
-      const lines = [];
-      const w = (s) => this.measure(s, size, bold);
-      for (const para of String(str == null ? '' : str).split(/\r?\n/)) {
-        const words = para.split(/[ \t]+/).filter((x) => x.length);
-        if (!words.length) { lines.push(''); continue; }
-        let cur = '';
-        for (let word of words) {
-          while (w(word) > maxWidthMm && word.length > 1) {
-            // breek een te lang woord
-            if (cur) { lines.push(cur); cur = ''; }
-            let k = 1;
-            while (k < word.length && w(word.slice(0, k + 1)) <= maxWidthMm) k++;
-            lines.push(word.slice(0, k));
-            word = word.slice(k);
-          }
-          const cand = cur ? cur + ' ' + word : word;
-          if (!cur || w(cand) <= maxWidthMm) cur = cand;
-          else { lines.push(cur); cur = word; }
-        }
-        lines.push(cur);
-      }
-      return lines;
-    }
-
-    /** Kort in tot maxW (mm) met '…' (WinAnsi 0x85). */
-    fit(str, size = 9, bold = false, maxW = 100) {
-      const s = String(str == null ? '' : str);
-      if (this.measure(s, size, bold) <= maxW) return s;
-      const chars = Array.from(s);
-      while (chars.length) {
-        chars.pop();
-        const cand = chars.join('').replace(/\s+$/, '') + '…';
-        if (this.measure(cand, size, bold) <= maxW) return cand;
-      }
-      return '';
-    }
-
-    text(x, y, str, opts = {}) {
-      const size = opts.size || 9;
-      const bold = !!opts.bold;
-      let s = String(str == null ? '' : str);
-      if (opts.maxWidth != null) s = this.fit(s, size, bold, opts.maxWidth);
-      const codes = encodeWinAnsi(s);
-      if (!codes.length) return this;
-      const width = unitsToMm(widthUnits(codes, bold), size);
-      let px = x;
-      if (opts.align === 'center') px = x - width / 2;
-      else if (opts.align === 'right') px = x - width;
-      this.ops.push(
-        `BT ${colorOps(opts.color || '#000000', false)} /${bold ? 'F2' : 'F1'} ${num(size)} Tf ` +
-        `${num(pt(px))} ${num(pt(PAGE_H - y))} Td ${pdfString(codes)} Tj ET`
-      );
-      return this;
-    }
-
-    /** Meerdere regels onder elkaar; leading in mm (standaard 1.25 × size in mm). */
-    textLines(x, y, lines, opts = {}) {
-      const size = opts.size || 9;
-      const leading = opts.leading != null ? opts.leading : (size * 1.25) / PT_PER_MM;
-      (lines || []).forEach((l, i) => this.text(x, y + i * leading, l, opts));
-      return this;
-    }
-
-    _paint(fill, stroke, lineWidth) {
-      if (fill && stroke) return 'B';
-      if (fill) return 'f';
-      return 'S';
-    }
-
-    _style(opts, defaultStroke) {
-      const fill = opts.fill || null;
-      const stroke = opts.stroke || (!fill && defaultStroke ? '#000000' : null);
-      const pre = [];
-      if (fill) pre.push(colorOps(fill, false));
-      if (stroke) {
-        pre.push(colorOps(stroke, true));
-        pre.push(`${num(pt(opts.lineWidth != null ? opts.lineWidth : 0.25))} w`);
-      }
-      return { fill, stroke, pre: pre.join(' ') };
-    }
-
-    rect(x, y, w, h, opts = {}) {
-      const st = this._style(opts, true);
-      const op = this._paint(st.fill, st.stroke);
-      const X = pt(x), Y = pt(PAGE_H - y - h), W = pt(w), H = pt(h);
-      const r = Math.min(pt(opts.radius || 0), W / 2, H / 2);
-      let path;
-      if (r > 0) {
-        const k = r * 0.5523;
-        const x2 = X + W, y2 = Y + H;
-        path = [
-          `${num(X + r)} ${num(Y)} m`,
-          `${num(x2 - r)} ${num(Y)} l`,
-          `${num(x2 - r + k)} ${num(Y)} ${num(x2)} ${num(Y + r - k)} ${num(x2)} ${num(Y + r)} c`,
-          `${num(x2)} ${num(y2 - r)} l`,
-          `${num(x2)} ${num(y2 - r + k)} ${num(x2 - r + k)} ${num(y2)} ${num(x2 - r)} ${num(y2)} c`,
-          `${num(X + r)} ${num(y2)} l`,
-          `${num(X + r - k)} ${num(y2)} ${num(X)} ${num(y2 - r + k)} ${num(X)} ${num(y2 - r)} c`,
-          `${num(X)} ${num(Y + r)} l`,
-          `${num(X)} ${num(Y + r - k)} ${num(X + r - k)} ${num(Y)} ${num(X + r)} ${num(Y)} c h`
-        ].join(' ');
-      } else {
-        path = `${num(X)} ${num(Y)} ${num(W)} ${num(H)} re`;
-      }
-      this.ops.push(`q ${st.pre} ${path} ${op} Q`);
-      return this;
-    }
-
-    line(x1, y1, x2, y2, opts = {}) {
-      const stroke = opts.stroke || '#000000';
-      const parts = [colorOps(stroke, true), `${num(pt(opts.lineWidth != null ? opts.lineWidth : 0.25))} w`];
-      if (Array.isArray(opts.dash) && opts.dash.length) {
-        parts.push(`[${opts.dash.map((d) => num(pt(d))).join(' ')}] 0 d`);
-      }
-      parts.push(`${num(pt(x1))} ${num(pt(PAGE_H - y1))} m ${num(pt(x2))} ${num(pt(PAGE_H - y2))} l S`);
-      this.ops.push(`q ${parts.join(' ')} Q`);
-      return this;
-    }
-
-    circle(cx, cy, r, opts = {}) {
-      const st = this._style(opts, true);
-      const op = this._paint(st.fill, st.stroke);
-      const X = pt(cx), Y = pt(PAGE_H - cy), R = pt(r), k = R * 0.5522847498;
-      const path = [
-        `${num(X + R)} ${num(Y)} m`,
-        `${num(X + R)} ${num(Y + k)} ${num(X + k)} ${num(Y + R)} ${num(X)} ${num(Y + R)} c`,
-        `${num(X - k)} ${num(Y + R)} ${num(X - R)} ${num(Y + k)} ${num(X - R)} ${num(Y)} c`,
-        `${num(X - R)} ${num(Y - k)} ${num(X - k)} ${num(Y - R)} ${num(X)} ${num(Y - R)} c`,
-        `${num(X + k)} ${num(Y - R)} ${num(X + R)} ${num(Y - k)} ${num(X + R)} ${num(Y)} c h`
-      ].join(' ');
-      this.ops.push(`q ${st.pre} ${path} ${op} Q`);
-      return this;
-    }
-  }
-
-  /* ---------- Document ---------- */
-  function pdfDate(d) {
-    const p = (n) => String(n).padStart(2, '0');
-    return `D:${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}` +
-      `${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
-  }
-
-  class Document {
-    constructor(opts = {}) {
-      this.title = opts.title == null ? '' : String(opts.title);
-      this.pages = [];
-    }
-
-    get pageCount() { return this.pages.length; }
-
-    addPage() {
-      const p = new Page();
-      this.pages.push(p);
-      return p;
-    }
-
-    toBytes() {
-      if (!this.pages.length) this.addPage();
-      // Objecten: 1 Catalog, 2 Pages, 3 F1, 4 F2, 5 Info, dan per pagina (Page, Content)
-      const n = this.pages.length;
-      const pageObjNum = (i) => 6 + i * 2;
-      const kids = this.pages.map((_, i) => `${pageObjNum(i)} 0 R`).join(' ');
-      const objs = [];
-      objs[1] = '<< /Type /Catalog /Pages 2 0 R >>';
-      objs[2] = `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`;
-      objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-      objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-      objs[5] = `<< /Title ${pdfString(encodeWinAnsi(this.title))} /Producer ${pdfString(encodeWinAnsi('Effectief leren programmeren - dashboard voor leraren'))} ` +
-        `/CreationDate (${pdfDate(new Date())}) >>`;
-      this.pages.forEach((pg, i) => {
-        const pn = pageObjNum(i);
-        const content = pg.ops.join('\n') + '\n';
-        objs[pn] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(pt(PAGE_W))} ${num(pt(PAGE_H))}] ` +
-          `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ProcSet [/PDF /Text] >> /Contents ${pn + 1} 0 R >>`;
-        objs[pn + 1] = `<< /Length ${content.length} >>\nstream\n${content}endstream`;
-      });
-
-      let out = '%PDF-1.4\n%âãÏÓ\n';
-      const offsets = [];
-      for (let i = 1; i < objs.length; i++) {
-        offsets[i] = out.length;
-        out += `${i} 0 obj\n${objs[i]}\nendobj\n`;
-      }
-      const xref = out.length;
-      const total = objs.length;
-      out += `xref\n0 ${total}\n0000000000 65535 f \n`;
-      for (let i = 1; i < total; i++) out += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-      out += `trailer\n<< /Size ${total} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${xref}\n%%EOF`;
-
-      const bytes = new Uint8Array(out.length);
-      for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
-      return bytes;
-    }
-  }
-
-  DD.pdf = { Document, Page, encodeWinAnsi, widths: { Helvetica: HELV, 'Helvetica-Bold': BOLD } };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- charts.js ---- */
@@ -3706,7 +2903,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           if (unk) label += `, ${num(unk)} met onbekende lescontext`;
           label += `, ${num(d.newlyAccepted)} voor het eerst correct`;
           if (parts.length) label += ` (${parts.join(', ')})`;
-          if (d.ambiguousOrder) label += '. Volgorde van de inzendingen is onzeker.';
         }
         g.appendChild(S('title', null, label));
         g.appendChild(S('rect', d.isFuture
@@ -3726,8 +2922,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         if (d.isLessonDay) g.appendChild(S('rect', { x: 0, y: 0, width: CW, height: 5, rx: 1.5, style: 'fill:var(--lesson-bg);stroke:var(--ink)', 'stroke-width': 0.8 }));
         g.appendChild(S('rect', {
           width: CW, height: CH, rx: 3, fill: 'none',
-          style: d.ambiguousOrder ? 'stroke:var(--mark-ann)' : 'stroke:var(--line)',
-          'stroke-width': d.ambiguousOrder ? 2 : 1, 'stroke-dasharray': d.ambiguousOrder ? '4 2' : null
+          style: 'stroke:var(--line)', 'stroke-width': 1
         }));
         g.appendChild(S('text', { x: 4, y: 17, style: `font-size:11px;${HALO}` }, String(Number(date.slice(8)))));
         if (d.isHoliday) g.appendChild(S('text', { x: CW / 2, y: CH / 2 + 8, 'text-anchor': 'middle', class: 'dd-muted' }, 'vrij'));
@@ -3930,88 +3125,16 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return svg;
   }
 
-  /* ------------------------------------------------------------------ dayTimeline */
-  function dayTimeline(opts) {
-    const u = DD.util;
-    const o = opts || {};
-    const date = o.date;
-    const lessons = o.lessonIntervals || [];
-    const attempts = o.attempts || [];
-    const clusters = o.clusters || [];
-    const legend = o.legend !== false;
-    const t0 = u.startOfDay(date);
-    const hr = (ms) => (ms - t0) / 3600000;
-    let lo = 7, hi = 22;
-    const ext = (ms) => { if (ms == null) return; const x = hr(ms); lo = Math.min(lo, Math.floor(x)); hi = Math.max(hi, Math.ceil(x)); };
-    lessons.forEach(([s, e]) => { ext(s); ext(e); });
-    attempts.forEach((a) => ext(a.ms));
-    clusters.forEach((c) => { ext(c.assumedStartMs); ext(c.lastMs); });
-    lo = Math.max(0, lo); hi = Math.min(24, Math.max(hi, lo + 1));
-    const W = 720, ML = 100, MR = 14, MT = 14;
-    const PW = W - ML - MR;
-    const X = (ms) => ML + ((Math.min(hi, Math.max(lo, hr(ms))) - lo) / (hi - lo)) * PW;
-    const rowL = MT, rowH = 26, rowC = rowL + rowH + 8, rowA = rowC + rowH + 8;
-    const axisY = rowA + rowH + 6;
-    const nAcc = attempts.filter((a) => a.status === 'accepted').length;
-    const desc = `Tijdlijn van ${u.fmtDate(date)} van ${lo}:00 tot ${hi}:00. ${lessons.length} geplande lesinterval(len), ${clusters.length} oefenblok(ken) en ${attempts.length} inzendingen, waarvan ${nAcc} correct.`;
-    const { svg, id } = root(W, axisY + 40, `Dagverloop ${u.fmtDate(date)}`, desc, 'chart-daytimeline');
-    svg.appendChild(defs(id));
-    for (let h = lo; h <= hi; h++) {
-      const x = ML + ((h - lo) / (hi - lo)) * PW;
-      svg.appendChild(S('line', { x1: x, x2: x, y1: rowL, y2: axisY, class: 'dd-grid' }));
-      svg.appendChild(S('text', { x, y: axisY + 15, 'text-anchor': 'middle', style: 'font-size:11px' }, `${String(h).padStart(2, '0')}:00`));
-    }
-    svg.appendChild(S('line', { x1: ML, x2: W - MR, y1: axisY, y2: axisY, class: 'dd-axis' }));
-    svg.appendChild(S('text', { x: ML - 8, y: rowL + rowH / 2 + 4, 'text-anchor': 'end' }, 'Lessen'));
-    svg.appendChild(S('text', { x: ML - 8, y: rowC + rowH / 2 + 4, 'text-anchor': 'end' }, 'Oefenblokken'));
-    svg.appendChild(S('text', { x: ML - 8, y: rowA + rowH / 2 + 4, 'text-anchor': 'end' }, 'Inzendingen'));
-    lessons.forEach(([s, e]) => {
-      const x1 = X(s), x2 = X(e);
-      svg.appendChild(S('rect', { x: x1, y: rowC - 4, width: Math.max(2, x2 - x1), height: axisY - rowC + 4, style: 'fill:var(--lesson-bg)', 'fill-opacity': 0.5 }));
-      svg.appendChild(S('g', null,
-        S('title', null, `Geplande les ${u.fmtTime(s)}–${u.fmtTime(e)}`),
-        S('rect', { x: x1, y: rowL, width: Math.max(2, x2 - x1), height: rowH, style: 'fill:var(--lesson-bg);stroke:var(--brand)', 'stroke-width': 1 })));
-    });
-    clusters.forEach((c) => {
-      const xa = X(c.assumedStartMs), xf = X(c.firstMs != null ? c.firstMs : c.assumedStartMs), xl = X(c.lastMs);
-      const g = S('g', null, S('title', null, `Oefenblok ${u.fmtTime(c.assumedStartMs)}–${u.fmtTime(c.lastMs)} (eerste inzending ${u.fmtTime(c.firstMs)}; gearceerd deel is de aangenomen aanloop vóór de eerste inzending)`));
-      g.appendChild(S('rect', { x: xa, y: rowC + 4, width: Math.max(2, xl - xa), height: rowH - 8, rx: 3, style: 'fill:var(--ctx-unknown);stroke:var(--ink)', 'stroke-width': 1 }));
-      if (xf > xa) g.appendChild(S('rect', { x: xa, y: rowC + 4, width: xf - xa, height: rowH - 8, rx: 3, fill: `url(#${id}-hatchdark)` }));
-      svg.appendChild(g);
-    });
-    attempts.forEach((a) => {
-      const x = X(a.ms), y = rowA + rowH / 2;
-      const cl = a.context === 'outside' ? 'buiten geplande lesmomenten' : a.context === 'inside' ? 'tijdens geplande lessen' : 'lescontext onbekend';
-      const g = S('g', null, S('title', null, `${u.fmtTime(a.ms)}: ${u.statusLabel(a.status)} (${cl})`));
-      if (a.status === 'accepted') g.appendChild(S('circle', { cx: x, cy: y, r: 5, style: 'fill:var(--st-accepted);stroke:#fff', 'stroke-width': 1 }));
-      else g.appendChild(S('path', { d: `M${x - 4},${y - 4} L${x + 4},${y + 4} M${x - 4},${y + 4} L${x + 4},${y - 4}`, fill: 'none', style: 'stroke:var(--st-error)', 'stroke-width': 2.2, 'stroke-linecap': 'round' }));
-      svg.appendChild(g);
-    });
-    if (legend) {
-      const items = [
-        { label: 'Geplande les', shape: () => [S('rect', { width: 14, height: 14, style: 'fill:var(--lesson-bg);stroke:var(--brand)' })] },
-        { label: 'Oefenblok (gearceerd = aangenomen aanloop)', shape: () => [S('rect', { width: 14, height: 14, style: 'fill:var(--ctx-unknown)' }), S('rect', { width: 14, height: 14, fill: `url(#${id}-hatchdark)` })] },
-        { label: 'Correct (cirkel)', shape: () => [S('circle', { cx: 7, cy: 7, r: 5, style: 'fill:var(--st-accepted)' })] },
-        { label: 'Fout (kruisje)', shape: () => [S('path', { d: 'M3,3 L11,11 M3,11 L11,3', fill: 'none', style: 'stroke:var(--st-error)', 'stroke-width': 2.2 })] }
-      ];
-      const lg = legendItems(id, items, 4, axisY + 26, W);
-      svg.appendChild(lg.g);
-      svg.setAttribute('viewBox', `0 0 ${W} ${axisY + 26 + lg.height + 4}`);
-    }
-    return svg;
-  }
-
-  DD.charts = { calendar, stackedWeeks, contextBar, distribution, dayTimeline };
+  DD.charts = { calendar, stackedWeeks, contextBar, distribution };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- report.js ---- */
-/* Effectief leren programmeren - dashboard voor leraren — leerlingkaart (PDF + afdrukbare HTML) voor precies één leerling. */
+/* Effectief leren programmeren - dashboard voor leraren — leerlingkaart (afdrukbare HTML) voor precies één leerling. */
 (function (DD) {
   'use strict';
 
   const U = () => DD.util;
   const PT = 0.3528; // mm per punt
-  const lh = (size) => size * PT * 1.3;
   const arr = (x) => (Array.isArray(x) ? x : []);
   const num = (x) => (typeof x === 'number' && isFinite(x) ? x : 0);
 
@@ -4020,7 +3143,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   const FOOT_1 = 'Inzendingen tonen niet alle leeractiviteiten.';
   const FOOT_2 = 'Geen rangschikking of cijfer.';
   const COPY_NL = 'Buiten lesuren betekent niet noodzakelijk thuis; inzendingen tonen niet alle leeractiviteiten.';
-  const CAUTION_NL = 'Tijdstip aankondiging onbekend: inzendingen op die dag voorlopig meegeteld.';
   const MAX_TIMELINE_DAYS = 120;
   // merkpalet
   const BRAND = '#5200FF', DARK = '#3700B3', INK = '#160033', TINT = '#EEE8FF', LIGHT = '#B9A6FF';
@@ -4038,12 +3160,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   /* ------------------------------------------------------------------ model */
 
-  function tokenFor(studentId, classId) {
-    let t = DD.util.hashString(String(studentId) + String(classId || '')).slice(0, 4);
-    if (t === String(studentId)) t = DD.util.hashString('x' + studentId).slice(0, 4);
-    return t;
-  }
-
   function buildCardModel(engine, opts) {
     opts = opts || {};
     const u = DD.util;
@@ -4056,15 +3172,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const win = summary.window || opts.window || {};
     const generatedAt = typeof opts.generatedAt === 'number' ? opts.generatedAt : Date.now();
 
-    const token = tokenFor(sid, classId);
-    const pseudonym = 'Leerling ' + token;
-    let displayName = pseudonym;
-    if (opts.showName) {
-      const real = clean(student.name || ((student.first_name || '') + ' ' + (student.last_name || '')), 200);
-      if (real) displayName = real;
-    } else if (typeof opts.pseudonym === 'string' && opts.pseudonym.trim()) {
-      displayName = clean(opts.pseudonym, 60);
-    }
+    const displayName = clean(student.name || ((student.first_name || '') + ' ' + (student.last_name || '')), 200) || String(sid);
 
     const rows = arr(summary.dailyRows);
     const rowByDate = {};
@@ -4078,8 +3186,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     }
     const ann = ea && ea.window && ea.window.announcement ? ea.window.announcement : null;
     const annDate = (ann && ann.date) || (ev && ev.announcement_date) || '';
-    const annTime = (ann && ann.time) || (ev && ev.announcement_time) || '';
-    const annAmbiguous = !!(annDate && !annTime);
 
     // timeline
     const startDate = win.startDate || (rows[0] && rows[0].date) || '';
@@ -4106,7 +3212,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     });
 
     // daily evidence
-    const activityOn = !!(opts.includeActivitySpan && summary.activity && summary.activity.enabled);
+    const activityOn = !!(summary.activity && summary.activity.enabled);
     const daily = rows.filter((r) => num(r.attempts) > 0).map((r) => {
       const bc = r.byContext || {};
       return {
@@ -4149,7 +3255,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       splitShown: knownSplit,
       columns,
       totalDistinctAttempted: arr(at.total).length,
-      overlapCount: arr(at.overlapInsideOutside).length,
       totalPracticeDays: arr(pd.total).length,
       totalNewlyAccepted: arr(na.total).length
     };
@@ -4158,21 +3263,14 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     let evaluation = null;
     if (ev) {
       const practiceDates = annDate ? arr(pd.total).filter((d) => d >= annDate) : [];
-      const strictDates = annDate ? (annAmbiguous ? practiceDates.filter((d) => d > annDate) : practiceDates) : [];
-      const incl = annDate ? daily.filter((r) => r.date >= annDate).reduce((t, r) => t + r.attempts, 0) : 0;
-      let strictAtt = annDate ? daily.filter((r) => r.date > annDate || (!annAmbiguous && r.date === annDate)).reduce((t, r) => t + r.attempts, 0) : 0;
-      if (summary.announcement && typeof summary.announcement.strictPostAttempts === 'number') strictAtt = summary.announcement.strictPostAttempts;
+      const after = annDate ? daily.filter((r) => r.date >= annDate).reduce((t, r) => t + r.attempts, 0) : 0;
       evaluation = {
         title: clean(ev.title, 200),
         date: ev.date || '',
         announcedOn: annDate || '',
-        announcedTime: annTime || '',
         announcementKnown: !!annDate,
-        ambiguous: annAmbiguous,
         practiceDaysAfter: practiceDates.length,
-        practiceDaysAfterStrict: strictDates.length,
-        attemptsInclusive: incl,
-        attemptsStrict: strictAtt,
+        attemptsAfter: after,
         practiceDates: practiceDates.slice(0, 40)
       };
     }
@@ -4212,17 +3310,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return {
       title: TITLE,
       displayName,
-      pseudonymToken: token,
-      showName: !!opts.showName,
       className: clean(cls.display_name || '', 120),
       classCode: clean(cls.class_code || cls.display_name || '', 60),
       window: {
-        startDate, endDate, label, periodText, periodShort, generatedShort,
-        provisional: !!win.provisional, ambiguousDate: win.ambiguousDate || null
+        startDate, endDate, label, periodText, periodShort, generatedShort
       },
       generatedAt,
       generatedDate: u.localDate(generatedAt),
-      caution: win.provisional || annAmbiguous && !!ev ? CAUTION_NL : '',
       overview: {
         practiceDays: arr(pd.total).length,
         isoWeeks: arr(summary.isoWeeks).filter((w) => num(w.practiceDays) > 0 || num(w.attempts) > 0).length,
@@ -4242,24 +3336,16 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         notAll: FOOT_1,
         noRank: FOOT_2
       },
-      copy_nl: COPY_NL,
-      lens: { inside: !(opts.lens && opts.lens.inside === false), outside: !(opts.lens && opts.lens.outside === false) }
+      copy_nl: COPY_NL
     };
   }
 
   /* ---------------------------------------------------------- shared helpers */
 
-  function visibleColumns(m) {
-    return m.comparison.columns.filter((c) => (c.key === 'inside' ? m.lens.inside : c.key === 'outside' ? m.lens.outside : true));
-  }
-  function lensNote(m) {
-    return !m.lens.inside || !m.lens.outside
-      ? 'Weergave beperkt tot één lens; alle berekeningen blijven volledig.' : '';
-  }
   function totalsLines(m) {
     const c = m.comparison;
     const lines = [];
-    lines.push(c.totalDistinctAttempted + ' uniek geprobeerd' + (c.splitShown ? ' · ' + c.overlapCount + ' in beide contexten (1× geteld)' : ''));
+    lines.push(c.totalDistinctAttempted + ' uniek geprobeerd');
     const parts = c.columns.map((k) => k.newlyAccepted);
     lines.push(c.totalNewlyAccepted + ' voor het eerst correct' + (parts.length > 1 ? ' = ' + parts.join(' + ') : ''));
     if (!c.splitShown) lines.push('Lesrooster onbekend: lescontext onbekend, geen verdeling verzonnen.');
@@ -4305,9 +3391,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const lines = [];
     lines.push('Toets: ' + e.title + (e.date ? ' (' + u.fmtDate(e.date) + ')' : ''));
     if (e.announcementKnown) {
-      lines.push('Aangekondigd ' + u.fmtDate(e.announcedOn) + (e.announcedTime ? ' ' + e.announcedTime : ' (tijd onbekend)') +
-        ' · oefendagen erna: ' + e.practiceDaysAfterStrict + ' strikt, ' + e.practiceDaysAfter + ' incl. aankondigingsdag · inzendingen: ' +
-        e.attemptsStrict + ' strikt, ' + e.attemptsInclusive + ' incl.');
+      lines.push('Aangekondigd ' + u.fmtDate(e.announcedOn) + ' · oefendagen sindsdien: ' + e.practiceDaysAfter + ' · inzendingen: ' + e.attemptsAfter);
     } else {
       lines.push('Aankondigingsdatum niet ingesteld.');
     }
@@ -4383,203 +3467,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return ops;
   }
 
-  /* -------------------------------------------------------------------- PDF */
-
-  function wrapN(p, s, size, bold, w, maxLines) {
-    let lines = p.wrap(String(s), size, bold, w) || [];
-    if (lines.length > maxLines) {
-      lines = lines.slice(0, maxLines);
-      lines[maxLines - 1] = p.fit(lines[maxLines - 1] + ' …', size, bold, w);
-    }
-    return lines.length ? lines : [''];
-  }
-
-  function renderPdf(m) {
-    const u = DD.util;
-    const doc = new DD.pdf.Document({ title: 'Leerlingkaart' });
-    const p = doc.addPage();
-    const L = 12, W = 186, TOP = 12, BOT = 285;
-    const GAP = 3;
-    const T = (x, y, s, o) => p.text(x, y, s, o || {});
-
-    // ---- header measure
-    const ctxLine = ctxText2(m);
-    const ctxLines = wrapN(p, ctxLine, 8.5, false, W, 1);
-    const cautionLines = m.caution ? wrapN(p, m.caution, 8, false, W - 4, 1) : [];
-    const cautionH = cautionLines.length ? cautionLines.length * lh(8) + 3 : 0;
-    const headerH = 8 + 6 + ctxLines.length * lh(8.5) + 1 + (cautionH ? cautionH + 1.5 : 0);
-
-    // ---- overview
-    const overviewH = 17;
-    // ---- comparison
-    const cols = visibleColumns(m);
-    const showMin = !!m.activity;
-    const cRows = 3 + (showMin ? 1 : 0);
-    const cNotes = [];
-    totalsLines(m).forEach((s) => wrapN(p, s, 7.5, false, W, 1).forEach((l) => cNotes.push(l)));
-    if (showMin) wrapN(p, m.activity.caveat, 7.5, false, W, 1).forEach((l) => cNotes.push(l));
-    const ln = lensNote(m);
-    if (ln) cNotes.push(ln);
-    const compH = 5 + 5 + cRows * 4.4 + 1.5 + cNotes.length * lh(7.5);
-    // ---- evaluation
-    let evLines = [];
-    if (m.evaluation) {
-      evLines = [];
-      evalLines(m).forEach((s, i) => wrapN(p, s, i === 0 ? 8.5 : 8, i === 0, W - 4, 1).forEach((l) => evLines.push({ s: l, b: i === 0 })));
-    }
-    const evH = m.evaluation ? 4 + evLines.length * lh(8) + 2 : 0;
-    // ---- feedback
-    const fbBlocks = feedbackLines(m).map((f) => ({
-      text: wrapN(p, f.text, 8.5, true, W - 4, 2),
-      ev: f.evidence ? wrapN(p, f.evidence, 7, false, W - 4, 1) : []
-    }));
-    const planLines = wrapN(p, 'Planningsvraag: ' + m.planningPrompt, 8.5, false, W - 4, 1);
-    let fbH = 5;
-    fbBlocks.forEach((b) => { fbH += b.text.length * lh(8.5) + b.ev.length * lh(7) + 1; });
-    fbH += planLines.length * lh(8.5) + 2;
-    // ---- footer
-    const footLines = [];
-    wrapN(p, m.copy_nl, 7, false, W, 1).forEach((l) => footLines.push(l));
-    wrapN(p, m.footer.noRank + (m.footer.sourcePeriod ? ' ' + m.footer.sourcePeriod : ''), 7, false, W, 1).forEach((l) => footLines.push(l));
-    const footH = 2 + footLines.length * lh(7);
-
-    // ---- budget for timeline + table
-    const sections = [headerH, overviewH, compH, evH ? evH : 0, fbH];
-    const nGaps = 5 + (evH ? 1 : 0) + 1;
-    const fixed = sections.reduce((a, b) => a + b, 0) + nGaps * GAP + footH;
-    const avail = (BOT - TOP) - fixed; // timeline + table
-    const ROW = 4.4;
-    const TL_MIN = 22;
-    let rowsMax = Math.floor((avail - TL_MIN - 10) / ROW);
-    rowsMax = Math.max(2, Math.min(12, rowsMax));
-    const data = m.daily;
-    const lim = limitRows(data, rowsMax);
-    const nShown = lim.shown.length + (lim.other ? 1 : 0);
-    const tableH = data.length ? 5 + 5 + nShown * ROW : 5 + 6;
-    const tlH = Math.max(14, Math.min(avail - tableH - GAP, m.evaluation ? 44 : 60));
-
-    let y = TOP;
-    // ---- header draw
-    T(L, y + 6, m.title, { size: 16, bold: true, color: INK });
-    y += 8;
-    T(L, y + 4.5, p.fit(m.displayName, 12, true, W), { size: 12, bold: true, color: DARK });
-    y += 6;
-    ctxLines.forEach((l, i) => T(L, y + 3.4 + i * lh(8.5), l, { size: 8.5, color: MUTED }));
-    y += ctxLines.length * lh(8.5) + 1;
-    if (cautionH) {
-      p.rect(L, y, W, cautionH, { fill: '#FFF6E0', stroke: AMBER, lineWidth: 0.3 });
-      cautionLines.forEach((l, i) => T(L + 2, y + 3.6 + i * lh(8), l, { size: 8, color: AMBER }));
-      y += cautionH + 1.5;
-    }
-    y += GAP;
-
-    // ---- overview draw
-    const bw = (W - 3 * 3) / 4;
-    const stats = [
-      [m.overview.practiceDays, 'Actieve oefendagen'],
-      [m.overview.isoWeeks, 'ISO-weken met geregistreerde activiteit'],
-      [m.overview.revisited, 'Oefeningen herbekeken op verschillende dagen'],
-      [m.overview.acceptedSecondary, 'Voor het eerst correct in beschikbare gegevens (secundair)']
-    ];
-    stats.forEach((s, i) => {
-      const bx = L + i * (bw + 3);
-      p.rect(bx, y, bw, overviewH - 1, { fill: TINT, stroke: LINE, lineWidth: 0.2 });
-      T(bx + 2, y + 6.5, String(s[0]), { size: 15, bold: true, color: DARK });
-      wrapN(p, s[1], 7, false, bw - 4, 2).forEach((l, j) => T(bx + 2, y + 10.2 + j * lh(7), l, { size: 7, color: MUTED }));
-    });
-    y += overviewH + GAP;
-
-    // ---- comparison draw
-    T(L, y + 3.8, 'Oefenen tijdens en buiten geplande lesmomenten', { size: 10, bold: true, color: DARK });
-    y += 5;
-    const cn = Math.max(1, cols.length);
-    const cw = (W - (cn - 1) * 3) / cn;
-    const rowsDef = [['Oefendagen', 'practiceDays'], ['Oefeningen geprobeerd (uniek)', 'attempted'], ['Voor het eerst correct', 'newlyAccepted']];
-    if (showMin) rowsDef.push(['Geschatte activiteitsspanne', 'activityMinutes']);
-    cols.forEach((c, i) => {
-      const cx = L + i * (cw + 3);
-      p.rect(cx, y, cw, 5 + cRows * 4.4, { fill: '#ffffff', stroke: LINE, lineWidth: 0.2 });
-      p.rect(cx, y, cw, 5, { fill: COLORS[c.key] });
-      T(cx + 2, y + 3.6, p.fit(c.label, 8.5, true, cw - 4), { size: 8.5, bold: true, color: HEADTXT[c.key] });
-      rowsDef.forEach((r, j) => {
-        const v = c[r[1]];
-        const val = r[1] === 'activityMinutes' ? (v == null ? '—' : v + ' min') : String(v);
-        const ry = y + 5 + (j + 1) * 4.4 - 1.3;
-        T(cx + 2, ry, p.fit(r[0], 8, false, cw - 4 - p.measure(val, 8.5, true) - 1), { size: 8, color: INK });
-        T(cx + cw - 2, ry, val, { size: 8.5, bold: true, align: 'right', color: INK });
-      });
-    });
-    y += 5 + cRows * 4.4 + 1.5;
-    cNotes.forEach((l) => { T(L, y + 2.8, l, { size: 7.5, color: MUTED }); y += lh(7.5); });
-    y += GAP;
-
-    // ---- timeline draw
-    drawOps(p, timelineOps(m, L, y, W, tlH));
-    y += tlH + GAP;
-
-    // ---- daily evidence
-    T(L, y + 3.8, 'Dagoverzicht', { size: 10, bold: true, color: DARK });
-    y += 5;
-    if (!data.length) {
-      T(L, y + 4, 'Geen inzendingen in deze periode.', { size: 8.5, color: MUTED });
-      y += 6;
-    } else {
-      const cw5 = showMin ? [34, 56, 24, 38, 34] : [38, 74, 32, 42];
-      const heads = ['Datum', 'Lescontext (inzendingen)', 'Inzendingen', 'Voor het eerst correct', 'Geschatte activiteitsspanne'];
-      p.rect(L, y, W, 5, { fill: TINT });
-      let hx = L;
-      cw5.forEach((w, i) => { T(hx + 1.5, y + 3.5, p.fit(heads[i], 7.5, true, w - 3), { size: 7.5, bold: true, color: DARK }); hx += w; });
-      y += 5;
-      const drawRow = (vals, bold, shade) => {
-        if (shade) p.rect(L, y, W, ROW, { fill: '#F7F4FF' });
-        let rx = L;
-        cw5.forEach((w, i) => {
-          const s = p.fit(String(vals[i] == null ? '' : vals[i]), 8, bold, w - 3);
-          T(rx + (i >= 2 ? w - 1.5 : 1.5), y + ROW - 1.2, s, { size: 8, bold, align: i >= 2 ? 'right' : 'left', color: INK });
-          rx += w;
-        });
-        y += ROW;
-      };
-      lim.shown.forEach((r, i) => drawRow([r.dateLabel, ctxText(r), r.attempts, r.newlyAccepted, minTxt(r.modelledSeconds)], false, i % 2 === 1));
-      if (lim.other) drawRow([otherText(lim.other), 'samengevat', lim.other.attempts, lim.other.newlyAccepted, minTxt(lim.other.modelledSeconds)], true, false);
-      p.line(L, y, L + W, y, { stroke: LINE, lineWidth: 0.2 });
-    }
-    y += GAP;
-
-    // ---- evaluation draw
-    if (m.evaluation) {
-      p.rect(L, y, W, evH, { fill: TINT, stroke: LINE, lineWidth: 0.2 });
-      let ey = y + 3.8;
-      evLines.forEach((l) => { T(L + 2, ey, l.s, { size: l.b ? 8.5 : 8, bold: l.b, color: l.b ? DARK : INK }); ey += lh(8); });
-      y += evH + GAP;
-    }
-
-    // ---- feedback draw
-    T(L, y + 3.8, 'Feedback', { size: 10, bold: true, color: DARK });
-    let fy = y + 5;
-    fbBlocks.forEach((b) => {
-      b.text.forEach((l) => { T(L + 2, fy + 3, l, { size: 8.5, bold: true, color: INK }); fy += lh(8.5); });
-      b.ev.forEach((l) => { T(L + 2, fy + 2.6, l, { size: 7, color: MUTED }); fy += lh(7); });
-      fy += 1;
-    });
-    planLines.forEach((l) => { T(L + 2, fy + 3, l, { size: 8.5, color: DARK }); fy += lh(8.5); });
-
-    // ---- footer (pinned to bottom)
-    let fyy = BOT - footH;
-    p.line(L, fyy, L + W, fyy, { stroke: LINE, lineWidth: 0.3 });
-    footLines.forEach((l, i) => T(L, fyy + 2 + 2.6 + i * lh(7) - 1, l, { size: 7, color: MUTED }));
-
-    return doc.toBytes();
-  }
-
-  function drawOps(p, ops) {
-    ops.forEach((o) => {
-      if (o.k === 'text') p.text(o.x, o.y, o.s, o.o || {});
-      else if (o.k === 'rect') p.rect(o.x, o.y, o.w, o.h, { fill: o.fill, stroke: o.stroke, lineWidth: o.lw });
-      else if (o.k === 'line') p.line(o.x1, o.y1, o.x2, o.y2, { stroke: o.stroke, lineWidth: o.lw });
-    });
-  }
-
   /* ------------------------------------------------------------------- HTML */
 
   function svgTimeline(m) {
@@ -4606,7 +3493,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   function renderPrintHtml(m) {
     const u = DD.util;
     const E = u.escapeHtml;
-    const cols = visibleColumns(m);
+    const cols = m.comparison.columns;
     const showMin = !!m.activity;
     const lim = limitRows(m.daily, 12);
     const stat = (v, l) => '<div class="stat"><b>' + E(v) + '</b><span>' + E(l) + '</span></div>';
@@ -4618,8 +3505,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       return '<div class="col"><h3 style="background:' + COLORS[c.key] + ';color:' + HEADTXT[c.key] + '">' + E(c.label) + '</h3><table>' + rows + '</table></div>';
     }).join('');
     const notes = totalsLines(m).map((s) => '<p class="note">' + E(s) + '</p>').join('') +
-      (showMin ? '<p class="note">' + E(m.activity.caveat) + '</p>' : '') +
-      (lensNote(m) ? '<p class="note">' + E(lensNote(m)) + '</p>' : '');
+      (showMin ? '<p class="note">' + E(m.activity.caveat) + '</p>' : '');
     let table;
     if (!m.daily.length) table = '<p class="note">Geen inzendingen in deze periode.</p>';
     else {
@@ -4637,7 +3523,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       '*{box-sizing:border-box}html,body{margin:0;padding:0}body{font:9pt/1.3 Helvetica,Arial,sans-serif;color:' + INK + ';background:#fff}' +
       '.page{width:186mm;height:273mm;overflow:hidden;position:relative}' +
       'h1{font-size:16pt;margin:0 0 1mm;color:' + INK + '}h2{font-size:10pt;margin:3mm 0 1mm;color:' + DARK + '}.name{font-size:12pt;font-weight:bold;color:' + DARK + ';margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
-      '.meta{font-size:8.5pt;color:' + MUTED + ';margin:1mm 0;overflow-wrap:anywhere}.caution{background:#FFF6E0;border:.3mm solid ' + AMBER + ';color:' + AMBER + ';font-size:8pt;padding:1.2mm 2mm;margin:1mm 0}' +
+      '.meta{font-size:8.5pt;color:' + MUTED + ';margin:1mm 0;overflow-wrap:anywhere}' +
       '.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-top:3mm}.stat{background:' + TINT + ';border:.2mm solid ' + LINE + ';padding:1.5mm 2mm}.stat b{display:block;font-size:15pt;color:' + DARK + '}.stat span{font-size:7pt;color:' + MUTED + '}' +
       '.cols{display:flex;gap:3mm}.col{flex:1;border:.2mm solid ' + LINE + '}.col h3{margin:0;font-size:8.5pt;padding:.8mm 2mm}.col table{width:100%;border-collapse:collapse}.col td,.col th{padding:.5mm 2mm;font-size:8pt;text-align:left}.col th{text-align:right;font-size:8.5pt}' +
       '.note{font-size:7.5pt;color:' + MUTED + ';margin:.6mm 0}.ev{font-size:7pt;color:' + MUTED + ';margin:.3mm 0 .8mm}.b{font-weight:bold;margin:.8mm 0;font-size:8.5pt}.plan{color:' + DARK + ';font-size:8.5pt;margin:1mm 0}' +
@@ -4648,7 +3534,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       '<title>' + E(m.title) + '</title><style>' + css + '</style></head><body><div class="page">' +
       '<header><h1>' + E(m.title) + '</h1><p class="name">' + E(m.displayName) + '</p>' +
       '<p class="meta">' + E(ctxText2(m)) + '</p>' +
-      (m.caution ? '<div class="caution">' + E(m.caution) + '</div>' : '') + '</header>' +
+      '</header>' +
       '<section class="stats">' +
       stat(m.overview.practiceDays, 'Actieve oefendagen') +
       stat(m.overview.isoWeeks, 'ISO-weken met geregistreerde activiteit') +
@@ -4661,17 +3547,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       '</div></body></html>';
   }
 
-  /* --------------------------------------------------------------- filename */
-
-  function filename(m) {
-    const u = DD.util;
-    const code = u.sanitizeFilenamePart(m.classCode || m.className || 'klas');
-    const token = u.sanitizeFilenamePart(m.pseudonymToken || 'x');
-    const date = m.generatedDate || u.localDate(m.generatedAt || Date.now());
-    return 'leerlingkaart_' + code + '_' + token + '_' + date + '.pdf';
-  }
-
-  DD.report = { buildCardModel, renderPdf, renderPrintHtml, filename };
+  DD.report = { buildCardModel, renderPrintHtml };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- ui-planner.js ---- */
@@ -4752,20 +3628,10 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- ui-import.js ---- */
-/* Importeren: ZIP-export (primair), validatiesamenvatting, klaskoppeling, CSV met kolomkoppeling (secundair). */
+/* Importeren: ZIP-export, Planner-export, validatiesamenvatting en klaskoppeling. */
 (function (DD) {
   'use strict';
 
-  const CSV_FIELDS = [
-    { key: 'student', label: 'Leerling-ID', required: true, guess: ['id', 'student_id', 'student', 'leerling'] },
-    { key: 'exercise', label: 'Oefening-ID', required: true, guess: ['exercise_id', 'oefening_id', 'exercise'] },
-    { key: 'submission', label: 'Inzending-ID', required: true, guess: ['submission_id', 'inzending_id', 'submission'] },
-    { key: 'timestamp', label: 'Tijdstip', required: true, guess: ['created_at', 'timestamp', 'tijdstip'] },
-    { key: 'status', label: 'Status', required: true, guess: ['status', 'resultaat'] },
-    { key: 'title', label: 'Titel (optioneel)', required: false, guess: ['name_nl', 'title', 'titel'] },
-    { key: 'name', label: 'Naam (optioneel)', required: false, guess: ['full_name', 'name', 'naam'] },
-    { key: 'labels', label: 'Klas (optioneel)', required: false, guess: ['labels', 'label', 'klas'] }
-  ];
 
 
   const num = (x) => (Array.isArray(x) ? x.length : (Number(x) || 0));
@@ -4930,127 +3796,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         !s.done && s.go ? h('button', { type: 'button', class: 'btn step-go', onClick: () => app.navigate(s.go[0], s.go[1]) }, 'Invullen') : null))));
   }
 
-  /* ---------- CSV met kolomkoppeling ---------- */
-  function guessColumn(header, guesses) {
-    const normalised = header.map(norm);
-    for (const g of guesses) {
-      const idx = normalised.indexOf(g);
-      if (idx >= 0) return header[idx];
-    }
-    return '';
-  }
-
-  function csvDetails(app) {
-    const h = DD.util.h;
-    const st = { header: null, rows: null, fileName: '' };
-    const errorSlot = h('div', { class: 'import-errors' });
-    const mapSlot = h('div', null);
-    const previewSlot = h('div', null);
-    const needSlot = h('p', { class: 'muted', 'aria-live': 'polite' });
-    const selects = {};
-    let importBtn = null;
-
-    function currentMapping() {
-      const m = {};
-      for (const f of CSV_FIELDS) {
-        const sel = selects[f.key];
-        if (sel && sel.value) m[f.key] = sel.value;
-      }
-      return m;
-    }
-
-    function renderPreview(m) {
-      clear(previewSlot);
-      const cols = CSV_FIELDS.filter((f) => m[f.key]);
-      if (!cols.length || !st.rows) return;
-      const head = h('tr', null, cols.map((f) => h('th', { scope: 'col' }, f.label)));
-      const body = st.rows.slice(0, 5).map((r) => h('tr', null, cols.map((f) => h('td', null, r[m[f.key]] || ''))));
-      const table = h('table', { class: 'table' },
-        h('caption', { class: 'sr-only' }, 'Voorbeeld van de eerste vijf rijen met de gekoppelde kolommen'),
-        h('thead', null, head),
-        h('tbody', null, body));
-      previewSlot.appendChild(h('div', { class: 'table-wrap' }, table));
-    }
-
-    function refresh() {
-      const m = currentMapping();
-      const missing = CSV_FIELDS.filter((f) => f.required && !m[f.key]).map((f) => f.label);
-      needSlot.textContent = missing.length
-        ? 'Koppel nog: ' + missing.join(', ')
-        : 'Klaar om te importeren.';
-      if (importBtn) importBtn.disabled = missing.length > 0;
-      renderPreview(m);
-    }
-
-    async function doImport() {
-      clear(errorSlot);
-      try {
-        const dataset = await DD.importer.fromMappedCsv(st.rows, currentMapping(), { sourceName: st.fileName });
-        app.setDataset(dataset);
-        app.toast('CSV-import voltooid.', 'info');
-      } catch (err) {
-        errorSlot.appendChild(caveat('De CSV-import is mislukt. ' + errorText(err)));
-      }
-    }
-
-    function buildMapping() {
-      clear(mapSlot);
-      for (const k of Object.keys(selects)) delete selects[k];
-      const fields = CSV_FIELDS.map((f) => {
-        const guess = guessColumn(st.header, f.guess);
-        const sel = h('select', { id: 'map-' + f.key, onChange: refresh },
-          h('option', { value: '' }, '\u2014 kolom \u2014'),
-          st.header.map((c) => h('option', { value: c, selected: c === guess }, c)));
-        selects[f.key] = sel;
-        return h('label', { class: 'field' }, h('span', null, f.label), sel);
-      });
-      importBtn = h('button', { type: 'button', class: 'btn btn-primary', onClick: doImport }, 'CSV importeren');
-      mapSlot.appendChild(h('div', { class: 'form-grid csv-map' }, fields));
-      mapSlot.appendChild(needSlot);
-      mapSlot.appendChild(previewSlot);
-      mapSlot.appendChild(importBtn);
-      refresh();
-    }
-
-    async function onFile(file) {
-      clear(errorSlot);
-      clear(mapSlot);
-      clear(previewSlot);
-      st.rows = null;
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = DD.csv.parse(text);
-        if (!parsed.rows || !parsed.rows.length) {
-          errorSlot.appendChild(caveat('Geen datarijen in dit bestand.'));
-          return;
-        }
-        st.header = parsed.header;
-        st.rows = parsed.rows;
-        st.fileName = file.name;
-        const errs = parsed.errors || [];
-        if (errs.length) {
-          errorSlot.appendChild(caveat(`${errs.length} regel(s) met opmaakfout (eerste: regel ${errs[0].line}: ${errs[0].message}).`));
-        }
-        buildMapping();
-      } catch (err) {
-        errorSlot.appendChild(caveat('Het CSV-bestand kon niet worden gelezen. ' + errorText(err)));
-      }
-    }
-
-    const input = h('input', {
-      type: 'file', id: 'csv-input', accept: '.csv,text/csv',
-      onChange: (e) => onFile(e.target.files && e.target.files[0])
-    });
-
-    return h('details', { class: 'card csv-details' },
-      h('summary', null, 'CSV importeren (kolommen koppelen)'),
-      h('label', { class: 'field', for: 'csv-input' }, h('span', null, 'CSV-bestand')),
-      input,
-      errorSlot,
-      mapSlot);
-  }
-
   /* ---------- Weergave ---------- */
   function render(container, ctx) {
     const h = DD.util.h;
@@ -5072,7 +3817,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       if (planner) root.append(planner);
       root.append(dropZone(app, false), nextStepsCard(state, app));
     }
-    root.append(privacyBox(app, !!ds), csvDetails(app));
+    root.append(privacyBox(app, !!ds));
     container.appendChild(root);
   }
 
@@ -5092,9 +3837,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     { id: 'timetables', label: 'Lesrooster' },
     { id: 'calendar_exceptions', label: 'Afwijkingen en vrije dagen' },
     { id: 'evaluations', label: 'Evaluaties' },
-    { id: 'analysis_preferences', label: 'Analysevoorkeuren' },
-    { id: 'data_and_privacy', label: 'Gegevens en privacy' },
-    { id: 'student_report_export', label: 'Leerlingkaart' }
+    { id: 'data_and_privacy', label: 'Gegevens en privacy' }
   ];
 
   const FALLBACK_EXC_TYPES = [
@@ -5103,25 +3846,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     { id: 'additional_lesson', label: 'Extra lesmoment' },
     { id: 'rescheduled', label: 'Les verplaatst' }
   ];
-  const FALLBACK_LIMITS = {
-    practice_window_days: { min: 7, max: 90 },
-    evaluation_lookback_days: { min: 7, max: 90 },
-    suggested_practice_days_per_week: { min: 1, max: 7 },
-    minimum_days_for_revisit: { min: 1, max: 21 },
-    last_minute_window_days: { min: 1, max: 7 },
-    cluster_gap_minutes: { min: 5, max: 120 },
-    pre_first_submission_allowance_minutes: { min: 0, max: 15 }
-  };
-  const PREFS = [
-    { key: 'practice_window_days', label: 'Oefenperiode (dagen)', desc: 'Standaardperiode van de overzichten.' },
-    { key: 'evaluation_lookback_days', label: 'Terugblik evaluatie (dagen)', desc: 'Dagen voor de evaluatie die meetellen.' },
-    { key: 'suggested_practice_days_per_week', label: 'Richtlijn oefendagen/week', desc: 'Leeshulp, nooit een score.' },
-    { key: 'minimum_days_for_revisit', label: 'Dagen voor "opnieuw bekeken"', desc: 'Minimum aantal verschillende dagen.' },
-    { key: 'last_minute_window_days', label: 'Laatste dagen (venster)', desc: 'Apart getoond voor de evaluatie.' },
-    { key: 'cluster_gap_minutes', label: 'Clusterpauze (minuten)', desc: 'Maximale pauze binnen een cluster.' },
-    { key: 'pre_first_submission_allowance_minutes', label: 'Marge eerste inzending (min)', desc: 'Veronderstelde marge, één keer per cluster.' }
-  ];
-  const STATUS_NL = { upcoming: 'Gepland', completed: 'Afgelopen', cancelled: 'Geannuleerd' };
   const MAP_STATUS = {
     mapped: ['gekoppeld', 'badge-inside'], ambiguous: ['dubbelzinnig', 'badge-warn'],
     unmapped: ['niet gekoppeld', 'badge-unknown'], excluded: ['uitgesloten', 'badge']
@@ -5135,7 +3859,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   const D = {
     cls: null, slot: null, exc: null, ev: null,
     ttClass: '', ttDate: '', copyTo: '', rev: { date: '', errors: [] }, copyBox: { errors: [] },
-    prefErr: {}, privMsg: ''
+    privMsg: ''
   };
   let refreshGrid = null;
   let refreshExcPreview = null;
@@ -5168,9 +3892,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return out.length ? out : FALLBACK_EXC_TYPES;
   }
   const excTypeLabel = (id) => (excTypes().find((x) => x.id === id) || {}).label || id;
-  function limits() {
-    return cfg().preference_limits || (DD.calendar && DD.calendar.PREFERENCE_LIMITS) || FALLBACK_LIMITS;
-  }
 
   function field(label, control, opts) {
     const o = opts || {};
@@ -5690,28 +4411,14 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
      Tab: Evaluaties
      ===================================================================== */
   function evDraft() {
-    if (!D.ev) D.ev = { id: null, class_id: '', title: '', date: '', start_time: '', duration: '', status: 'upcoming', internal: '', ann_date: '', ann_time: '', errors: [] };
+    if (!D.ev) D.ev = { id: null, class_id: '', title: '', date: '', ann_date: '', errors: [] };
     if (!D.ev.class_id || !cfg().classes.some((c) => c.class_id === D.ev.class_id)) D.ev.class_id = (cfg().classes.find((c) => !c.archived) || cfg().classes[0] || {}).class_id || '';
     return D.ev;
-  }
-  function logChange(ev, field, value) {
-    if (DD.calendar && typeof DD.calendar.logEvaluationChange === 'function') DD.calendar.logEvaluationChange(ev, field, value);
-    else if ((ev[field] || '') !== (value || '')) { ev.change_log = ev.change_log || []; ev.change_log.push({ at: Date.now(), field, from: ev[field] == null ? '' : ev[field], to: value }); }
-  }
-  const FIELD_NL = { date: 'Datum evaluatie', start_time: 'Starttijd evaluatie', announcement_date: 'Aankondigingsdatum', announcement_time: 'Aankondigingstijdstip', internal_planned_on: 'Intern gepland op' };
-  function changeLogTable(ev) {
-    const log = (ev && ev.change_log) || [];
-    if (!log.length) return h('p', { class: 'muted' }, 'Nog geen wijzigingen.');
-    const show = (f, v) => (v ? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? U.fmtDate(v) : v) : '(leeg)');
-    return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-      h('thead', null, h('tr', null, ['Gewijzigd op', 'Veld', 'Van', 'Naar'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', null, log.map((l) => h('tr', null, h('td', null, U.fmtDateTime(l.at)), h('td', null, FIELD_NL[l.field] || l.field), h('td', null, show(l.field, l.from)), h('td', null, show(l.field, l.to)))))));
   }
 
   function tabEvaluations() {
     if (!cfg().classes.length) return noClasses();
     const d = evDraft();
-    const original = d.id ? cfg().evaluations.find((e) => e.evaluation_id === d.id) : null;
 
     const submit = (e) => {
       e.preventDefault();
@@ -5719,22 +4426,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       if (!d.class_id) d.errors.push('Kies een klas.');
       if (!d.title.trim()) d.errors.push('Vul een titel in.');
       if (!d.date) d.errors.push('Vul de datum in.');
-      if (d.ann_time && !d.ann_date) d.errors.push('Een tijdstip heeft ook een aankondigingsdatum nodig.');
-      const dur = d.duration === '' ? null : Number(d.duration);
-      if (dur != null && (!Number.isFinite(dur) || dur < 1 || dur > 600)) d.errors.push('De duur moet tussen 1 en 600 minuten liggen.');
       if (d.errors.length) { rerender(); return; }
-      const vals = {
-        class_id: d.class_id, title: d.title.trim(), date: d.date, start_time: d.start_time || '', duration_minutes: dur,
-        internal_planned_on: d.internal || '', announcement_date: d.ann_date || '', announcement_time: d.ann_time || '', status: d.status
-      };
+      const vals = { class_id: d.class_id, title: d.title.trim(), date: d.date, announcement_date: d.ann_date || '' };
       const editing = d.id, newId = U.uid('eval');
       apply((c) => {
-        if (editing) {
-          const ev = c.evaluations.find((x) => x.evaluation_id === editing);
-          ev.change_log = ev.change_log || [];
-          for (const f of ['date', 'start_time', 'announcement_date', 'announcement_time', 'internal_planned_on']) logChange(ev, f, vals[f]);
-          Object.assign(ev, vals);
-        } else c.evaluations.push(Object.assign({ evaluation_id: newId, change_log: [] }, vals));
+        if (editing) Object.assign(c.evaluations.find((x) => x.evaluation_id === editing), vals);
+        else c.evaluations.push(Object.assign({ evaluation_id: newId }, vals));
       }, d, () => { D.ev = null; });
     };
 
@@ -5744,80 +4441,31 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       h('div', { class: 'form-grid' },
         field('Klas', sel(d, 'class_id', classOptions(false), null, false), { required: true }),
         field('Titel', inp(d, 'title', 'text', { required: true, 'aria-required': 'true', maxlength: 100 }), { required: true }),
-        field('Datum', inp(d, 'date', 'date', { required: true, 'aria-required': 'true' }), { required: true }),
-        field('Starttijd', inp(d, 'start_time', 'time')),
-        field('Duur (min)', inp(d, 'duration', 'number', { min: 1, max: 600, step: 1, inputmode: 'numeric' })),
-        field('Status', sel(d, 'status', Object.entries(STATUS_NL).map(([v, l]) => ({ value: v, label: l }))), { required: true })),
-      h('div', { class: 'grid-2 st-dategroups' },
-        h('fieldset', { class: 'st-fieldset st-internal' }, h('legend', null, 'Intern gepland op'),
-          field('Datum', inp(d, 'internal', 'date'), { hint: 'Enkel voor jou; niet wat leerlingen hoorden.' })),
-        h('fieldset', { class: 'st-fieldset st-announced' }, h('legend', null, 'Aangekondigd aan de klas op'),
-          h('div', { class: 'form-grid' },
-            field('Datum', inp(d, 'ann_date', 'date'), { hint: 'Leeg laten als onbekend.' }),
-            field('Tijdstip', inp(d, 'ann_time', 'time'))))),
+        field('Toetsdatum', inp(d, 'date', 'date', { required: true, 'aria-required': 'true' }), { required: true }),
+        field('Aangekondigd op', inp(d, 'ann_date', 'date'), { hint: 'Leeg laten als onbekend.' })),
       errorsBox(d),
-      d.id ? h('div', null, h('h4', null, 'Wijzigingslogboek'),
-        changeLogTable(original)) : null,
       h('div', { class: 'toolbar' },
         h('button', { type: 'submit', class: 'btn btn-primary' }, d.id ? 'Opslaan' : 'Toevoegen'),
         d.id ? btn('Annuleren', () => { D.ev = null; rerender(); }) : null));
 
     const evs = cfg().evaluations.slice().sort((a, b) => String(a.date).localeCompare(b.date));
     const list = evs.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-      h('thead', null, h('tr', null, ['Evaluatie', 'Klas', 'Datum', 'Intern gepland', 'Aangekondigd aan klas', 'Status', 'Acties'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('thead', null, h('tr', null, ['Evaluatie', 'Klas', 'Toetsdatum', 'Aangekondigd op', 'Acties'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', null, evs.map((x) => h('tr', null,
-        h('td', null, x.title, (x.change_log || []).length ? h('details', { class: 'method-note' }, h('summary', null, `Wijzigingen (${x.change_log.length})`), changeLogTable(x)) : null),
+        h('td', null, x.title),
         h('td', null, className(x.class_id)),
-        h('td', null, U.fmtDate(x.date) + (x.start_time ? ' om ' + x.start_time : ' (alleen datum)') + (x.duration_minutes ? `, ${x.duration_minutes} min` : '')),
-        h('td', null, x.internal_planned_on ? U.fmtDate(x.internal_planned_on) : '—'),
-        h('td', null, x.announcement_date ? U.fmtDate(x.announcement_date) + (x.announcement_time ? ' om ' + x.announcement_time : ' (tijdstip onbekend)') : 'onbekend'),
-        h('td', null, h('span', { class: 'badge' + (x.status === 'cancelled' ? ' badge-unknown' : x.status === 'upcoming' ? ' badge-inside' : '') }, STATUS_NL[x.status] || x.status)),
+        h('td', null, U.fmtDate(x.date)),
+        h('td', null, x.announcement_date ? U.fmtDate(x.announcement_date) : 'onbekend'),
         h('td', { class: 'st-actions' },
-          btn('Bewerken', () => { D.ev = { id: x.evaluation_id, class_id: x.class_id, title: x.title || '', date: x.date || '', start_time: x.start_time || '', duration: x.duration_minutes == null ? '' : String(x.duration_minutes), status: x.status || 'upcoming', internal: x.internal_planned_on || '', ann_date: x.announcement_date || '', ann_time: x.announcement_time || '', errors: [] }; rerender(); }),
-          x.status !== 'cancelled' ? btn('Annuleren', () => apply((c) => { c.evaluations.find((y) => y.evaluation_id === x.evaluation_id).status = 'cancelled'; }, { errors: [] })) : null,
+          btn('Bewerken', () => { D.ev = { id: x.evaluation_id, class_id: x.class_id, title: x.title || '', date: x.date || '', ann_date: x.announcement_date || '', errors: [] }; rerender(); }),
           btn('Verwijderen', () => { if (confirmDlg(`Evaluatie "${x.title}" verwijderen?`)) apply((c) => { c.evaluations = c.evaluations.filter((y) => y.evaluation_id !== x.evaluation_id); }, { errors: [] }); }, 'btn-danger')))))))
       : h('div', { class: 'empty' }, 'Nog geen evaluaties.');
 
     const rules = h('details', { class: 'method-note' },
       h('summary', null, 'Meer uitleg'),
-      h('p', null, 'Met een starttijd telt alles ervoor mee; zonder starttijd is de dag ervoor de laatste dag. De aankondiging is een gelegenheid voor de klas, geen bewijs dat elke leerling het hoorde.'));
+      h('p', null, 'De periode loopt van de aankondigingsdatum tot en met de dag vóór de toets. Zonder aankondigingsdatum: de 21 dagen vóór de toets.'));
 
     return h('div', null, list, form, rules, validationNotes('evaluations'));
-  }
-
-  /* =====================================================================
-     Tab: Analysevoorkeuren
-     ===================================================================== */
-  function tabPreferences() {
-    const p = cfg().preferences || {};
-    const lim = limits();
-    const rows = PREFS.map((def) => {
-      const l = lim[def.key] || FALLBACK_LIMITS[def.key];
-      const err = D.prefErr[def.key];
-      return h('label', { class: 'field st-pref' },
-        h('span', null, def.label),
-        h('input', {
-          type: 'number', value: p[def.key], min: l.min, max: l.max, step: 1, inputmode: 'numeric',
-          onChange: (e) => {
-            const n = Number(e.target.value);
-            if (e.target.value === '' || !Number.isInteger(n) || n < l.min || n > l.max) { D.prefErr[def.key] = `Kies een geheel getal van ${l.min} tot en met ${l.max}.`; rerender(); return; }
-            delete D.prefErr[def.key];
-            DD.app.updateConfig((c) => { c.preferences[def.key] = n; });
-          }
-        }),
-        h('span', { class: 'hint' }, `${def.desc} (${l.min}–${l.max})`),
-        err ? h('span', { class: 'field-error', role: 'alert' }, err) : null);
-    });
-    const check = (key, label, desc) => h('div', { class: 'st-pref' },
-      h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!p[key], onChange: (e) => DD.app.updateConfig((c) => { c.preferences[key] = e.target.checked; }) }), ' ', h('strong', null, label)),
-      h('p', { class: 'muted st-checkdesc' }, desc));
-    return h('div', null,
-      h('div', { class: 'card' }, h('h3', null, 'Analysevoorkeuren'), h('div', { class: 'form-grid' }, rows)),
-      h('div', { class: 'card' }, h('h3', null, 'Geschatte activiteitsspanne'),
-        check('activity_span_enabled', 'Activiteitsspanne tonen', 'Een schatting, geen gemeten studietijd of score.'),
-        check('include_activity_span_on_pdf', 'Spanne op leerlingkaart', 'Met voorbehoud, verdeeld per lescontext.')),
-      h('details', { class: 'method-note' }, h('summary', null, 'Meer uitleg'),
-        h('p', null, 'Praktische standaardwaarden, geen gevalideerde grenzen. Clusters zijn geen gemeten studietijd; een richtgetal is nooit een cijfer.')));
   }
 
   /* =====================================================================
@@ -5825,31 +4473,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
      ===================================================================== */
   function tabPrivacy() {
     const s = DD.state;
-    const fileInput = h('input', {
-      type: 'file', accept: '.json,application/json', class: 'sr-only', id: 'st-import-file', tabindex: '-1',
-      onChange: async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        try {
-          const text = await f.text();
-          DD.app.importSettings(text);
-        } catch (err) {
-          DD.app.toast('Dit bestand is geen geldig instellingenbestand (JSON).', 'error');
-        }
-        e.target.value = '';
-      }
-    });
     return h('div', null,
       h('div', { class: 'card' }, h('h3', null, 'Instellingen bewaren'),
         h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!s.persistConfig, onChange: (e) => DD.app.setPersistConfig(e.target.checked) }), ' ', h('strong', null, 'Instellingen bewaren in deze browser')),
         h('p', { class: 'muted' }, 'Zonder leerlinggegevens; de koppeling wordt nooit bewaard.')),
-      h('div', { class: 'card' }, h('h3', null, 'Export en import'),
+      h('div', { class: 'card' }, h('h3', null, 'Instellingen wissen'),
         h('div', { class: 'toolbar' },
-          btn('Exporteren', () => DD.app.exportSettings(), 'btn-primary'),
-          btn('Importeren', () => fileInput.click()),
-          fileInput,
-          btn('Terugzetten', () => { if (confirmDlg('Alle instellingen terugzetten naar de standaardwaarden?')) DD.app.resetSettings(); }, 'btn-danger')),
-        h('p', { class: 'muted' }, 'Bevat geen leerlinggegevens, wel klas- en evaluatienamen.')),
+          btn('Terugzetten', () => { if (confirmDlg('Alle klassen, lesmomenten en toetsen wissen?')) DD.app.resetSettings(); }, 'btn-danger'))),
       h('div', { class: 'card' }, h('h3', null, 'Leerlinggegevens'),
         h('p', null, s.dataset ? `Geladen uit "${s.dataset.sourceName || 'onbekende bron'}".` : 'Geen leerlinggegevens geladen.'),
         h('div', { class: 'toolbar' },
@@ -5858,28 +4488,11 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   }
 
   /* =====================================================================
-     Tab: Leerlingkaart
-     ===================================================================== */
-  function tabReport() {
-    const p = cfg().preferences || {};
-    const ui = DD.state.ui;
-    return h('div', null,
-      h('div', { class: 'card' }, h('h3', null, 'Leerlingkaart'),
-        h('div', { class: 'st-pref' },
-          h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!p.include_activity_span_on_pdf, onChange: (e) => DD.app.updateConfig((c) => { c.preferences.include_activity_span_on_pdf = e.target.checked; }) }), ' ', h('strong', null, 'Activiteitsspanne opnemen'))),
-        h('div', { class: 'st-pref' },
-          h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: ui.reportShowName === true, onChange: (e) => DD.app.setState({ reportShowName: e.target.checked }) }), ' ', h('strong', null, 'Naam tonen')),
-          h('p', { class: 'muted st-checkdesc' }, 'Standaard een pseudoniem; alleen voor deze sessie.'))),
-      h('p', { class: 'caveat' }, 'Activiteitsspanne is geen studietijd; buiten lesuren betekent niet automatisch thuis.'),
-      h('p', null, btn('Leerlingkaart PDF', () => DD.app.navigate('report'), null, { disabled: !DD.state.dataset })));
-  }
-
-  /* =====================================================================
      Tabs en view
      ===================================================================== */
   const BUILDERS = {
     classes: tabClasses, timetables: tabTimetables, calendar_exceptions: tabExceptions, evaluations: tabEvaluations,
-    analysis_preferences: tabPreferences, data_and_privacy: tabPrivacy, student_report_export: tabReport
+    data_and_privacy: tabPrivacy
   };
 
   function tabBar(current) {
@@ -5924,7 +4537,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- ui-analysis.js ---- */
-/* Klasoverzicht, leerlingoverzicht en evaluatievoorbereiding (CONTRACTS.md §5, §7, §8). */
+/* Klasoverzicht, leerlingoverzicht en evaluatievoorbereiding. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -5932,7 +4545,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   const CTX = ['inside', 'outside', 'unknown'];
 
   /* ---------- Lokale (niet-persistente) UI-toestand; wijzigingen gebeuren in-place in de DOM ---------- */
-  const L = { exText: '', exCtx: 'all', srcStudent: null, srcEx: '', srcAttemptId: null };
+  const L = { exText: '', exCtx: 'all' };
+  const PARAMS = () => DD.calendar.PARAMS;
 
   /* ---------- Hulpfuncties ---------- */
   const arr = (v) => (Array.isArray(v) ? v : []);
@@ -6005,7 +4619,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       lesson = !!(li.known && arr(li.intervals).length);
       holiday = arr(li.exceptions).some((e) => e.type === 'holiday');
     } catch (_) { /* rooster onbekend */ }
-    const evs = arr(config.evaluations).filter((e) => e.class_id === classId && e.status !== 'cancelled');
+    const evs = arr(config.evaluations).filter((e) => e.class_id === classId);
     return {
       isLessonDay: lesson, isHoliday: holiday,
       isEvaluation: evs.some((e) => e.date === date),
@@ -6052,7 +4666,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         isLessonDay: row.isLessonDay != null ? row.isLessonDay || f.isLessonDay : f.isLessonDay,
         isHoliday: row.isHoliday != null ? row.isHoliday || f.isHoliday : f.isHoliday,
         isEvaluation: f.isEvaluation, isAnnouncement: f.isAnnouncement,
-        ambiguousOrder: !!row.ambiguousOrder,
         isFuture: (opts && opts.future) ? !!row.isFuture : date > today
       };
     });
@@ -6121,7 +4734,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         note(null, 'Oefendag = datum met minstens één inzending. Alle leerlingen tellen mee.')),
       stat(cs.studentsWithRevisit != null ? String(cs.studentsWithRevisit) : '—', 'Herbekeken oefeningen',
         `${U.fmtFraction(cs.studentsWithRevisit || 0, total)} leerlingen`,
-        note(null, `Dezelfde oefening op minstens ${config.preferences.minimum_days_for_revisit} datums ingediend.`)),
+        note(null, `Dezelfde oefening op minstens ${PARAMS().minimum_days_for_revisit} datums ingediend.`)),
       h('div', { class: 'card stat' },
         h('div', { class: 'stat-label' }, 'Inzendingen per context'),
         chart('contextBar', { ...attemptsCtx, label_nl: 'Inzendingen' }, 'contextBar'),
@@ -6138,10 +4751,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         h('div', { class: 'stat-label' }, 'Oefendagen per context'),
         chart('contextBar', { ...daysCtx, label_nl: 'Oefendagen (leerling-dagen)' }, 'contextBar'),
         h('div', { class: 'stat-note' }, `${sumD} leerling-dagen`),
-        note(null, 'Een dag met inzendingen in beide contexten telt in beide.')),
-      stat(String(cs.overlapExercises != null ? cs.overlapExercises : '—'), 'Oefeningen in beide contexten',
-        'leerling-oefening-paren',
-        note(null, 'Zowel tijdens als buiten geplande lessen ingediend; niet optellen.'))
+        note(null, 'Een dag met inzendingen in beide contexten telt in beide.'))
     );
     root.appendChild(cards);
 
@@ -6304,7 +4914,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         h('thead', null, h('tr', null,
           h('th', null, 'Leerling'), h('th', { class: 'num' }, 'Oefendagen'), h('th', { class: 'num', title: 'Dagen tijdens geplande lessen' }, 'Tijdens'), h('th', { class: 'num', title: 'Dagen buiten geplande lesmomenten' }, 'Buiten'),
           h('th', { class: 'num', title: 'Unieke oefeningen geprobeerd' }, 'Geprobeerd'), h('th', { class: 'num', title: 'Voor het eerst correct' }, 'Correct'),
-          h('th', { class: 'num', title: 'Eerst correct: tijdens / buiten / onbekend' }, 'Context'), h('th', { class: 'num', title: `Oefening op ≥ ${config.preferences.minimum_days_for_revisit} datums ingediend` }, 'Herhaald'))),
+          h('th', { class: 'num', title: 'Eerst correct: tijdens / buiten / onbekend' }, 'Context'), h('th', { class: 'num', title: `Oefening op ≥ ${PARAMS().minimum_days_for_revisit} datums ingediend` }, 'Herhaald'))),
         h('tbody', null, items.map(tr)))),
       note(null, 'Een dag kan in beide contextkolommen staan; geprobeerde oefeningen zijn uniek over beide contexten.'));
   }
@@ -6319,7 +4929,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     if (!g) return;
     const { classId, ids, config, engine } = g;
     const sid = ids.includes(DD.state.ui.studentId) ? DD.state.ui.studentId : ids[0];
-    if (L.srcStudent !== sid) { L.srcStudent = sid; L.srcEx = ''; L.srcAttemptId = null; }
     const w = DD.app.currentWindow();
     const wt = winText(w);
     let sm;
@@ -6359,13 +4968,9 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     /* Feedback */
     root.appendChild(safe(() => feedbackCard(sm, engine, classId, config), 'De feedback'));
     /* Dagbewijs */
-    root.appendChild(safe(() => dayEvidenceCard(sm, engine, sid, classId, config, wt), 'De dagtabel'));
-    /* Bronviewer */
-    root.appendChild(safe(() => sourceCard(engine, sid), 'De bronviewer'));
-    /* Activiteitsspanne */
-    if (sm.activity && sm.activity.enabled) root.appendChild(safe(() => activityCard(sm, engine, sid, w), 'De activiteitsspanne'));
-    /* Gevoeligheid */
-    root.appendChild(safe(() => sensitivityCard(engine, sid, w, sm), 'De gevoeligheidstabel'));
+    root.appendChild(safe(() => dayEvidenceCard(sm), 'De dagtabel'));
+    /* Oefentijd */
+    root.appendChild(safe(() => activityCard(sm, engine, sid, w), 'De oefentijd'));
   }
 
   function daysCard(sm, wt, config) {
@@ -6391,7 +4996,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const len = (a) => arr(a).length;
     const mins = (k) => (act.enabled && act.displayMinutes && act.displayMinutes[k] != null ? `${act.displayMinutes[k]} min` : '—');
     const row = (label, fn) => h('tr', null, h('th', { scope: 'row' }, label), cols.map(([k]) => h('td', { class: 'num' }, fn(k))));
-    const overlap = len(at.overlapInsideOutside);
     return h('div', { class: 'card' }, h('h3', null, 'Lescontext'),
       h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
         h('thead', null, h('tr', null, h('th', null, ''), cols.map(([, l]) => h('th', { class: 'num' }, l)))),
@@ -6401,21 +5005,13 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           row('Voor het eerst correct', (k) => String(len(na[k]))),
           row('Oefendagen', (k) => String(len(pd[k]))),
           row('Geschatte activiteitsspanne', mins)))),
-      small(`${overlap} in beide contexten; totaal uniek ${len(at.total)}. Minuten: geschatte activiteitsspanne, geen gemeten studietijd.`),
+      small(`Totaal uniek ${len(at.total)}. Minuten: geschatte oefentijd op basis van inzendtijden.`),
       note(null, 'Kolommen niet optellen: een oefening of dag in beide contexten staat in beide kolommen en eenmaal in "Totaal".'));
   }
-
-  const CROSS_NL = {
-    outside_then_accepted_inside: 'Eerst buiten geplande lesmomenten geprobeerd, voor het eerst correct tijdens een geplande les',
-    inside_then_accepted_outside: 'Eerst tijdens een geplande les geprobeerd, voor het eerst correct buiten geplande lesmomenten',
-    both_contexts_not_accepted: 'In beide contexten geprobeerd, nog niet correct in de gegevens',
-    both_contexts_accepted_same: 'In beide contexten geprobeerd'
-  };
 
   function progressionCard(sm, engine, sid, wt) {
     const has = (a, id) => arr(a).includes(id);
     const outcomes = engine.outcomes(sid) || {};
-    const cross = new Map(arr(sm.crossContext).map((c) => [c.exercise_id, c]));
     const ids = arr(sm.attempted && sm.attempted.total).slice().sort((a, b) => {
       const fa = outcomes[a] ? outcomes[a].firstAttemptMs : 0, fb = outcomes[b] ? outcomes[b].firstAttemptMs : 0;
       return fa - fb || String(a).localeCompare(String(b));
@@ -6430,23 +5026,16 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       if (has(sm.errorToAccepted, id)) extra.push('eerst niet-correct, daarna correct');
       if (has(sm.resumedWhileUnfinished, id)) extra.push('op meerdere dagen verder gewerkt vóór correct');
       if (has(sm.revisited, id)) extra.push('op meerdere datums ingediend');
-      const c = cross.get(id);
-      let crossText = '';
-      if (c) {
-        crossText = CROSS_NL[c.kind] || '';
-        if (c.kind === 'both_contexts_accepted_same' && c.firstAcceptedContext) crossText += `; voor het eerst correct: ${U.contextLabel(c.firstAcceptedContext).toLowerCase()}`;
-      }
       const o = outcomes[id];
       return h('tr', null,
         h('td', null, exTitle(id)),
         h('td', null, labels.map((l) => h('span', { class: 'badge v-lbl' }, l))),
         h('td', { class: 'v-small' }, extra.join('; ')),
-        h('td', { class: 'v-small' }, crossText),
         h('td', null, o && o.firstAcceptedContext ? ctxBadge(o.firstAcceptedContext) : '—'));
     });
     return h('div', { class: 'card' }, h('h3', null, 'Verloop per oefening'),
       rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-        h('thead', null, h('tr', null, ['Oefening', 'Stand', 'Patronen', 'Context', 'Eerst correct'].map((t) => h('th', null, t)))),
+        h('thead', null, h('tr', null, ['Oefening', 'Stand', 'Patronen', 'Eerst correct'].map((t) => h('th', null, t)))),
         h('tbody', null, rows))) : h('p', { class: 'muted' }, 'Geen oefeningen geprobeerd.'),
       small('Gesorteerd op eerste inzending.'),
       note(null, 'Gebaseerd op de volledige beschikbare geschiedenis; de eerste correcte inzending in de export is niet noodzakelijk de eerste ooit.'));
@@ -6454,24 +5043,19 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   function evalTimelineCard(sm, classId, config) {
     const today = U.todayDate();
-    const evs = arr(config.evaluations).filter((e) => e.class_id === classId && e.status === 'upcoming')
+    const evs = arr(config.evaluations).filter((e) => e.class_id === classId && e.date >= today)
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const items = evs.map((e) => {
       const rem = U.daysBetween(today, e.date);
       return h('li', null,
         h('strong', null, `${e.title || 'Evaluatie'} — ${U.fmtDate(e.date)}`),
         h('div', { class: 'v-small' }, e.announcement_date
-          ? `Aankondiging: ${U.fmtDate(e.announcement_date)}${e.announcement_time ? ' om ' + e.announcement_time : ' · Tijdstip aankondiging onbekend'}`
+          ? `Aankondiging: ${U.fmtDate(e.announcement_date)}`
           : 'Aankondigingsdatum niet ingevuld'),
-        h('div', { class: 'v-small' }, rem > 0 ? `Nog ${rem} dagen`
-          : rem === 0 ? 'Vandaag' : 'Datum verstreken, status nog "gepland"'));
+        h('div', { class: 'v-small' }, rem > 0 ? `Nog ${rem} dagen` : 'Vandaag'));
     });
-    const a = sm.announcement;
     return h('div', { class: 'card' }, h('h3', null, 'Komende evaluaties'),
       items.length ? h('ul', { class: 'v-list' }, items) : h('p', { class: 'muted' }, 'Geen geplande evaluaties.'),
-      a ? h('div', { class: 'v-small' },
-        h('p', null, `${a.strictPostAttempts || 0} inzendingen zeker na de aankondiging; ${a.ambiguousDayAttempts || 0} op de aankondigingsdag (volgorde onbekend).`),
-        h('p', null, a.firstStrictPostMs ? `Eerste zeker na aankondiging: ${U.fmtDateTime(a.firstStrictPostMs)}.` : 'Nog geen inzending zeker na de aankondiging.')) : null,
       note(null, 'Datums komen uit de instellingen van de leerkracht. Resterende dagen zijn kansen, geen verwachting.'));
   }
 
@@ -6479,7 +5063,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     let msgs = [];
     if (DD.feedback && typeof DD.feedback.select === 'function') {
       let ea = null;
-      const next = arr(config.evaluations).filter((e) => e.class_id === classId && e.status === 'upcoming').sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+      const next = DD.app.currentEvaluation();
       if (next) { try { ea = engine.evaluationAnalysis(classId, next); } catch (_) { ea = null; } }
       msgs = arr(DD.feedback.select(sm, { evaluationAnalysis: ea || undefined, config })).slice(0, 2);
     }
@@ -6490,15 +5074,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       note(null, 'Gebaseerd op datums en herhalingen, niet op aantallen of minuten. Geen score of diagnose.'));
   }
 
-  function dayEvidenceCard(sm, engine, sid, classId, config, wt) {
+  function dayEvidenceCard(sm) {
     const rows = arr(sm.dailyRows).filter((r) => r.attempts > 0).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const tbody = h('tbody');
-    const colCount = 9;
     for (const r of rows) {
-      let detail = null;
-      const btn = h('button', { type: 'button', class: 'btn v-toggle', 'aria-expanded': 'false', 'aria-label': `Toon tijdlijn van ${U.fmtDate(r.date)}` }, '▸');
       const tr = h('tr', null,
-        h('td', null, btn, ' ', U.fmtDate(r.date)),
+        h('td', null, U.fmtDate(r.date)),
         h('td', null, r.isHoliday ? 'vakantie' : r.isLessonDay ? 'geplande les' : 'geen geplande les'),
         h('td', { class: 'num' }, String(r.attempts)),
         h('td', { class: 'num' }, String((r.byContext || {}).inside || 0)),
@@ -6506,121 +5087,15 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         h('td', { class: 'num' }, String((r.byContext || {}).unknown || 0)),
         h('td', { class: 'num' }, String(r.newlyAccepted || 0)),
         h('td', { class: 'num' }, r.modelledSeconds != null ? U.fmtMinutes(r.modelledSeconds) : '—'),
-        h('td', null, r.ambiguousOrder ? 'Tijdstip aankondiging onbekend' : ((r.byContext || {}).unknown ? 'lescontext onbekend' : '')));
-      btn.addEventListener('click', () => {
-        if (detail) { detail.remove(); detail = null; btn.textContent = '▸'; btn.setAttribute('aria-expanded', 'false'); return; }
-        btn.textContent = '▾'; btn.setAttribute('aria-expanded', 'true');
-        const li = (() => { try { return DD.calendar.lessonIntervals(config, classId, r.date); } catch (_) { return { intervals: [] }; } })();
-        const attempts = arr(engine.attempts(sid)).filter((a) => a.local_date === r.date).map((a) => ({ ms: a.ms, status: a.status, context: a.context }));
-        const clusters = arr(engine.clusters(sid)).filter((c) => c.local_date === r.date).map((c) => ({ assumedStartMs: c.assumedStartMs, firstMs: c.firstMs, lastMs: c.lastMs }));
-        detail = h('tr', { class: 'v-detail' }, h('td', { colspan: colCount },
-          chart('dayTimeline', { date: r.date, lessonIntervals: arr(li.intervals), attempts, clusters }, 'dayTimeline'),
-          small('Stip = inzending; gearceerd = geplande les; spans zijn geschat.')));
-        tr.after(detail);
-      });
+        h('td', null, (r.byContext || {}).unknown ? 'lescontext onbekend' : ''));
       tbody.appendChild(tr);
     }
     return h('div', { class: 'card' }, h('h3', null, 'Per dag'),
       rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
         h('thead', null, h('tr', null, ['Datum', 'Rooster', 'Inzendingen', 'Tijdens', 'Buiten', 'Onbekend', 'Correct', 'Geschatte duur', 'Opmerking'].map((t, i) => h('th', { class: i >= 2 && i <= 7 ? 'num' : null }, t)))),
         tbody)) : h('p', { class: 'muted' }, 'Geen dagen met inzendingen.'),
-      small('Open een rij voor de dagtijdlijn. Duur: geschatte activiteitsspanne, geen gemeten studietijd.'),
+      small('Duur: geschatte oefentijd op basis van inzendtijden.'),
       note(null, 'Lescontext volgens het rooster; inzendingen zonder rooster staan in "Onbekend". Duur komt uit inzendingsclusters.'));
-  }
-
-  /* ---------- Bronviewer + diff ---------- */
-  function lineDiff(a, b) {
-    let s = 0;
-    while (s < a.length && s < b.length && a[s] === b[s]) s++;
-    let ea = a.length, eb = b.length;
-    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
-    const A = a.slice(s, ea), B = b.slice(s, eb), n = A.length, m = B.length;
-    const ops = [];
-    for (let i = 0; i < s; i++) ops.push({ t: ' ', s: a[i] });
-    if (n * m > 4000000) {
-      A.forEach((x) => ops.push({ t: '-', s: x }));
-      B.forEach((x) => ops.push({ t: '+', s: x }));
-    } else {
-      const w = m + 1;
-      const dp = new Uint32Array((n + 1) * w);
-      for (let i = n - 1; i >= 0; i--) {
-        for (let j = m - 1; j >= 0; j--) {
-          dp[i * w + j] = A[i] === B[j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
-        }
-      }
-      let i = 0, j = 0;
-      while (i < n && j < m) {
-        if (A[i] === B[j]) { ops.push({ t: ' ', s: A[i] }); i++; j++; }
-        else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) { ops.push({ t: '-', s: A[i++] }); }
-        else { ops.push({ t: '+', s: B[j++] }); }
-      }
-      while (i < n) ops.push({ t: '-', s: A[i++] });
-      while (j < m) ops.push({ t: '+', s: B[j++] });
-    }
-    for (let i = ea; i < a.length; i++) ops.push({ t: ' ', s: a[i] });
-    return ops;
-  }
-
-  async function readSource(att) {
-    const ar = DD.state.dataset && DD.state.dataset.archive;
-    if (!ar) throw new Error('Broncode niet beschikbaar: archief niet in het geheugen.');
-    if (!att.source_filename) throw new Error('Deze inzending heeft geen bestandsnaam.');
-    if (typeof ar.has === 'function' && !ar.has(att.source_filename)) throw new Error('Het bronbestand ontbreekt in het archief.');
-    return ar.readText(att.source_filename);
-  }
-
-  function sourceCard(engine, sid) {
-    const all = arr(engine.attempts(sid));
-    const byEx = new Map();
-    for (const a of all) { if (!byEx.has(a.exercise_id)) byEx.set(a.exercise_id, []); byEx.get(a.exercise_id).push(a); }
-    const exIds = Array.from(byEx.keys()).sort((a, b) => String(exTitle(a)).localeCompare(String(exTitle(b)), 'nl'));
-    const host = h('div', { class: 'v-src' });
-    const out = h('div', { class: 'v-src-out', 'aria-live': 'polite' });
-
-    function showAttempts() {
-      host.textContent = '';
-      const list = byEx.get(L.srcEx) || [];
-      if (!L.srcEx) { host.appendChild(small('Kies een oefening.')); return; }
-      host.appendChild(h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-        h('thead', null, h('tr', null, ['Moment', 'Status', 'Lescontext', ''].map((t) => h('th', null, t)))),
-        h('tbody', null, list.map((a, idx) => h('tr', null,
-          h('td', null, U.fmtDateTime(a.ms)), h('td', null, U.statusLabel(a.status)), h('td', null, ctxBadge(a.context)),
-          h('td', null, h('button', { type: 'button', class: 'btn', onClick: () => load(list, idx) }, 'Toon code'))))))));
-    }
-    async function load(list, idx) {
-      const cur = list[idx], prev = idx > 0 ? list[idx - 1] : null;
-      out.textContent = '';
-      out.appendChild(h('p', { class: 'muted' }, 'Laden…'));
-      try {
-        const code = await readSource(cur);
-        let prevCode = null;
-        if (prev) { try { prevCode = await readSource(prev); } catch (_) { prevCode = null; } }
-        out.textContent = '';
-        out.appendChild(h('h4', null, `Inzending van ${U.fmtDateTime(cur.ms)} — ${U.statusLabel(cur.status)}`));
-        out.appendChild(h('pre', { class: 'v-code', tabindex: 0 }, code));
-        if (prev && prevCode != null) {
-          const ops = lineDiff(prevCode.split(/\r?\n/), code.split(/\r?\n/));
-          const add = ops.filter((o) => o.t === '+').length, del = ops.filter((o) => o.t === '-').length;
-          out.appendChild(h('h4', null, `Verschil met vorige (${U.fmtDateTime(prev.ms)}): +${add} / −${del}`));
-          out.appendChild(h('pre', { class: 'v-diff', tabindex: 0 }, ops.map((o) =>
-            h('span', { class: o.t === '+' ? 'v-add' : o.t === '-' ? 'v-del' : 'v-same' }, `${o.t === '-' ? '−' : o.t} ${o.s}\n`))));
-        } else {
-          out.appendChild(small(prev ? 'Vorige inzending onleesbaar; geen verschil.' : 'Eerste inzending: geen vorige versie.'));
-        }
-      } catch (err) {
-        out.textContent = '';
-        out.appendChild(h('div', { class: 'caveat' }, String(err.message || err)));
-      }
-    }
-    const sel = h('select', { onChange: (e) => { L.srcEx = e.target.value; out.textContent = ''; showAttempts(); } },
-      h('option', { value: '' }, '— kies een oefening —'),
-      exIds.map((id) => h('option', { value: id, selected: id === L.srcEx }, exTitle(id))));
-    showAttempts();
-    const hasArchive = !!(DD.state.dataset && DD.state.dataset.archive);
-    return h('div', { class: 'card' }, h('h3', null, 'Broncode'),
-      hasArchive ? null : h('div', { class: 'caveat' }, 'Broncode niet beschikbaar (geen ZIP-archief in het geheugen).'),
-      h('label', { class: 'field' }, h('span', null, 'Oefening'), sel), host, out,
-      note(null, 'Code wordt enkel als tekst getoond, nooit uitgevoerd. Verschil = regelvergelijking met de vorige inzending.'));
   }
 
   function activityCard(sm, engine, sid, w) {
@@ -6628,8 +5103,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const clusters = arr(engine.clusters(sid, { gapMinutes: a.gapMinutes, allowanceMinutes: a.allowanceMinutes }))
       .filter((c) => c.local_date >= w.startDate && c.local_date <= w.endDate);
     const singles = clusters.filter((c) => c.singleSubmission).length;
-    return h('div', { class: 'card' }, h('h3', null, 'Geschatte activiteitsspanne'),
-      h('div', { class: 'caveat' }, 'Geschatte activiteitsspanne, geen gemeten studietijd.'),
+    return h('div', { class: 'card' }, h('h3', null, 'Geschatte oefentijd'),
+      h('div', { class: 'caveat' }, 'Schatting op basis van inzendtijden. Lezen, nadenken en oefenen zonder in te dienen zijn niet zichtbaar.'),
       h('div', { class: 'cards' },
         stat(`${U.fmtMinutes(a.modelledSeconds && a.modelledSeconds.total)}`, 'Geschatte duur', `${(a.displayMinutes || {}).inside != null ? a.displayMinutes.inside : '—'} min tijdens geplande lessen · ${(a.displayMinutes || {}).outside != null ? a.displayMinutes.outside : '—'} min buiten geplande lesmomenten`),
         stat(String(a.clusters != null ? a.clusters : clusters.length), 'Clusters', `${a.singleSubmissionClusters != null ? a.singleSubmissionClusters : singles} met één inzending`)),
@@ -6639,24 +5114,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           h('td', null, U.fmtDate(c.local_date)), h('td', null, `${U.fmtTime(c.firstMs)} – ${U.fmtTime(c.lastMs)}`),
           h('td', { class: 'num' }, String(c.count)), h('td', { class: 'num' }, U.fmtMinutes(c.modelledSeconds)),
           h('td', null, c.singleSubmission ? h('span', { class: 'badge badge-warn' }, 'één inzending') : '')))))) : null,
-      note(null, `Inzendingen met een tussenpoos van hoogstens ${a.gapMinutes} min vormen een cluster; per cluster komt ${a.allowanceMinutes} min vóór de eerste inzending erbij. Niet gebruiken voor beoordeling.`));
-  }
-
-  function sensitivityCard(engine, sid, w, sm) {
-    let rows = [];
-    try { rows = arr(engine.sensitivity(sid, w)); } catch (_) { rows = []; }
-    const unavailable = !(sm.activity && sm.activity.enabled);
-    return h('div', { class: 'card' }, h('h3', null, 'Gevoeligheid schatting'),
-      h('details', { class: 'method-note' }, h('summary', null, 'Berekening'),
-        h('p', null, 'Invloed van de tussenpoos op de geschatte activiteitsspanne (modelwaarden, geen metingen).'),
-        unavailable ? h('p', { class: 'muted' }, 'Activiteitsspanne uitgeschakeld.')
-          : rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-            h('thead', null, h('tr', null, ['Tussenpoos (min)', 'Clusters', 'Totaal', 'Tijdens', 'Buiten', 'Onbekend'].map((t, i) => h('th', { class: i ? 'num' : null }, t)))),
-            h('tbody', null, rows.map((r) => { const m = r.modelledSeconds || {}; return h('tr', null,
-              h('td', null, String(r.gapMinutes)), h('td', { class: 'num' }, String(r.clusters)),
-              h('td', { class: 'num' }, U.fmtMinutes(m.total)), h('td', { class: 'num' }, U.fmtMinutes(m.inside)),
-              h('td', { class: 'num' }, U.fmtMinutes(m.outside)), h('td', { class: 'num' }, U.fmtMinutes(m.unknown))); }))))
-            : h('p', { class: 'muted' }, 'Geen gegevens.')));
+      note(null, `Inzendingen met een tussenpoos van hoogstens ${a.gapMinutes} min vormen een cluster; per cluster komt ${a.allowanceMinutes} min vóór de eerste inzending erbij.`));
   }
 
   /* =====================================================================
@@ -6686,7 +5144,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
     const win = ea.window || {};
     const cls = ea.class || {};
-    const ww = cls.window || win.report || win.lookback || DD.app.currentWindow();
+    const ww = cls.window || win.window || DD.app.currentWindow();
     const wt = winText(ww);
     const total = cls.studentCount != null ? cls.studentCount : g.ids.length;
 
@@ -6694,19 +5152,14 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     root.appendChild(h('div', { class: 'caveat' }, 'Algemene programmeeractiviteit, niet gekoppeld aan toetsleerstof.'));
 
     /* Datums */
-    const ann = ev.announcement_date
-      ? `${U.fmtDate(ev.announcement_date)}${ev.announcement_time ? ' om ' + ev.announcement_time : ' · Tijdstip aankondiging onbekend'}`
-      : 'niet ingevuld';
+    const ann = ev.announcement_date ? U.fmtDate(ev.announcement_date) : 'niet ingevuld';
     root.appendChild(h('div', { class: 'card' }, h('h3', null, 'Datums'),
       h('dl', { class: 'v-dl' },
-        h('dt', null, 'Toets'), h('dd', null, `${U.fmtDate(ev.date)}${ev.start_time ? ' om ' + ev.start_time : ''}`),
-        h('dt', null, 'Aankondiging'), h('dd', null, ann),
-        ev.internal_planned_on ? h('dt', null, 'Planning (intern)') : null,
-        ev.internal_planned_on ? h('dd', null, U.fmtDate(ev.internal_planned_on)) : null),
-      note(null, 'De interne planning wordt niet in de analyse gebruikt.')));
+        h('dt', null, 'Toets'), h('dd', null, U.fmtDate(ev.date)),
+        h('dt', null, 'Aankondiging'), h('dd', null, ann)),
+      note(null, 'Periode: van de aankondiging tot en met de dag vóór de toets. Zonder aankondiging: de 21 dagen vóór de toets.')));
 
     for (const v of arr(win.validation)) root.appendChild(h('div', { class: 'caveat' }, v.message_nl));
-    for (const n of arr(win.report && win.report.notes_nl)) root.appendChild(h('div', { class: 'caveat' }, n));
     if (ea.leftCensored) root.appendChild(h('div', { class: 'caveat' }, 'Links afgekapt: gegevens beginnen na de aankondiging.'));
 
     /* Cijfers over tijd */
@@ -6731,7 +5184,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
           date: r.date, inside: bc.inside, outside: bc.outside, unknown: bc.unknown, newlyAccepted: base.newlyAccepted || 0,
           isLessonDay: !!r.isLessonDay || f.isLessonDay, isHoliday: !!r.isHoliday || f.isHoliday,
           isEvaluation: f.isEvaluation || r.date === ev.date, isAnnouncement: f.isAnnouncement || r.date === ev.announcement_date,
-          ambiguousOrder: !!r.ambiguousOrder, isFuture: !!r.isFuture
+          isFuture: !!r.isFuture
         };
       });
       root.appendChild(h('div', { class: 'card' }, h('h3', null, 'Kalender'),
@@ -6744,7 +5197,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     /* Derden + laatste dagen */
     const thirds = arr(ea.thirds);
     const lm = ea.lastMinute || {};
-    const lmDays = config.preferences.last_minute_window_days;
+    const lmDays = PARAMS().last_minute_window_days;
     root.appendChild(h('div', { class: 'grid-2' },
       h('div', { class: 'card' }, h('h3', null, 'Verdeling in derden'),
         thirds.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
@@ -6754,7 +5207,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         note(null, 'De periode in drie even lange delen; inzendingen en leerling-dagen van de klas.')),
       h('div', { class: 'card' }, h('h3', null, `Laatste ${lmDays} dagen`),
         h('p', null, `Vanaf ${U.fmtDate(lm.startDate)}: ${lm.attempts != null ? lm.attempts : '—'} inzendingen, ${lm.activeStudents != null ? U.fmtFraction(lm.activeStudents, total) : '—'} actieve leerlingen.`),
-        note(null, `Laatste ${lmDays} dagen vóór de evaluatie (instelbaar). Geen diagnose van last-minute werken.`))));
+        note(null, `Laatste ${lmDays} dagen vóór de evaluatie. Geen diagnose van last-minute werken.`))));
 
     /* Herhalingen + context-overlay */
     const att = ctxOf(cls.attemptsByContext), days = ctxOf(cls.practiceDaysByContext);
@@ -6767,41 +5220,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         chart('contextBar', { ...att, label_nl: 'Inzendingen' }, 'contextBar'),
         chart('contextBar', { ...days, label_nl: 'Oefendagen (leerling-dagen)' }, 'contextBar'),
         note(null, 'Ingedeeld volgens het rooster; vakantie en geannuleerde lessen zijn uitzonderingen.'))));
-
-    /* Inclusief versus zeker na aankondiging */
-    root.appendChild(safe(() => announcementCompare(ea, ev, total), 'De vergelijking rond de aankondiging'));
-  }
-
-  function figures(cs, total) {
-    const a = ctxOf(cs.attemptsByContext);
-    const sumA = a.inside + a.outside + a.unknown;
-    return [
-      ['Actieve leerlingen', U.fmtFraction(cs.activeStudents || 0, total)],
-      ['Mediaan oefendagen', fmtNum(cs.medianPracticeDays)],
-      ['Inzendingen', `${sumA} (${a.inside} / ${a.outside} / ${a.unknown})`],
-      ['Herbekeken oefeningen', cs.studentsWithRevisit != null ? U.fmtFraction(cs.studentsWithRevisit, total) : '—']
-    ];
-  }
-
-  function announcementCompare(ea, ev, total) {
-    const incl = ea.class || {};
-    const strict = ea.strictClass;
-    const win = ea.window || {};
-    const inclLabel = (win.report && win.report.label_nl) || (win.announcement && win.announcement.dateOnly ? 'Vanaf aankondigingsdag (inclusief)' : 'Vanaf aankondiging');
-    const ambiguous = arr(incl.students).reduce((t, s) => t + ((s.summary && s.summary.announcement && s.summary.announcement.ambiguousDayAttempts) || 0), 0);
-    const ambStudents = arr(incl.students).filter((s) => s.summary && s.summary.announcement && s.summary.announcement.ambiguousDayAttempts > 0).length;
-    const col = (title, cs, sub) => h('div', { class: 'card' }, h('h4', null, title),
-      sub ? h('p', { class: 'muted v-small' }, sub) : null,
-      cs ? h('dl', { class: 'v-dl' }, figures(cs, total).map(([k, v]) => [h('dt', null, k), h('dd', null, v)]))
-        : h('p', { class: 'muted' }, 'Geen aankondigingsdatum ingevuld.'));
-    const dist = (cs) => (cs ? chart('distribution', { values: arr(cs.practiceDayDistribution), unitLabel_nl: 'oefendagen per leerling' }, 'distribution') : null);
-    return h('div', { class: 'card' }, h('h3', null, 'Rond de aankondiging'),
-      h('div', { class: 'grid-2' },
-        col(inclLabel, ea.class && ev.announcement_date ? incl : (ev.announcement_date ? incl : null), winText(incl.window)),
-        col('Zeker na aankondiging', strict, strict ? winText(strict.window) : null)),
-      h('div', { class: 'grid-2' }, dist(ev.announcement_date ? incl : null), dist(strict)),
-      h('p', null, `Tijdstip aankondiging onbekend: ${ambiguous} inzendingen van ${ambStudents} leerlingen, enkel in de inclusieve weergave.`),
-      note(null, 'Inclusief: alle activiteit vanaf het begin van de aankondigingsdag. Strikt: enkel inzendingen die zeker na de aankondiging vielen.'));
   }
 
   /* ---------- Registratie ---------- */
@@ -6809,11 +5227,10 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   DD.views.class = { label_nl: 'Klasoverzicht', render: renderClass };
   DD.views.student = { label_nl: 'Leerlingoverzicht', render: renderStudent };
   DD.views.evaluation = { label_nl: 'Evaluatievoorbereiding', render: renderEvaluation };
-  DD.uiAnalysis = { lineDiff };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- ui-report.js ---- */
-/* Leerlingkaart als PDF: keuze van precies één leerling, voorbeeld, PDF-download en afdrukken (CONTRACTS.md §6, §8). */
+/* Leerlingkaart: keuze van precies één leerling, voorbeeld en afdrukken. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -6822,10 +5239,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   const SHEET_W = 794;
   const SHEET_H = 1123;
 
-  const WARNING_NL = 'Geen gemeten studietijd; buiten lesuren is niet noodzakelijk thuis.';
-  const PROVISIONAL_NL = 'Voorlopig: tijdstip aankondiging onbekend';
   const BUILD_ERROR_NL = 'Kaart kon niet worden opgebouwd.';
-  const PDF_ERROR_NL = 'PDF maken mislukt.';
   const PRINT_ERROR_NL = 'Afdrukken mislukt.';
 
   // Houdt bij welk voorbeeldblad moet worden geschaald bij een wijziging van de vensterbreedte.
@@ -6847,24 +5261,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return (st && st.name) || id;
   }
 
-  function selectedEvaluation(s) {
-    if (s.ui.windowMode !== 'evaluation') return null;
-    return (s.config.evaluations || []).find((e) => e.evaluation_id === s.ui.evaluationId) || null;
-  }
-
-  function spanAvailable(s) {
-    return !s.config.preferences || s.config.preferences.activity_span_enabled !== false;
-  }
-
-  function spanChecked(s) {
-    if (!spanAvailable(s)) return false;
-    if (typeof s.ui.reportIncludeSpan === 'boolean') return s.ui.reportIncludeSpan;
-    return !!(s.config.preferences && s.config.preferences.include_activity_span_on_pdf !== false);
-  }
-
-  function lensOf(s) {
-    const l = s.ui.reportLens || {};
-    return { inside: l.inside !== false, outside: l.outside !== false };
+  function selectedEvaluation() {
+    return DD.app.currentEvaluation();
   }
 
   function emptyNoData(app) {
@@ -6877,16 +5275,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     return U.h('div', { class: 'empty' },
       U.h('p', null, text),
       U.h('button', { type: 'button', class: 'btn', onClick: () => app.navigate('settings') }, 'Naar Instellingen'));
-  }
-
-  function downloadPdf(model) {
-    try {
-      const bytes = DD.report.renderPdf(model);
-      U.download(DD.report.filename(model), bytes, 'application/pdf');
-    } catch (err) {
-      console.error(err);
-      DD.app.toast(PDF_ERROR_NL, 'error');
-    }
   }
 
   function printCard(html) {
@@ -6952,11 +5340,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     }
 
     const studentId = ids.includes(s.ui.studentId) ? s.ui.studentId : ids[0];
-    const showName = !!s.ui.reportShowName;
-    const span = spanChecked(s);
-    const lens = lensOf(s);
     const win = app.currentWindow();
-    const evaluation = selectedEvaluation(s);
+    const evaluation = selectedEvaluation();
 
     // Model en voorbeeld: fouten worden getoond als Nederlandse melding, nooit als ruwe foutmelding.
     let model = null;
@@ -6966,11 +5351,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       model = DD.report.buildCardModel(s.engine, {
         studentId,
         window: win,
-        evaluation,
-        showName,
-        pseudonym: null,
-        includeActivitySpan: span,
-        lens: { inside: lens.inside, outside: lens.outside }
+        evaluation
       });
       html = DD.report.renderPrintHtml(model);
     } catch (err) {
@@ -6979,7 +5360,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       model = null;
       html = null;
     }
-    const provisional = !!(win && win.provisional) || !!(model && model.provisional);
 
     // Bedieningselementen
     const studentSelect = U.h('select', {
@@ -6987,39 +5367,8 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       onChange: (e) => app.setState({ studentId: e.target.value })
     }, ids.map((id) => U.h('option', { value: id, selected: id === studentId }, studentName(s, id))));
 
-    const nameMode = (value, label, checked) => U.h('label', { class: 'report-option' },
-      U.h('input', {
-        type: 'radio', name: 'report-name-mode', value, checked,
-        onChange: () => app.setState({ reportShowName: value === 'name' })
-      }),
-      U.h('span', null, label));
-
-    const spanOn = spanAvailable(s);
-    const spanBox = U.h('input', {
-      type: 'checkbox', id: 'report-span', checked: span, disabled: !spanOn,
-      onChange: (e) => app.setState({ reportIncludeSpan: e.target.checked })
-    });
-
-    const lensBox = (key, label, checked) => U.h('label', { class: 'report-option' },
-      U.h('input', {
-        type: 'checkbox', checked,
-        onChange: (e) => app.setState({ reportLens: Object.assign({}, lens, { [key]: e.target.checked }) })
-      }),
-      U.h('span', null, label));
-
     const controls = U.h('div', { class: 'card report-controls' },
-      U.h('label', { class: 'field' }, U.h('span', null, 'Leerling'), studentSelect),
-      U.h('fieldset', null,
-        U.h('legend', null, 'Weergave'),
-        nameMode('pseudonym', 'Pseudoniem', !showName),
-        nameMode('name', 'Naam', showName)),
-      U.h('fieldset', null,
-        U.h('legend', null, 'Opties'),
-        U.h('label', { class: 'report-option' }, spanBox,
-          U.h('span', null, 'Activiteitsspanne', spanOn ? null : U.h('small', null, ' (uit)'))),
-        lensBox('inside', 'Tijdens lessen', lens.inside),
-        lensBox('outside', 'Buiten lessen', lens.outside))
-    );
+      U.h('label', { class: 'field' }, U.h('span', null, 'Leerling'), studentSelect));
 
     // Voorbeeld
     const sheet = U.h('div', { class: 'report-sheet' });
@@ -7035,15 +5384,10 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
       sheet,
       U.h('div', { class: 'toolbar report-actions' },
         U.h('button', {
-          type: 'button', class: 'btn btn-primary', disabled: !model,
-          onClick: () => downloadPdf(model)
-        }, 'PDF downloaden'),
-        U.h('button', {
-          type: 'button', class: 'btn', disabled: !html,
+          type: 'button', class: 'btn btn-primary', disabled: !html,
           onClick: () => printCard(html)
         }, 'Afdrukken')));
 
-    root.appendChild(U.h('div', { class: 'caveat', role: 'note' }, WARNING_NL));
     root.appendChild(U.h('div', { class: 'report-layout' }, controls, preview));
     container.appendChild(root);
 
@@ -7052,205 +5396,11 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
   }
 
   DD.views = DD.views || {};
-  DD.views.report = { label_nl: 'Leerlingkaart PDF', render };
-})(globalThis.DD = globalThis.DD || {});
-
-/* ---- ui-method.js ---- */
-/* Meetmethode: woordenlijst, grenzen van de gegevens, lescontext, berekeningen en bronnen (CONTRACTS.md §8). */
-(function (DD) {
-  'use strict';
-
-  const GLOSSARY = [
-    ['gespreid oefenen', 'Oefenen verdeeld over meerdere dagen. Het dashboard telt oefendagen, geen duur.'],
-    ['actief ophalen', 'Kennis uit het geheugen halen, bv. door een oefening op te lossen. Wordt niet gemeten.'],
-    ['herhalen', 'Opnieuw werken aan een eerdere oefening op een latere kalenderdag. Geen bewezen herinnering.'],
-    ['oefenmoment', 'Tijdstip van een inzending. Een oefendag heeft minstens één echte inzending.'],
-    ['inzending', 'Eén tijdgestempelde poging met een status: correct, fout resultaat, compilatie- of syntaxfout, uitvoeringsfout of onbekend.'],
-    ['evaluatie', 'Een door de docent geplande toets, met ingevoerde datum en tijdstip.']
-  ];
-
-  const SHOW_LIMITS = [
-    'Een inzendingstijdstip meet geen studieduur.',
-    'Binnen een les: het tijdstip overlapt met het rooster, niet bewezen aanwezig.',
-    'Buiten een les: het tijdstip valt buiten het rooster, niet bewezen aan het werk.',
-    'Een herhaling is oefening op een andere dag, geen geslaagd ophalen.',
-    'De geplande evaluatiedatum is niet de datum waarop de klas het hoorde.',
-    'Een geschatte activiteitsspanne is geen waargenomen studieduur.',
-    'Een oefening kan binnen en buiten lessen tellen; het totaal telt ze één keer.',
-    'Een oefening telt voor de eerste correcte inzending, niet voor latere.',
-    'Gemodelleerde tijd per context is de overlap van volledige clusters, geen hele oefendagen.',
-    'Op een dag met aankondiging zonder tijdstip is de volgorde onbekend.'
-  ];
-
-  const NEVER_CLAIM = [
-    'Ophalen uit het geheugen zonder hulp.',
-    'Inspanning, motivatie of concentratie.',
-    'Aanwezigheid of werk buiten de les op basis van het rooster.',
-    'Beheersing, examenklaarheid of leerwinst op basis van aantallen.',
-    'Effectieve studieduur of toetsenbordtijd.',
-    'Uitstelgedrag omdat er na de aankondiging geen inzendingen waren.',
-    'Dat een inzending op een lesmoment volledig in de les is gemaakt.',
-    'Dat de eerste zichtbare correcte oplossing de allereerste is.',
-    'Dat unieke oefeningen binnen en buiten lessen samen het totaal vormen.',
-    'Dat geen inzendingen betekent dat er niet gestudeerd is.'
-  ];
-
-  const REFERENCES = [
-    { name: 'Dunlosky et al. (2013), learning strategies review', url: 'https://www.psychologicalscience.org/publications/journals/pspi/learning-techniques.html', note: 'Gespreid oefenen en ophalen hebben sterk onderzoek achter zich.' },
-    { name: 'Australian Education Research Organisation, spacing and retrieval practice guide', url: 'https://www.edresearch.edu.au/guides-resources/practice-guides/spacing-and-retrieval-practice-guide-full-publication', note: 'Praktische klastoepassing.' },
-    { name: 'Nature Reviews Psychology (2022), spacing and retrieval', url: 'https://www.nature.com/articles/s44159-022-00089-1', note: 'Onderscheid tussen oefening plannen en ophalen uitlokken.' },
-    { name: 'Session-Based Time-Window Identification in Virtual Learning Environments (2023)', url: 'https://learning-analytics.info/index.php/JLA/article/view/7911', note: 'Clustering op tijdsgaps is een drempelgevoelige heuristiek.' },
-    { name: 'Assessment Analytics in Digital Assessments (2026)', url: 'https://www.mdpi.com/2673-8392/6/4/81', note: 'Responstijd uit inzendingstijdstippen vraagt voorzichtige interpretatie.' }
-  ];
-
-  function section(id, title, ...children) {
-    const h = DD.util.h;
-    return h('section', { class: 'card method-section', id: 'm-' + id, 'aria-labelledby': 'm-' + id + '-h' },
-      h('h3', { id: 'm-' + id + '-h' }, title),
-      children);
-  }
-
-  function bullets(items) {
-    const h = DD.util.h;
-    return h('ul', { class: 'method-list' }, items.map((t) => h('li', null, t)));
-  }
-
-  function steps(items) {
-    const h = DD.util.h;
-    return h('ol', { class: 'method-steps' }, items.map((t) => h('li', null, t)));
-  }
-
-  function glossary() {
-    const h = DD.util.h;
-    return section('glossary', 'Woordenlijst',
-      h('dl', { class: 'method-glossary' }, GLOSSARY.map(([term, def]) => [
-        h('dt', null, term),
-        h('dd', null, def)
-      ])));
-  }
-
-  function limits() {
-    return section('limits', 'Grenzen van de gegevens',
-      bullets(SHOW_LIMITS),
-      DD.util.h('p', { class: 'muted' }, 'Elk percentage toont teller, noemer en observatievenster.'));
-  }
-
-  function context() {
-    return section('context', 'Lescontext',
-      bullets([
-        'Binnen een les: begin inclusief, einde exclusief (09:00 valt in 09:00–10:00, 10:00 niet).',
-        'Lesmomenten per klas worden samengenomen; overlap telt één keer.',
-        'Vrije dag of geannuleerde les haalt het lesmoment weg; extra les voegt tijd toe. Afwijkingen gaan voor het weekrooster.',
-        'Zonder rooster of klaskoppeling is de context “lescontext onbekend”.'
-      ]));
-  }
-
-  function firstCorrect() {
-    return section('first-correct', 'Voor het eerst correct',
-      bullets([
-        'Per leerling en oefening telt de eerste correcte inzending in de volledige import.',
-        'Ligt die in het rapportvenster, dan telt de oefening één keer als nieuw; de context van die inzending bepaalt de groep.',
-        'Latere correcte inzendingen tellen niet extra; ze wijzen hooguit op herhaling.',
-        'Voorbeeld: 10 oefeningen binnen lessen, 4 buiten, 2 in beide: 10 + 4 − 2 = 12 unieke oefeningen, niet 14.',
-        'Mist de export eerdere pogingen, dan staat er “in beschikbare gegevens”, niet “ooit”.'
-      ]));
-  }
-
-  function activitySpan(prefs) {
-    const h = DD.util.h;
-    const gap = prefs.cluster_gap_minutes != null ? prefs.cluster_gap_minutes : 30;
-    const allowance = prefs.pre_first_submission_allowance_minutes != null ? prefs.pre_first_submission_allowance_minutes : 5;
-    const enabled = prefs.activity_span_enabled !== false;
-    return section('activity-span', 'Geschatte activiteitsspanne',
-      h('p', { class: 'caveat' }, enabled
-        ? `Heuristiek, geen studieduur. Drempel ${gap} min, toeslag ${allowance} min per cluster (aanpasbaar in Instellingen).`
-        : 'Staat uit: gemodelleerde waarden worden niet getoond.'),
-      h('h4', null, 'Berekening'),
-      steps([
-        'Neem per leerling en Brusselse kalenderdag alle echte inzendingen, op tijd gesorteerd.',
-        `Nieuw cluster als de gap met de vorige inzending groter is dan ${gap} min.`,
-        'Waargenomen span = laatste − eerste inzending van het cluster (0 bij één inzending).',
-        `Gemodelleerd = waargenomen + ${allowance} min toeslag, één keer per cluster.`,
-        'Dagwaarde = som van de clusters; pauzes tellen niet.',
-        'Het interval [eerste − toeslag, laatste] wordt gesneden met de lesmomenten; de rest is “buiten geplande lesmomenten” of “lescontext onbekend”. Overlap wordt in seconden gerekend en op het einde afgerond op minuten.'
-      ]),
-      h('h4', null, 'Voorbeeld'),
-      h('p', null, 'Zelfde dag en klas: 09:00, 09:18, 09:42, 12:05, 12:20. Gaps 18 en 24 min vormen cluster 1; 143 min naar 12:05 start cluster 2.'),
-      h('div', { class: 'table-wrap' },
-        h('table', { class: 'table' },
-          h('caption', { class: 'sr-only' }, 'Berekening van het voorbeeld'),
-          h('thead', null, h('tr', null,
-            h('th', { scope: 'col' }, 'Cluster'),
-            h('th', { scope: 'col' }, 'Inzendingen'),
-            h('th', { scope: 'col', class: 'num' }, 'Waargenomen'),
-            h('th', { scope: 'col', class: 'num' }, '+ toeslag'),
-            h('th', { scope: 'col', class: 'num' }, 'Gemodelleerd'))),
-          h('tbody', null,
-            h('tr', null, h('td', null, '1'), h('td', null, '09:00, 09:18, 09:42'), h('td', { class: 'num' }, '42 min'), h('td', { class: 'num' }, '5 min'), h('td', { class: 'num' }, '47 min')),
-            h('tr', null, h('td', null, '2'), h('td', null, '12:05, 12:20'), h('td', { class: 'num' }, '15 min'), h('td', { class: 'num' }, '5 min'), h('td', { class: 'num' }, '20 min')),
-            h('tr', null, h('th', { scope: 'row' }, 'Totaal'), h('td', null, ''), h('td', { class: 'num' }, '57 min'), h('td', { class: 'num' }, '10 min'), h('td', { class: 'num' }, '67 min'))))),
-      h('p', { class: 'method-note' }, 'Uitkomst: 67 geschatte minuten, een modelwaarde.'),
-      h('h4', null, 'Richtlijnen'),
-      bullets([
-        'Geen prestatiedoel en geen vergelijking tussen leerlingen.',
-        'Geen afwezigheid afleiden uit gaten tussen clusters of vóór/na de eerste en laatste inzending.',
-        'Offline oplossen en herhaald indienen zijn mogelijk; clusters met één inzending zijn zeer onzeker.',
-        'Alleen ondersteunende context; geen score voor langere spannes.',
-        'De docentenweergave toont ook de uitkomst bij 15, 30 en 45 min; de leerlingkaart niet.'
-      ]));
-  }
-
-  function announcement() {
-    return section('announcement', 'Aankondiging en evaluatie',
-      bullets([
-        'Aankondiging zonder tijdstip: voorlopig venster vanaf die dag, “Rapportperiode vanaf aankondigingsdatum (inclusief, tijdstip onbekend)”.',
-        'Inzendingen op die dag: “Dag van aankondiging: volgorde onbekend”.',
-        '“Zeker na aankondiging” start bij het exacte tijdstip, of anders de volgende lokale dag.',
-        'Evaluatie zonder starttijd: de evaluatiedag telt niet mee vóór de toets; met starttijd tellen inzendingen vanaf dat tijdstip niet mee.',
-        'Interne planningsdatum en aankondiging aan de klas worden apart ingevoerd.',
-        'Start de export na de aankondiging, dan is de observatie links afgekapt.',
-        'Inzendingen worden niet aan de toets toegeschreven, tenzij de docent oefeningen aan toetsonderwerpen koppelt.'
-      ]));
-  }
-
-  function forbidden() {
-    return section('forbidden', 'Verboden interpretaties',
-      DD.util.h('p', { class: 'muted' }, 'Het dashboard toont nooit:'),
-      bullets(NEVER_CLAIM));
-  }
-
-  function sources() {
-    const h = DD.util.h;
-    return section('sources', 'Bronnen',
-      h('ul', { class: 'method-list sources' }, REFERENCES.map((r) => h('li', null,
-        h('strong', null, r.name), h('br'),
-        h('span', { class: 'muted' }, r.url), h('br'),
-        r.note))));
-  }
-
-  function render(container, ctx) {
-    const h = DD.util.h;
-    const cfg = ctx && ctx.state ? ctx.state.config : null;
-    const prefs = (cfg && cfg.preferences) || {};
-    const root = h('section', { class: 'v-method', 'aria-labelledby': 'method-title' },
-      h('h2', { id: 'method-title' }, 'Meetmethode'),
-      glossary(),
-      limits(),
-      context(),
-      firstCorrect(),
-      activitySpan(prefs),
-      announcement(),
-      forbidden(),
-      sources());
-    container.appendChild(root);
-  }
-
-  DD.views = DD.views || {};
-  DD.views.method = { label_nl: 'Meetmethode', render };
+  DD.views.report = { label_nl: 'Leerlingkaart', render };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- app.js ---- */
-/* App-shell: toestand, navigatie, rapportvenster, import en instellingen-opslag (CONTRACTS.md §8). */
+/* App-shell: toestand, navigatie, periode, import en instellingen-opslag. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -7262,8 +5412,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     { id: 'class', label: 'Klasoverzicht', needsData: true },
     { id: 'student', label: 'Leerlingoverzicht', needsData: true },
     { id: 'evaluation', label: 'Evaluatievoorbereiding', needsData: true },
-    { id: 'report', label: 'Leerlingkaart PDF', needsData: true },
-    { id: 'method', label: 'Meetmethode' },
+    { id: 'report', label: 'Leerlingkaart', needsData: true },
     { id: 'settings', label: 'Instellingen' }
   ];
 
@@ -7294,8 +5443,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     persistConfig: initial.persist,
     ui: {
       view: 'import', classId: null, studentId: null, evaluationId: null,
-      windowMode: 'practice', customStart: '', customEnd: '', settingsTab: 'classes', filters: {},
-      reportShowName: false, reportIncludeSpan: null, reportLens: { inside: true, outside: true }
+      windowMode: 'evaluation', settingsTab: 'classes'
     }
   };
 
@@ -7304,7 +5452,7 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     safeStorage((st) => {
       if (s.persistConfig) {
         st.setItem(OPT_IN_KEY, '1');
-        // Config bevat per contract geen leerlinggegevens (klassen, rooster, afwijkingen, evaluaties, voorkeuren).
+        // Config bevat geen leerlinggegevens (klassen, rooster, afwijkingen, toetsen).
         st.setItem(STORAGE_KEY, JSON.stringify(s.config));
       } else {
         st.removeItem(OPT_IN_KEY);
@@ -7322,33 +5470,47 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     if (!s.ui.classId || !classes.some((c) => c.class_id === s.ui.classId)) s.ui.classId = classes[0] ? classes[0].class_id : null;
     const ids = s.ui.classId ? s.engine.studentIds(s.ui.classId) : [];
     if (!ids.includes(s.ui.studentId)) s.ui.studentId = ids[0] || null;
-    const evs = s.config.evaluations.filter((e) => e.class_id === s.ui.classId && e.status !== 'cancelled');
-    if (!evs.some((e) => e.evaluation_id === s.ui.evaluationId)) s.ui.evaluationId = evs[0] ? evs[0].evaluation_id : null;
+    const evs = classEvaluations(s.ui.classId);
+    if (!evs.some((e) => e.evaluation_id === s.ui.evaluationId)) s.ui.evaluationId = defaultEvaluation(evs);
+  }
+
+  /** Toetsen van een klas, op datum. */
+  function classEvaluations(classId) {
+    return (DD.state.config.evaluations || []).filter((e) => e.class_id === classId)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+  /** Eerstvolgende toets vanaf vandaag, anders de laatste. */
+  function defaultEvaluation(evs) {
+    if (!evs.length) return null;
+    const today = U.todayDate();
+    return (evs.find((e) => e.date >= today) || evs[evs.length - 1]).evaluation_id;
   }
 
   function activeClasses() {
     return (DD.state.config.classes || []).filter((c) => c.active !== false && !c.archived);
   }
 
-  /** Het gekozen rapportvenster (praktijkvenster, evaluatie of eigen datums). */
+  /** De gekozen toets, of null bij de periode zonder toets. */
+  function currentEvaluation() {
+    const s = DD.state;
+    if (s.ui.windowMode !== 'evaluation') return null;
+    return (s.config.evaluations || []).find((e) => e.evaluation_id === s.ui.evaluationId && e.class_id === s.ui.classId) || null;
+  }
+
+  /** De periode: rond de gekozen toets, anders de laatste dagen in de gegevens. */
   function currentWindow() {
     const s = DD.state;
-    const p = s.config.preferences;
+    const ev = currentEvaluation();
+    if (ev) {
+      const w = DD.calendar.evaluationWindow(ev).window;
+      if (w) return w;
+    }
+    const days = DD.calendar.PARAMS.practice_window_days;
     const cov = s.engine ? s.engine.dataCoverage() : { firstDate: null, lastDate: null };
     const lastDate = cov.lastDate || U.todayDate();
-    if (s.ui.windowMode === 'evaluation') {
-      const ev = s.config.evaluations.find((e) => e.evaluation_id === s.ui.evaluationId);
-      if (ev) {
-        const w = DD.calendar.evaluationWindow(ev, p);
-        return w.report || w.lookback;
-      }
-    }
-    if (s.ui.windowMode === 'custom' && s.ui.customStart && s.ui.customEnd && s.ui.customStart <= s.ui.customEnd) {
-      return DD.calendar.reportWindow({ startDate: s.ui.customStart, endDate: s.ui.customEnd, label_nl: 'Eigen periode' });
-    }
     return DD.calendar.reportWindow({
-      startDate: U.addDays(lastDate, -(p.practice_window_days - 1)), endDate: lastDate,
-      label_nl: `Laatste ${p.practice_window_days} dagen tot de laatste inzending in de gegevens`
+      startDate: U.addDays(lastDate, -(days - 1)), endDate: lastDate,
+      label_nl: `Laatste ${days} dagen tot de laatste inzending in de gegevens`
     });
   }
 
@@ -7365,13 +5527,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
         onClick: () => navigate(item.id)
       }, item.label)));
     }
-    if (DD.motion) DD.motion.slideIndicator(nav, 'button[aria-current="page"]');
-  }
-
-  function viewSignature() {
-    const s = DD.state, u = s.ui;
-    return [u.view, u.classId, u.studentId, u.windowMode, u.evaluationId, u.customStart, u.customEnd,
-      u.view === 'settings' ? u.settingsTab : '', s.dataset ? s.dataset.importedAt : 0].join('|');
   }
 
   function renderContextBar() {
@@ -7384,24 +5539,16 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     const classSel = U.h('select', { 'aria-label': 'Klas', onChange: (e) => setState({ classId: e.target.value, studentId: null, evaluationId: null }) },
       classes.length ? classes.map((c) => U.h('option', { value: c.class_id, selected: c.class_id === s.ui.classId }, c.display_name || c.class_code))
         : U.h('option', { value: '' }, 'Nog geen klassen ingesteld'));
-    const evs = s.config.evaluations.filter((e) => e.class_id === s.ui.classId && e.status !== 'cancelled');
-    const modeSel = U.h('select', { 'aria-label': 'Rapportperiode', onChange: (e) => setState({ windowMode: e.target.value }) },
-      U.h('option', { value: 'practice', selected: s.ui.windowMode === 'practice' }, `Laatste ${s.config.preferences.practice_window_days} dagen`),
-      U.h('option', { value: 'evaluation', selected: s.ui.windowMode === 'evaluation', disabled: !evs.length }, 'Rond een evaluatie'),
-      U.h('option', { value: 'custom', selected: s.ui.windowMode === 'custom' }, 'Eigen periode'));
-    bar.append(U.h('label', null, 'Klas ', classSel), U.h('label', null, 'Periode ', modeSel));
-    if (s.ui.windowMode === 'evaluation' && evs.length) {
-      bar.append(U.h('label', null, 'Evaluatie ', U.h('select', { onChange: (e) => setState({ evaluationId: e.target.value }) },
-        evs.map((e) => U.h('option', { value: e.evaluation_id, selected: e.evaluation_id === s.ui.evaluationId }, `${e.title} (${U.fmtDate(e.date)})`)))));
-    }
-    if (s.ui.windowMode === 'custom') {
-      bar.append(
-        U.h('label', null, 'Van ', U.h('input', { type: 'date', value: s.ui.customStart, onChange: (e) => setState({ customStart: e.target.value }) })),
-        U.h('label', null, 'Tot en met ', U.h('input', { type: 'date', value: s.ui.customEnd, onChange: (e) => setState({ customEnd: e.target.value }) })));
-    }
+    const evs = classEvaluations(s.ui.classId);
+    const current = currentEvaluation();
+    const RECENT = '__recent';
+    const periodSel = U.h('select', { 'aria-label': 'Periode', onChange: (e) => setState(e.target.value === RECENT
+      ? { windowMode: 'recent' } : { windowMode: 'evaluation', evaluationId: e.target.value }) },
+      evs.map((e) => U.h('option', { value: e.evaluation_id, selected: !!current && e.evaluation_id === current.evaluation_id }, `${e.title} (${U.fmtDate(e.date)})`)),
+      U.h('option', { value: RECENT, selected: !current }, `Laatste ${DD.calendar.PARAMS.practice_window_days} dagen`));
+    bar.append(U.h('label', null, 'Klas ', classSel), U.h('label', null, 'Toets ', periodSel));
     const w = currentWindow();
     bar.append(U.h('span', { class: 'muted' }, `${U.fmtDate(w.startDate)} – ${U.fmtDate(w.endDate)}`));
-    if (w.provisional) bar.append(U.h('span', { class: 'badge badge-warn' }, 'Tijdstip aankondiging onbekend'));
   }
 
   function render() {
@@ -7414,7 +5561,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     if (!view) { main.appendChild(U.h('p', { class: 'empty' }, 'Dit onderdeel is niet beschikbaar.')); return; }
     try {
       view.render(main, { state: DD.state, app: DD.app, util: U });
-      if (DD.motion) DD.motion.revealView(main, viewSignature());
     } catch (err) {
       console.error(err);
       main.appendChild(U.h('div', { class: 'caveat', role: 'alert' }, 'Er ging iets mis bij het tonen van dit onderdeel: ', String(err && err.message || err)));
@@ -7455,25 +5601,12 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     render();
   }
   async function importFile(file, onProgress) {
-    const splash = DD.motion && typeof document !== 'undefined' ? DD.motion.splash : null;
-    if (splash) splash.open();
-    try {
-      const buf = await file.arrayBuffer();
-      if (!(/\.zip$/i.test(file.name) || isZip(buf))) {
-        throw new Error('Kies een ZIP-export met info.csv. Een los CSV-bestand importeer je via "CSV met kolomkoppeling".');
-      }
-      const archive = await DD.zip.open(buf);
-      const dataset = await DD.importer.fromArchive(archive, {
-        sourceName: file.name,
-        onProgress: (p) => { if (splash) splash.update(p); if (onProgress) onProgress(p); }
-      });
-      dataset.sourceName = file.name;
-      if (splash) await splash.finish();
-      return dataset;
-    } catch (err) {
-      if (splash) splash.close();
-      throw err;
-    }
+    const buf = await file.arrayBuffer();
+    if (!(/\.zip$/i.test(file.name) || isZip(buf))) throw new Error('Kies een ZIP-export met info.csv.');
+    const archive = await DD.zip.open(buf);
+    const dataset = await DD.importer.fromArchive(archive, { sourceName: file.name, onProgress });
+    dataset.sourceName = file.name;
+    return dataset;
   }
   function isZip(buf) {
     const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
@@ -7493,19 +5626,6 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
     saveConfig();
     render();
     toast('Instellingen teruggezet naar de standaardwaarden.');
-  }
-  function exportSettings() {
-    const json = JSON.stringify(DD.state.config, null, 2);
-    U.download(`dashboard-instellingen_${U.todayDate()}.json`, json, 'application/json');
-  }
-  function importSettings(text) {
-    const { config, warnings } = DD.calendar.normaliseConfig(JSON.parse(text));
-    DD.state.config = config;
-    rebuildEngine();
-    saveConfig();
-    render();
-    toast(warnings.length ? `Instellingen geladen met ${warnings.length} opmerking(en): ${warnings[0]}` : 'Instellingen geladen.', warnings.length ? 'warn' : 'info');
-    return warnings;
   }
   /* ---------- Planner-export (.xlsx) → voorstel voor lesrooster, toetsen en vrije dagen ---------- */
   const isXlsx = (f) => /\.xlsx$/i.test(f.name);
@@ -7592,20 +5712,14 @@ details[open]:not(.method-note) > :not(summary) { animation: dd-rise var(--motio
 
   DD.views = DD.views || {};
   DD.app = {
-    NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, activeClasses,
-    clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine,
+    NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, currentEvaluation, classEvaluations, activeClasses,
+    clearStudentData, resetSettings, setPersistConfig, toast, render, rebuildEngine,
     classSuggestions, createClassesFromLabels, importFiles, importPlanner, applyPlanner, dismissPlanner
   };
 
   if (typeof document !== 'undefined') {
-    const start = () => {
-      const logo = document.getElementById('app-logo');
-      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(40));
-      render();
-      if (DD.motion) DD.motion.launchIntro();
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+    else render();
     // Gegevens verdwijnen bij sluiten; waarschuw alleen als er leerlinggegevens geladen zijn.
     globalThis.addEventListener('beforeunload', (e) => { if (DD.state.dataset) { e.preventDefault(); e.returnValue = ''; } });
   }

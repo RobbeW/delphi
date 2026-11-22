@@ -1,16 +1,9 @@
-/* Effectief leren programmeren - dashboard voor leraren — analysemotor (CONTRACTS §5).
- * Beschrijvende tellingen per leerling, klas en evaluatie. Geen rangschikkingen, geen scores,
- * geen "studietijd": de activiteitsspanne is een expliciet model op basis van inzendingstijdstippen. */
+/* Effectief leren programmeren - dashboard voor leraren — analysemotor.
+ * Beschrijvende tellingen per leerling, klas en toets. De oefentijd is een schatting op basis van inzendtijden. */
 (function (DD) {
   'use strict';
 
   const CTX = ['inside', 'outside', 'unknown'];
-  const DEFAULT_PREFERENCES = {
-    practice_window_days: 28, evaluation_lookback_days: 21, suggested_practice_days_per_week: 3,
-    minimum_days_for_revisit: 2, last_minute_window_days: 2, cluster_gap_minutes: 30,
-    activity_span_enabled: true, pre_first_submission_allowance_minutes: 5,
-    include_activity_span_on_pdf: true
-  };
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
   const THIRD_LABELS = ['Eerste derde van de periode', 'Middelste derde van de periode', 'Laatste derde van de periode'];
 
@@ -37,8 +30,9 @@
     const CAL = DD.calendar;
     const opts = options || {};
     const ds = dataset || { attempts: [], placeholders: [], students: {}, exercises: {}, validation: {} };
-    const cfg = config || (CAL && CAL.defaultConfig ? CAL.defaultConfig() : { classes: [], slots: [], exceptions: [], evaluations: [], preferences: {} });
-    const P = Object.assign({}, DEFAULT_PREFERENCES, cfg.preferences || {});
+    const cfg = config || CAL.defaultConfig();
+    // opts.params overschrijft de vaste parameters; alleen bedoeld voor tests.
+    const P = Object.assign({}, CAL.PARAMS, opts.params || {});
     const students = ds.students || {};
     const exercises = ds.exercises || {};
 
@@ -263,7 +257,7 @@
 
     /* ---------- student summary ---------- */
     function windowKey(w) {
-      return [w.startMs, w.endMs, w.ambiguousDate || '', w.strictStartMs == null ? '' : w.strictStartMs, w.strictExclusive ? 1 : 0].join('|');
+      return w.startMs + '|' + w.endMs;
     }
 
     function summary(studentId, w) {
@@ -311,8 +305,7 @@
         total: attemptedTotal,
         inside: Array.from(attSets.inside).sort(),
         outside: Array.from(attSets.outside).sort(),
-        unknown: Array.from(attSets.unknown).sort(),
-        overlapInsideOutside: attemptedTotal.filter((id) => attSets.inside.has(id) && attSets.outside.has(id))
+        unknown: Array.from(attSets.unknown).sort()
       };
 
       const newlyAccepted = { total: [], inside: [], outside: [], unknown: [] };
@@ -327,9 +320,8 @@
       }
 
       const acceptedBeforeWindow = [], unresolved = [], revisited = [], laterReviewAfterSuccess = [];
-      const resumedWhileUnfinished = [], errorToAccepted = [], crossContext = [];
+      const resumedWhileUnfinished = [], errorToAccepted = [];
       const newlySet = new Set(newlyAccepted.total);
-      const overlapSet = new Set(attempted.overlapInsideOutside);
       for (const id of attemptedTotal) {
         const o = outs[id];
         const e = exMap.get(id);
@@ -357,19 +349,9 @@
           }
           if (hadError) errorToAccepted.push(id);
         }
-        let kind = null;
-        const fa = o.firstAttemptContext;
-        const fc = acceptedByEnd ? o.firstAcceptedContext : null;
-        if (acceptedByEnd && fa === 'outside' && fc === 'inside') kind = 'outside_then_accepted_inside';
-        else if (acceptedByEnd && fa === 'inside' && fc === 'outside') kind = 'inside_then_accepted_outside';
-        else if (overlapSet.has(id)) kind = acceptedByEnd ? 'both_contexts_accepted_same' : 'both_contexts_not_accepted';
-        if (kind && (overlapSet.has(id) || newlySet.has(id))) {
-          crossContext.push({ exercise_id: id, firstAttemptContext: fa, firstAcceptedContext: fc, kind });
-        }
       }
 
-      /* activity span (model) */
-      const enabled = P.activity_span_enabled !== false;
+      /* geschatte oefentijd (model) */
       const { gapMinutes, allowanceMinutes } = clusterParams();
       const clipped = clippedClusters(studentId, w);
       const modelled = { total: 0, inside: 0, outside: 0, unknown: 0 };
@@ -388,16 +370,13 @@
           for (const k of CTX) m[k] += v[k] || 0;
         }
       }
-      const activity = enabled ? {
+      const activity = {
         enabled: true, gapMinutes, allowanceMinutes, clusters: clipped.length, singleSubmissionClusters: singles,
         observedSeconds, modelledSeconds: modelled,
         displayMinutes: {
           total: Math.round(modelled.total / 60), inside: Math.round(modelled.inside / 60),
           outside: Math.round(modelled.outside / 60), unknown: Math.round(modelled.unknown / 60)
         }
-      } : {
-        enabled: false, gapMinutes, allowanceMinutes, clusters: null, singleSubmissionClusters: null,
-        observedSeconds: null, modelledSeconds: null, displayMinutes: null
       };
 
       const practiceDates = Array.from(pdSets.total).sort();
@@ -408,10 +387,9 @@
         return {
           date, attempts: d.attempts, byContext: d.byContext,
           newlyAccepted: d.newlyAcceptedIds.length, newlyAcceptedIds: d.newlyAcceptedIds.slice().sort(),
-          clusters: enabled ? (clustersPerDay.get(date) || 0) : null,
-          modelledSeconds: enabled ? m.inside + m.outside + m.unknown : null,
-          modelledByContext: enabled ? m : null,
-          ambiguousOrder: !!w.ambiguousDate && date === w.ambiguousDate,
+          clusters: clustersPerDay.get(date) || 0,
+          modelledSeconds: m.inside + m.outside + m.unknown,
+          modelledByContext: m,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday'),
           isLessonDay: info.intervals.length > 0
         };
@@ -431,19 +409,6 @@
       const gaps = [];
       for (let i = 1; i < practiceDates.length; i++) gaps.push(U.daysBetween(practiceDates[i - 1], practiceDates[i]));
 
-      let announcement = null;
-      if (w.ambiguousDate || w.strictStartMs != null) {
-        let amb = 0, strict = 0, firstStrict = null;
-        for (const a of win) {
-          if (w.ambiguousDate && a.local_date === w.ambiguousDate) amb++;
-          if (w.strictStartMs != null && (w.strictExclusive ? a.ms > w.strictStartMs : a.ms >= w.strictStartMs)) {
-            strict++;
-            if (firstStrict == null) firstStrict = a.ms;
-          }
-        }
-        announcement = { ambiguousDayAttempts: amb, strictPostAttempts: strict, firstStrictPostMs: firstStrict,
-                         firstInclusiveMs: win.length ? win[0].ms : null };
-      }
 
       let timetableKnown;
       if (classId == null) timetableKnown = false;
@@ -452,7 +417,7 @@
 
       return {
         student_id: studentId, class_id: classId, window: w, timetableKnown,
-        attempts: counts, announcement,
+        attempts: counts,
         practiceDays: {
           total: practiceDates, inside: Array.from(pdSets.inside).sort(),
           outside: Array.from(pdSets.outside).sort(), unknown: Array.from(pdSets.unknown).sort()
@@ -460,7 +425,7 @@
         isoWeeks, gapsBetweenPracticeDays: gaps,
         firstPracticeDate: practiceDates[0] || null, lastPracticeDate: practiceDates[practiceDates.length - 1] || null,
         attempted, newlyAccepted, acceptedBeforeWindow, unresolved, revisited, laterReviewAfterSuccess,
-        resumedWhileUnfinished, errorToAccepted, crossContext, dailyRows, activity
+        resumedWhileUnfinished, errorToAccepted, dailyRows, activity
       };
     }
 
@@ -480,7 +445,7 @@
       const list = ids.map((id) => ({ student_id: id, summary: summary(id, w) }));
       const sums = list.map((x) => x.summary);
       const attemptsByContext = zero(), practiceDaysByContext = zero(), newlyAcceptedByContext = zero();
-      let overlapExercises = 0, studentsWithRevisit = 0, activeStudents = 0;
+      let studentsWithRevisit = 0, activeStudents = 0;
       const dates = windowDates(w);
       const dayAgg = new Map(dates.map((d) => [d, { date: d, activeStudents: 0, attempts: 0, byContext: zero(), newlyAccepted: 0 }]));
       const exAgg = new Map();
@@ -496,7 +461,6 @@
       for (const s of sums) {
         if (s.attempts.total > 0) activeStudents++;
         if (s.revisited.length) studentsWithRevisit++;
-        overlapExercises += s.attempted.overlapInsideOutside.length;
         for (const k of CTX) {
           attemptsByContext[k] += s.attempts[k];
           practiceDaysByContext[k] += s.practiceDays[k].length;
@@ -538,29 +502,19 @@
         medianPracticeDays: U.median(sums.map((s) => s.practiceDays.total.length)),
         medianAttempted: U.median(sums.map((s) => s.attempted.total.length)),
         medianNewlyAccepted: U.median(sums.map((s) => s.newlyAccepted.total.length)),
-        studentsWithRevisit, attemptsByContext, practiceDaysByContext, newlyAcceptedByContext, overlapExercises,
+        studentsWithRevisit, attemptsByContext, practiceDaysByContext, newlyAcceptedByContext,
         weeks, days, exerciseTable,
         practiceDayDistribution: sums.map((s) => s.practiceDays.total.length).sort((a, b) => a - b)
       };
     }
 
     /* ---------- evaluation analysis ---------- */
-    function strictWindowOf(rep) {
-      const startMs = rep.strictExclusive ? rep.strictStartMs + 1 : rep.strictStartMs;
-      return Object.assign({}, rep, {
-        startDate: rep.ambiguousDate ? U.addDays(rep.ambiguousDate, 1) : U.localDate(rep.strictStartMs),
-        startMs, provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-        label_nl: 'Zeker na aankondiging', notes_nl: []
-      });
-    }
-
     function evaluationAnalysis(classId, evaluation) {
-      const ew = CAL.evaluationWindow(evaluation, P);
+      const ew = CAL.evaluationWindow(evaluation);
       const today = opts.today || U.todayDate();
-      const main = ew.report || ew.lookback;
+      const main = ew.window;
       const ann = ew.announcement || null;
       const cls = classSummary(classId, main);
-      const strictClass = ann && ew.report && ew.report.strictStartMs != null ? classSummary(classId, strictWindowOf(ew.report)) : null;
       const dates = U.dateRange(main.startDate, main.endDate);
       const dayRows = new Map(cls.days.map((d) => [d.date, d]));
       const future = today < evaluation.date;
@@ -599,8 +553,7 @@
           date, isLessonDay: info.intervals.length > 0,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday'),
           isFuture: date > today, attempts: r ? r.attempts : 0, activeStudents: r ? r.activeStudents : 0,
-          byContext: r ? r.byContext : zero(), newlyAccepted: r ? r.newlyAccepted : 0,
-          ambiguousOrder: !!main.ambiguousDate && date === main.ambiguousDate
+          byContext: r ? r.byContext : zero(), newlyAccepted: r ? r.newlyAccepted : 0
         };
       });
 
@@ -608,21 +561,10 @@
         evaluation, window: ew, today, future, elapsedDays, remainingDays,
         daysSinceAnnouncement: ann ? Math.max(0, U.daysBetween(ann.date, today < evaluation.date ? today : evaluation.date)) : null,
         leftCensored, generalPracticeOnly: true,
-        class: cls, strictClass, thirds,
+        class: cls, thirds,
         lastMinute: { startDate: lmStart, endDate: main.endDate, attempts: lmAttempts, activeStudents: lmStudents.size },
         calendar
       };
-    }
-
-    function sensitivity(studentId, w, gaps) {
-      const list = gaps || [15, 30, 45];
-      const { allowanceMinutes } = clusterParams();
-      return list.map((gapMinutes) => {
-        const clipped = clippedClusters(studentId, w, { gapMinutes, allowanceMinutes });
-        const m = { total: 0, inside: 0, outside: 0, unknown: 0 };
-        for (const c of clipped) for (const k of CTX) { m[k] += c.alloc[k]; m.total += c.alloc[k]; }
-        return { gapMinutes, clusters: clipped.length, modelledSeconds: m };
-      });
     }
 
     function dataCoverage() {
@@ -637,11 +579,11 @@
     return {
       config: cfg, dataset: ds, preferences: P,
       classOf, studentIds, attempts, outcomes, clusters, summary, classSummary,
-      evaluationAnalysis, sensitivity, dataCoverage,
+      evaluationAnalysis, dataCoverage,
       lessonInfo, displayName: (id) => displayName(students[id]) || id,
       exerciseTitle: (id) => (exercises[id] && exercises[id].title) || id
     };
   }
 
-  DD.analytics = { createEngine, DEFAULT_PREFERENCES };
+  DD.analytics = { createEngine };
 })(globalThis.DD = globalThis.DD || {});

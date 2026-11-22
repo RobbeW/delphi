@@ -1,17 +1,7 @@
-/* Importeren: ZIP-export (primair), validatiesamenvatting, klaskoppeling, CSV met kolomkoppeling (secundair). */
+/* Importeren: ZIP-export, Planner-export, validatiesamenvatting en klaskoppeling. */
 (function (DD) {
   'use strict';
 
-  const CSV_FIELDS = [
-    { key: 'student', label: 'Leerling-ID', required: true, guess: ['id', 'student_id', 'student', 'leerling'] },
-    { key: 'exercise', label: 'Oefening-ID', required: true, guess: ['exercise_id', 'oefening_id', 'exercise'] },
-    { key: 'submission', label: 'Inzending-ID', required: true, guess: ['submission_id', 'inzending_id', 'submission'] },
-    { key: 'timestamp', label: 'Tijdstip', required: true, guess: ['created_at', 'timestamp', 'tijdstip'] },
-    { key: 'status', label: 'Status', required: true, guess: ['status', 'resultaat'] },
-    { key: 'title', label: 'Titel (optioneel)', required: false, guess: ['name_nl', 'title', 'titel'] },
-    { key: 'name', label: 'Naam (optioneel)', required: false, guess: ['full_name', 'name', 'naam'] },
-    { key: 'labels', label: 'Klas (optioneel)', required: false, guess: ['labels', 'label', 'klas'] }
-  ];
 
 
   const num = (x) => (Array.isArray(x) ? x.length : (Number(x) || 0));
@@ -176,127 +166,6 @@
         !s.done && s.go ? h('button', { type: 'button', class: 'btn step-go', onClick: () => app.navigate(s.go[0], s.go[1]) }, 'Invullen') : null))));
   }
 
-  /* ---------- CSV met kolomkoppeling ---------- */
-  function guessColumn(header, guesses) {
-    const normalised = header.map(norm);
-    for (const g of guesses) {
-      const idx = normalised.indexOf(g);
-      if (idx >= 0) return header[idx];
-    }
-    return '';
-  }
-
-  function csvDetails(app) {
-    const h = DD.util.h;
-    const st = { header: null, rows: null, fileName: '' };
-    const errorSlot = h('div', { class: 'import-errors' });
-    const mapSlot = h('div', null);
-    const previewSlot = h('div', null);
-    const needSlot = h('p', { class: 'muted', 'aria-live': 'polite' });
-    const selects = {};
-    let importBtn = null;
-
-    function currentMapping() {
-      const m = {};
-      for (const f of CSV_FIELDS) {
-        const sel = selects[f.key];
-        if (sel && sel.value) m[f.key] = sel.value;
-      }
-      return m;
-    }
-
-    function renderPreview(m) {
-      clear(previewSlot);
-      const cols = CSV_FIELDS.filter((f) => m[f.key]);
-      if (!cols.length || !st.rows) return;
-      const head = h('tr', null, cols.map((f) => h('th', { scope: 'col' }, f.label)));
-      const body = st.rows.slice(0, 5).map((r) => h('tr', null, cols.map((f) => h('td', null, r[m[f.key]] || ''))));
-      const table = h('table', { class: 'table' },
-        h('caption', { class: 'sr-only' }, 'Voorbeeld van de eerste vijf rijen met de gekoppelde kolommen'),
-        h('thead', null, head),
-        h('tbody', null, body));
-      previewSlot.appendChild(h('div', { class: 'table-wrap' }, table));
-    }
-
-    function refresh() {
-      const m = currentMapping();
-      const missing = CSV_FIELDS.filter((f) => f.required && !m[f.key]).map((f) => f.label);
-      needSlot.textContent = missing.length
-        ? 'Koppel nog: ' + missing.join(', ')
-        : 'Klaar om te importeren.';
-      if (importBtn) importBtn.disabled = missing.length > 0;
-      renderPreview(m);
-    }
-
-    async function doImport() {
-      clear(errorSlot);
-      try {
-        const dataset = await DD.importer.fromMappedCsv(st.rows, currentMapping(), { sourceName: st.fileName });
-        app.setDataset(dataset);
-        app.toast('CSV-import voltooid.', 'info');
-      } catch (err) {
-        errorSlot.appendChild(caveat('De CSV-import is mislukt. ' + errorText(err)));
-      }
-    }
-
-    function buildMapping() {
-      clear(mapSlot);
-      for (const k of Object.keys(selects)) delete selects[k];
-      const fields = CSV_FIELDS.map((f) => {
-        const guess = guessColumn(st.header, f.guess);
-        const sel = h('select', { id: 'map-' + f.key, onChange: refresh },
-          h('option', { value: '' }, '\u2014 kolom \u2014'),
-          st.header.map((c) => h('option', { value: c, selected: c === guess }, c)));
-        selects[f.key] = sel;
-        return h('label', { class: 'field' }, h('span', null, f.label), sel);
-      });
-      importBtn = h('button', { type: 'button', class: 'btn btn-primary', onClick: doImport }, 'CSV importeren');
-      mapSlot.appendChild(h('div', { class: 'form-grid csv-map' }, fields));
-      mapSlot.appendChild(needSlot);
-      mapSlot.appendChild(previewSlot);
-      mapSlot.appendChild(importBtn);
-      refresh();
-    }
-
-    async function onFile(file) {
-      clear(errorSlot);
-      clear(mapSlot);
-      clear(previewSlot);
-      st.rows = null;
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = DD.csv.parse(text);
-        if (!parsed.rows || !parsed.rows.length) {
-          errorSlot.appendChild(caveat('Geen datarijen in dit bestand.'));
-          return;
-        }
-        st.header = parsed.header;
-        st.rows = parsed.rows;
-        st.fileName = file.name;
-        const errs = parsed.errors || [];
-        if (errs.length) {
-          errorSlot.appendChild(caveat(`${errs.length} regel(s) met opmaakfout (eerste: regel ${errs[0].line}: ${errs[0].message}).`));
-        }
-        buildMapping();
-      } catch (err) {
-        errorSlot.appendChild(caveat('Het CSV-bestand kon niet worden gelezen. ' + errorText(err)));
-      }
-    }
-
-    const input = h('input', {
-      type: 'file', id: 'csv-input', accept: '.csv,text/csv',
-      onChange: (e) => onFile(e.target.files && e.target.files[0])
-    });
-
-    return h('details', { class: 'card csv-details' },
-      h('summary', null, 'CSV importeren (kolommen koppelen)'),
-      h('label', { class: 'field', for: 'csv-input' }, h('span', null, 'CSV-bestand')),
-      input,
-      errorSlot,
-      mapSlot);
-  }
-
   /* ---------- Weergave ---------- */
   function render(container, ctx) {
     const h = DD.util.h;
@@ -318,7 +187,7 @@
       if (planner) root.append(planner);
       root.append(dropZone(app, false), nextStepsCard(state, app));
     }
-    root.append(privacyBox(app, !!ds), csvDetails(app));
+    root.append(privacyBox(app, !!ds));
     container.appendChild(root);
   }
 

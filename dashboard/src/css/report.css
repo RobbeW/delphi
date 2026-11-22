@@ -6,10 +6,6 @@
 .v-report .report-controls select { width: 100%; font: inherit; padding: .4rem .55rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--text); min-width: 0; }
 .v-report .report-controls fieldset { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .75rem .6rem; margin: 0 0 .75rem; min-width: 0; }
 .v-report .report-controls legend { font-weight: 600; color: var(--ink); padding: 0 .3rem; font-size: .9rem; }
-.v-report .report-option { display: flex; gap: .5rem; align-items: flex-start; margin: .35rem 0; font-size: .92rem; cursor: pointer; }
-.v-report .report-option input { margin-top: .25rem; }
-.v-report .report-option small { display: block; color: var(--muted); font-size: .8rem; }
-.v-report .report-option input:disabled, .v-report .report-option input:disabled + span { opacity: .55; cursor: not-allowed; }
 .v-report .report-controls > .muted { font-size: .85rem; }
 .v-report .report-preview { display: flex; flex-direction: column; align-items: center; gap: .75rem; min-width: 0; }
 .v-report .report-preview > .caveat { width: 100%; margin: 0; }

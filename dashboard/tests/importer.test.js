@@ -102,13 +102,6 @@ test('two students with the same name stay separate', () => {
   assert.equal(Object.keys(ds.students).length, 2);
 });
 
-test('fromMappedCsv', () => {
-  const ds = I.fromMappedCsv([{ stu: 'x', ex: 'e', sub: '1', ts: '2026-10-19 11:00:00', st: 'wrong', t: 'T' }],
-    { student: 'stu', exercise: 'ex', submission: 'sub', timestamp: 'ts', status: 'st', title: 't' });
-  assert.equal(ds.attempts[0].status, 'incorrect_result');
-  assert.equal(ds.exercises.e.title, 'T');
-});
-
 test('fromArchive with fake archive', async (t) => {
   if (!globalThis.DD.csv) return t.skip('csv.js ontbreekt');
   const csv = 'filename,id,labels,status,submission_id,name_nl,exercise_id,created_at,full_name\n' +

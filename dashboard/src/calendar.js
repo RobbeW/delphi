@@ -4,20 +4,18 @@
 
   const U = DD.util;
 
-  const PREFERENCE_LIMITS = {
-    practice_window_days: { min: 7, max: 90, default: 28 },
-    evaluation_lookback_days: { min: 7, max: 90, default: 21 },
-    suggested_practice_days_per_week: { min: 1, max: 7, default: 3 },
-    minimum_days_for_revisit: { min: 1, max: 21, default: 2 },
-    last_minute_window_days: { min: 1, max: 7, default: 2 },
-    cluster_gap_minutes: { min: 5, max: 120, default: 30 },
-    pre_first_submission_allowance_minutes: { min: 0, max: 15, default: 5 }
-  };
-  const BOOL_PREFS = { activity_span_enabled: true, include_activity_span_on_pdf: true };
+  /** Vaste analyseparameters (README, "Begrippen"). Niet instelbaar. */
+  const PARAMS = Object.freeze({
+    practice_window_days: 28,                    // periode zonder toets
+    evaluation_lookback_days: 21,                // periode voor een toets zonder aankondigingsdatum
+    minimum_days_for_revisit: 2,                 // teruggekeerd = op minstens zoveel datums ingediend
+    last_minute_window_days: 2,                  // laatste dagen voor de toets
+    cluster_gap_minutes: 30,                     // nieuwe sessie na een langere pauze
+    pre_first_submission_allowance_minutes: 5    // werk voor de eerste inzending van een sessie
+  });
   const EXCEPTION_TYPES = {
     holiday: 'Vrije dag', cancelled: 'Les geschrapt', additional_lesson: 'Extra les', rescheduled: 'Verplaatste les'
   };
-  const EVAL_STATUSES = ['upcoming', 'completed', 'cancelled'];
 
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
@@ -38,21 +36,8 @@
   };
 
   /* ---------- Config ---------- */
-  function limitsForExport() {
-    const o = {};
-    for (const [k, v] of Object.entries(PREFERENCE_LIMITS)) o[k] = { min: v.min, max: v.max };
-    return o;
-  }
-  function defaultPreferences() {
-    const p = {};
-    for (const [k, v] of Object.entries(PREFERENCE_LIMITS)) p[k] = v.default;
-    return Object.assign(p, BOOL_PREFS);
-  }
   function defaultConfig() {
-    return {
-      version: 4, classes: [], slots: [], exceptions: [], evaluations: [],
-      preferences: defaultPreferences(), preference_limits: limitsForExport()
-    };
+    return { version: 5, classes: [], slots: [], exceptions: [], evaluations: [] };
   }
 
   function cleanText(v, warnings, where) {
@@ -75,7 +60,7 @@
       warnings.push('De instellingen konden niet gelezen worden; standaardwaarden worden gebruikt.');
       return { config: cfg, warnings };
     }
-    const known = ['version', 'classes', 'slots', 'exceptions', 'evaluations', 'preferences', 'preference_limits'];
+    const known = ['version', 'classes', 'slots', 'exceptions', 'evaluations', 'preferences', 'preference_limits']; // oude velden worden stil genegeerd
     for (const k of Object.keys(src)) {
       if (known.includes(k)) continue;
       if (PERSONAL_KEY_RE.test(k)) warnings.push('Veld "' + k + '" lijkt persoonsgegevens te bevatten en is niet overgenomen.');
@@ -135,40 +120,13 @@
 
     (Array.isArray(src.evaluations) ? src.evaluations : []).forEach((e, i) => {
       if (!isObj(e)) { warnings.push('Evaluatie ' + (i + 1) + ' is ongeldig en overgeslagen.'); return; }
-      const dur = Number(e.duration_minutes);
-      const log = [];
-      for (const l of Array.isArray(e.change_log) ? e.change_log : []) {
-        if (isObj(l) && Number.isFinite(Number(l.at))) {
-          log.push({ at: Number(l.at), field: str(l.field), from: l.from == null ? '' : str(l.from), to: l.to == null ? '' : str(l.to) });
-        }
-      }
       cfg.evaluations.push({
         evaluation_id: mkId(e.evaluation_id, 'eval'), class_id: str(e.class_id),
         title: cleanText(e.title, warnings, 'Evaluatie ' + (i + 1)), date: normDate(e.date),
-        start_time: normTime(e.start_time), duration_minutes: dur > 0 && Number.isFinite(dur) ? Math.round(dur) : null,
-        internal_planned_on: normDate(e.internal_planned_on), announcement_date: normDate(e.announcement_date),
-        announcement_time: normTime(e.announcement_time),
-        status: EVAL_STATUSES.includes(e.status) ? e.status : 'upcoming', change_log: log
+        announcement_date: normDate(e.announcement_date)
       });
     });
 
-    const sp = isObj(src.preferences) ? src.preferences : {};
-    for (const [k, lim] of Object.entries(PREFERENCE_LIMITS)) {
-      if (sp[k] == null || sp[k] === '') continue;
-      const n0 = Number(sp[k]);
-      if (!Number.isFinite(n0)) {
-        warnings.push('Voorkeur "' + k + '" is geen getal; standaardwaarde ' + lim.default + ' gebruikt.');
-        continue;
-      }
-      const n = Math.round(n0);
-      const c = Math.min(lim.max, Math.max(lim.min, n));
-      if (c !== n) warnings.push('Voorkeur "' + k + '" (' + n + ') lag buiten de grenzen en is aangepast naar ' + c + '.');
-      cfg.preferences[k] = c;
-    }
-    for (const k of Object.keys(BOOL_PREFS)) {
-      if (typeof sp[k] === 'boolean') cfg.preferences[k] = sp[k];
-      else if (sp[k] === 'true' || sp[k] === 'false') cfg.preferences[k] = sp[k] === 'true';
-    }
     return { config: cfg, warnings };
   }
 
@@ -183,18 +141,8 @@
   function evaluationChecks(ev) {
     const out = [];
     if (!ev || !ev.date) return out;
-    if (ev.announcement_date) {
-      if (ev.announcement_date > ev.date) {
-        out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum mag niet later zijn dan de evaluatiedatum.' });
-      } else if (ev.announcement_date === ev.date && ev.announcement_time && ev.start_time) {
-        const a = toMin(ev.announcement_time), s = toMin(ev.start_time);
-        if (a != null && s != null && a >= s) {
-          out.push({ level: 'error', field: 'announcement_time', message_nl: 'Op dezelfde dag moet het aankondigingsuur vóór het beginuur van de evaluatie liggen.' });
-        }
-      }
-    }
-    if (ev.internal_planned_on && ev.internal_planned_on > ev.date) {
-      out.push({ level: 'error', field: 'internal_planned_on', message_nl: 'De interne planningsdatum mag niet later zijn dan de evaluatiedatum.' });
+    if (ev.announcement_date && ev.announcement_date >= ev.date) {
+      out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum moet vóór de toetsdatum liggen.' });
     }
     return out;
   }
@@ -383,80 +331,38 @@
       startMs: startDate ? U.startOfDay(startDate) : null,
       endMs: endDate ? U.startOfDay(U.addDays(endDate, 1)) : null,
       label_nl: o.label_nl || (startDate && endDate ? 'Periode ' + U.fmtDate(startDate) + ' – ' + U.fmtDate(endDate) : 'Periode'),
-      provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-      evaluation_id: null, notes_nl: []
+      evaluation_id: o.evaluation_id || null
     };
   }
 
-  function evaluationWindow(evaluation, preferences) {
+
+  /**
+   * Periode voor een toets: van de aankondigingsdatum (inclusief) tot en met de dag vóór de toets.
+   * Zonder aankondigingsdatum: de `evaluation_lookback_days` dagen vóór de toets.
+   */
+  function evaluationWindow(evaluation) {
     const ev = evaluation || {};
-    const prefs = Object.assign(defaultPreferences(), preferences || {});
-    const lookbackDays = Math.max(1, Math.round(Number(prefs.evaluation_lookback_days) || 21));
     const validation = evaluationChecks(ev).map((v) => ({ level: v.level, message_nl: v.message_nl }));
-    const dateOnly = !ev.start_time;
-    const out = {
-      evaluation_id: ev.evaluation_id || null, dateOnlyEvaluation: dateOnly, cutoffMs: null, lastIncludedDate: null,
-      lookback: null, announcement: null, report: null, validation
-    };
+    const out = { evaluation_id: ev.evaluation_id || null, cutoffMs: null, lastIncludedDate: null, announcement: null, window: null, validation };
     if (!ev.date) {
       validation.push({ level: 'error', message_nl: 'Een evaluatie heeft een datum nodig.' });
       return out;
     }
-    out.cutoffMs = dateOnly ? U.startOfDay(ev.date) : U.localToEpoch(ev.date, ev.start_time);
-    out.lastIncludedDate = dateOnly ? U.addDays(ev.date, -1) : ev.date;
-
-    const lbStart = U.addDays(out.lastIncludedDate, -(lookbackDays - 1));
-    out.lookback = {
-      kind: 'evaluation', startDate: lbStart, endDate: out.lastIncludedDate,
-      startMs: U.startOfDay(lbStart), endMs: out.cutoffMs,
-      label_nl: 'Laatste ' + lookbackDays + ' dagen voor de evaluatie',
-      provisional: false, ambiguousDate: null, strictStartMs: null, strictExclusive: false,
-      evaluation_id: out.evaluation_id, notes_nl: []
-    };
-
-    if (!ev.announcement_date) return out;
-    const annTimed = !!ev.announcement_time;
-    const annDate = ev.announcement_date;
-    out.announcement = {
-      date: annDate, time: annTimed ? ev.announcement_time : null, dateOnly: !annTimed,
-      ambiguousDate: annTimed ? null : annDate
-    };
-    const notes = [];
-    let startMs, strictStartMs, strictExclusive, provisional, label;
-    if (annTimed) {
-      startMs = U.localToEpoch(annDate, ev.announcement_time);
-      strictStartMs = startMs; strictExclusive = true; provisional = false;
-      label = 'Rapportperiode vanaf aankondiging (' + U.fmtDate(annDate) + ' ' + ev.announcement_time + ')';
-    } else {
-      startMs = U.startOfDay(annDate);
-      strictStartMs = U.startOfDay(U.addDays(annDate, 1)); strictExclusive = false; provisional = true;
-      label = 'Rapportperiode vanaf aankondigingsdatum (inclusief, tijdstip onbekend)';
-      notes.push('Dag van aankondiging: volgorde onbekend');
-    }
-    if (startMs >= out.cutoffMs) notes.push('Het rapportvenster is leeg: de aankondiging valt niet vóór de evaluatie.');
-    out.report = {
-      kind: 'evaluation', startDate: annDate, endDate: out.lastIncludedDate,
-      startMs, endMs: out.cutoffMs, label_nl: label, provisional,
-      ambiguousDate: annTimed ? null : annDate, strictStartMs, strictExclusive,
-      evaluation_id: out.evaluation_id, notes_nl: notes
-    };
+    out.cutoffMs = U.startOfDay(ev.date);
+    out.lastIncludedDate = U.addDays(ev.date, -1);
+    const announced = !!ev.announcement_date && ev.announcement_date < ev.date;
+    if (announced) out.announcement = { date: ev.announcement_date };
+    const startDate = announced ? ev.announcement_date : U.addDays(out.lastIncludedDate, -(PARAMS.evaluation_lookback_days - 1));
+    out.window = reportWindow({
+      kind: 'evaluation', startDate, endDate: out.lastIncludedDate, evaluation_id: out.evaluation_id,
+      label_nl: announced ? 'Van de aankondiging tot de toets' : 'Laatste ' + PARAMS.evaluation_lookback_days + ' dagen voor de toets'
+    });
     return out;
   }
 
-  /** Zet `field` op `newValue` en voegt een change_log-regel toe als de waarde verschilt. */
-  function logEvaluationChange(evaluation, field, newValue) {
-    if (!evaluation) return;
-    const from = evaluation[field] == null ? '' : evaluation[field];
-    const to = newValue == null ? '' : newValue;
-    if (String(from) === String(to)) return;
-    evaluation[field] = newValue;
-    if (!Array.isArray(evaluation.change_log)) evaluation.change_log = [];
-    evaluation.change_log.push({ at: Date.now(), field, from, to });
-  }
-
   DD.calendar = {
-    PREFERENCE_LIMITS, EXCEPTION_TYPES,
+    PARAMS, EXCEPTION_TYPES,
     defaultConfig, normaliseConfig, validateConfig, timetableKnown, lessonIntervals, classifyMs,
-    allocateInterval, reportWindow, evaluationWindow, logEvaluationChange, invalidate
+    allocateInterval, reportWindow, evaluationWindow, invalidate
   };
 })(globalThis.DD = globalThis.DD || {});

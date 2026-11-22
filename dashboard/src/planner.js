@@ -151,7 +151,6 @@
    */
   function applyToConfig(config, proposal, selection) {
     const res = { classes: 0, slots: 0, evaluations: 0, holidays: 0, skipped: 0 };
-    const today = U.todayDate();
     const classFor = (code) => {
       let c = config.classes.find((x) => lower(x.class_code) === lower(code) || lower(x.class_id) === lower(code));
       if (!c) {
@@ -181,9 +180,7 @@
         touched.set(cls.class_id, cls);
         if (config.evaluations.some((x) => x.class_id === cls.class_id && x.date === e.date && lower(x.title) === lower(e.title))) { res.skipped++; continue; }
         config.evaluations.push({
-          evaluation_id: U.uid('eval'), class_id: cls.class_id, title: e.title, date: e.date, start_time: e.start_time,
-          duration_minutes: null, internal_planned_on: '', announcement_date: '', announcement_time: '',
-          status: e.date < today ? 'completed' : 'upcoming', change_log: []
+          evaluation_id: U.uid('eval'), class_id: cls.class_id, title: e.title, date: e.date, announcement_date: ''
         });
         res.evaluations++;
       }

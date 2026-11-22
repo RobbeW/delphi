@@ -38,8 +38,7 @@
         records: rows.length, attempts: 0, placeholders: 0,
         invalidRows: [], missingFiles: [], duplicateSubmissionIds: [], conflictingSubmissionIds: [], multiPathSubmissionIds: [],
         unknownStatuses: {}, timestampsWithoutOffset: 0, firstEventMs: null, lastEventMs: null
-      },
-      archive: null
+      }
     };
     const v = ds.validation;
     const seen = new Map();
@@ -156,24 +155,8 @@
     for (let i = 0; i < rows.length; i += 2000) { progress('rijen controleren', Math.min(i + 2000, rows.length), rows.length); await tick(); }
     const ds = fromRows(rows, { memberNames, sourceName: opts.sourceName || '', archiveMembers: names.length, pythonMembers });
     for (const e of parsed.errors || []) ds.validation.invalidRows.push({ line: e.line, reason_nl: 'CSV-fout: ' + e.message });
-    ds.archive = archive;
     progress('klaar', rows.length, rows.length);
     return ds;
-  }
-
-  function fromMappedCsv(rows, mapping, opts) {
-    const m = mapping || {};
-    const out = rows.map((r) => {
-      const o = {
-        id: r[m.student], exercise_id: r[m.exercise], submission_id: r[m.submission],
-        created_at: r[m.timestamp], status: r[m.status]
-      };
-      if (m.title) o.name_nl = r[m.title];
-      if (m.name) o.full_name = r[m.name];
-      if (m.labels) o.labels = r[m.labels];
-      return o;
-    });
-    return fromRows(out, opts || {});
   }
 
   function applyClassMapping(dataset, config) {
@@ -211,5 +194,5 @@
       .map((l) => ({ label: l, studentCount: dataset.detectedLabels[l], suggested_class_id: 'klas-' + l.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }));
   }
 
-  DD.importer = { fromRows, fromArchive, fromMappedCsv, applyClassMapping, setStudentClass, suggestClasses, STATUS_MAP };
+  DD.importer = { fromRows, fromArchive, applyClassMapping, setStudentClass, suggestClasses, STATUS_MAP };
 })(globalThis.DD = globalThis.DD || {});

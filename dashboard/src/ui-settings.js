@@ -9,9 +9,7 @@
     { id: 'timetables', label: 'Lesrooster' },
     { id: 'calendar_exceptions', label: 'Afwijkingen en vrije dagen' },
     { id: 'evaluations', label: 'Evaluaties' },
-    { id: 'analysis_preferences', label: 'Analysevoorkeuren' },
-    { id: 'data_and_privacy', label: 'Gegevens en privacy' },
-    { id: 'student_report_export', label: 'Leerlingkaart' }
+    { id: 'data_and_privacy', label: 'Gegevens en privacy' }
   ];
 
   const FALLBACK_EXC_TYPES = [
@@ -20,25 +18,6 @@
     { id: 'additional_lesson', label: 'Extra lesmoment' },
     { id: 'rescheduled', label: 'Les verplaatst' }
   ];
-  const FALLBACK_LIMITS = {
-    practice_window_days: { min: 7, max: 90 },
-    evaluation_lookback_days: { min: 7, max: 90 },
-    suggested_practice_days_per_week: { min: 1, max: 7 },
-    minimum_days_for_revisit: { min: 1, max: 21 },
-    last_minute_window_days: { min: 1, max: 7 },
-    cluster_gap_minutes: { min: 5, max: 120 },
-    pre_first_submission_allowance_minutes: { min: 0, max: 15 }
-  };
-  const PREFS = [
-    { key: 'practice_window_days', label: 'Oefenperiode (dagen)', desc: 'Standaardperiode van de overzichten.' },
-    { key: 'evaluation_lookback_days', label: 'Terugblik evaluatie (dagen)', desc: 'Dagen voor de evaluatie die meetellen.' },
-    { key: 'suggested_practice_days_per_week', label: 'Richtlijn oefendagen/week', desc: 'Leeshulp, nooit een score.' },
-    { key: 'minimum_days_for_revisit', label: 'Dagen voor "opnieuw bekeken"', desc: 'Minimum aantal verschillende dagen.' },
-    { key: 'last_minute_window_days', label: 'Laatste dagen (venster)', desc: 'Apart getoond voor de evaluatie.' },
-    { key: 'cluster_gap_minutes', label: 'Clusterpauze (minuten)', desc: 'Maximale pauze binnen een cluster.' },
-    { key: 'pre_first_submission_allowance_minutes', label: 'Marge eerste inzending (min)', desc: 'Veronderstelde marge, één keer per cluster.' }
-  ];
-  const STATUS_NL = { upcoming: 'Gepland', completed: 'Afgelopen', cancelled: 'Geannuleerd' };
   const MAP_STATUS = {
     mapped: ['gekoppeld', 'badge-inside'], ambiguous: ['dubbelzinnig', 'badge-warn'],
     unmapped: ['niet gekoppeld', 'badge-unknown'], excluded: ['uitgesloten', 'badge']
@@ -52,7 +31,7 @@
   const D = {
     cls: null, slot: null, exc: null, ev: null,
     ttClass: '', ttDate: '', copyTo: '', rev: { date: '', errors: [] }, copyBox: { errors: [] },
-    prefErr: {}, privMsg: ''
+    privMsg: ''
   };
   let refreshGrid = null;
   let refreshExcPreview = null;
@@ -85,9 +64,6 @@
     return out.length ? out : FALLBACK_EXC_TYPES;
   }
   const excTypeLabel = (id) => (excTypes().find((x) => x.id === id) || {}).label || id;
-  function limits() {
-    return cfg().preference_limits || (DD.calendar && DD.calendar.PREFERENCE_LIMITS) || FALLBACK_LIMITS;
-  }
 
   function field(label, control, opts) {
     const o = opts || {};
@@ -607,28 +583,14 @@
      Tab: Evaluaties
      ===================================================================== */
   function evDraft() {
-    if (!D.ev) D.ev = { id: null, class_id: '', title: '', date: '', start_time: '', duration: '', status: 'upcoming', internal: '', ann_date: '', ann_time: '', errors: [] };
+    if (!D.ev) D.ev = { id: null, class_id: '', title: '', date: '', ann_date: '', errors: [] };
     if (!D.ev.class_id || !cfg().classes.some((c) => c.class_id === D.ev.class_id)) D.ev.class_id = (cfg().classes.find((c) => !c.archived) || cfg().classes[0] || {}).class_id || '';
     return D.ev;
-  }
-  function logChange(ev, field, value) {
-    if (DD.calendar && typeof DD.calendar.logEvaluationChange === 'function') DD.calendar.logEvaluationChange(ev, field, value);
-    else if ((ev[field] || '') !== (value || '')) { ev.change_log = ev.change_log || []; ev.change_log.push({ at: Date.now(), field, from: ev[field] == null ? '' : ev[field], to: value }); }
-  }
-  const FIELD_NL = { date: 'Datum evaluatie', start_time: 'Starttijd evaluatie', announcement_date: 'Aankondigingsdatum', announcement_time: 'Aankondigingstijdstip', internal_planned_on: 'Intern gepland op' };
-  function changeLogTable(ev) {
-    const log = (ev && ev.change_log) || [];
-    if (!log.length) return h('p', { class: 'muted' }, 'Nog geen wijzigingen.');
-    const show = (f, v) => (v ? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? U.fmtDate(v) : v) : '(leeg)');
-    return h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-      h('thead', null, h('tr', null, ['Gewijzigd op', 'Veld', 'Van', 'Naar'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', null, log.map((l) => h('tr', null, h('td', null, U.fmtDateTime(l.at)), h('td', null, FIELD_NL[l.field] || l.field), h('td', null, show(l.field, l.from)), h('td', null, show(l.field, l.to)))))));
   }
 
   function tabEvaluations() {
     if (!cfg().classes.length) return noClasses();
     const d = evDraft();
-    const original = d.id ? cfg().evaluations.find((e) => e.evaluation_id === d.id) : null;
 
     const submit = (e) => {
       e.preventDefault();
@@ -636,22 +598,12 @@
       if (!d.class_id) d.errors.push('Kies een klas.');
       if (!d.title.trim()) d.errors.push('Vul een titel in.');
       if (!d.date) d.errors.push('Vul de datum in.');
-      if (d.ann_time && !d.ann_date) d.errors.push('Een tijdstip heeft ook een aankondigingsdatum nodig.');
-      const dur = d.duration === '' ? null : Number(d.duration);
-      if (dur != null && (!Number.isFinite(dur) || dur < 1 || dur > 600)) d.errors.push('De duur moet tussen 1 en 600 minuten liggen.');
       if (d.errors.length) { rerender(); return; }
-      const vals = {
-        class_id: d.class_id, title: d.title.trim(), date: d.date, start_time: d.start_time || '', duration_minutes: dur,
-        internal_planned_on: d.internal || '', announcement_date: d.ann_date || '', announcement_time: d.ann_time || '', status: d.status
-      };
+      const vals = { class_id: d.class_id, title: d.title.trim(), date: d.date, announcement_date: d.ann_date || '' };
       const editing = d.id, newId = U.uid('eval');
       apply((c) => {
-        if (editing) {
-          const ev = c.evaluations.find((x) => x.evaluation_id === editing);
-          ev.change_log = ev.change_log || [];
-          for (const f of ['date', 'start_time', 'announcement_date', 'announcement_time', 'internal_planned_on']) logChange(ev, f, vals[f]);
-          Object.assign(ev, vals);
-        } else c.evaluations.push(Object.assign({ evaluation_id: newId, change_log: [] }, vals));
+        if (editing) Object.assign(c.evaluations.find((x) => x.evaluation_id === editing), vals);
+        else c.evaluations.push(Object.assign({ evaluation_id: newId }, vals));
       }, d, () => { D.ev = null; });
     };
 
@@ -661,80 +613,31 @@
       h('div', { class: 'form-grid' },
         field('Klas', sel(d, 'class_id', classOptions(false), null, false), { required: true }),
         field('Titel', inp(d, 'title', 'text', { required: true, 'aria-required': 'true', maxlength: 100 }), { required: true }),
-        field('Datum', inp(d, 'date', 'date', { required: true, 'aria-required': 'true' }), { required: true }),
-        field('Starttijd', inp(d, 'start_time', 'time')),
-        field('Duur (min)', inp(d, 'duration', 'number', { min: 1, max: 600, step: 1, inputmode: 'numeric' })),
-        field('Status', sel(d, 'status', Object.entries(STATUS_NL).map(([v, l]) => ({ value: v, label: l }))), { required: true })),
-      h('div', { class: 'grid-2 st-dategroups' },
-        h('fieldset', { class: 'st-fieldset st-internal' }, h('legend', null, 'Intern gepland op'),
-          field('Datum', inp(d, 'internal', 'date'), { hint: 'Enkel voor jou; niet wat leerlingen hoorden.' })),
-        h('fieldset', { class: 'st-fieldset st-announced' }, h('legend', null, 'Aangekondigd aan de klas op'),
-          h('div', { class: 'form-grid' },
-            field('Datum', inp(d, 'ann_date', 'date'), { hint: 'Leeg laten als onbekend.' }),
-            field('Tijdstip', inp(d, 'ann_time', 'time'))))),
+        field('Toetsdatum', inp(d, 'date', 'date', { required: true, 'aria-required': 'true' }), { required: true }),
+        field('Aangekondigd op', inp(d, 'ann_date', 'date'), { hint: 'Leeg laten als onbekend.' })),
       errorsBox(d),
-      d.id ? h('div', null, h('h4', null, 'Wijzigingslogboek'),
-        changeLogTable(original)) : null,
       h('div', { class: 'toolbar' },
         h('button', { type: 'submit', class: 'btn btn-primary' }, d.id ? 'Opslaan' : 'Toevoegen'),
         d.id ? btn('Annuleren', () => { D.ev = null; rerender(); }) : null));
 
     const evs = cfg().evaluations.slice().sort((a, b) => String(a.date).localeCompare(b.date));
     const list = evs.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
-      h('thead', null, h('tr', null, ['Evaluatie', 'Klas', 'Datum', 'Intern gepland', 'Aangekondigd aan klas', 'Status', 'Acties'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('thead', null, h('tr', null, ['Evaluatie', 'Klas', 'Toetsdatum', 'Aangekondigd op', 'Acties'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', null, evs.map((x) => h('tr', null,
-        h('td', null, x.title, (x.change_log || []).length ? h('details', { class: 'method-note' }, h('summary', null, `Wijzigingen (${x.change_log.length})`), changeLogTable(x)) : null),
+        h('td', null, x.title),
         h('td', null, className(x.class_id)),
-        h('td', null, U.fmtDate(x.date) + (x.start_time ? ' om ' + x.start_time : ' (alleen datum)') + (x.duration_minutes ? `, ${x.duration_minutes} min` : '')),
-        h('td', null, x.internal_planned_on ? U.fmtDate(x.internal_planned_on) : '—'),
-        h('td', null, x.announcement_date ? U.fmtDate(x.announcement_date) + (x.announcement_time ? ' om ' + x.announcement_time : ' (tijdstip onbekend)') : 'onbekend'),
-        h('td', null, h('span', { class: 'badge' + (x.status === 'cancelled' ? ' badge-unknown' : x.status === 'upcoming' ? ' badge-inside' : '') }, STATUS_NL[x.status] || x.status)),
+        h('td', null, U.fmtDate(x.date)),
+        h('td', null, x.announcement_date ? U.fmtDate(x.announcement_date) : 'onbekend'),
         h('td', { class: 'st-actions' },
-          btn('Bewerken', () => { D.ev = { id: x.evaluation_id, class_id: x.class_id, title: x.title || '', date: x.date || '', start_time: x.start_time || '', duration: x.duration_minutes == null ? '' : String(x.duration_minutes), status: x.status || 'upcoming', internal: x.internal_planned_on || '', ann_date: x.announcement_date || '', ann_time: x.announcement_time || '', errors: [] }; rerender(); }),
-          x.status !== 'cancelled' ? btn('Annuleren', () => apply((c) => { c.evaluations.find((y) => y.evaluation_id === x.evaluation_id).status = 'cancelled'; }, { errors: [] })) : null,
+          btn('Bewerken', () => { D.ev = { id: x.evaluation_id, class_id: x.class_id, title: x.title || '', date: x.date || '', ann_date: x.announcement_date || '', errors: [] }; rerender(); }),
           btn('Verwijderen', () => { if (confirmDlg(`Evaluatie "${x.title}" verwijderen?`)) apply((c) => { c.evaluations = c.evaluations.filter((y) => y.evaluation_id !== x.evaluation_id); }, { errors: [] }); }, 'btn-danger')))))))
       : h('div', { class: 'empty' }, 'Nog geen evaluaties.');
 
     const rules = h('details', { class: 'method-note' },
       h('summary', null, 'Meer uitleg'),
-      h('p', null, 'Met een starttijd telt alles ervoor mee; zonder starttijd is de dag ervoor de laatste dag. De aankondiging is een gelegenheid voor de klas, geen bewijs dat elke leerling het hoorde.'));
+      h('p', null, 'De periode loopt van de aankondigingsdatum tot en met de dag vóór de toets. Zonder aankondigingsdatum: de 21 dagen vóór de toets.'));
 
     return h('div', null, list, form, rules, validationNotes('evaluations'));
-  }
-
-  /* =====================================================================
-     Tab: Analysevoorkeuren
-     ===================================================================== */
-  function tabPreferences() {
-    const p = cfg().preferences || {};
-    const lim = limits();
-    const rows = PREFS.map((def) => {
-      const l = lim[def.key] || FALLBACK_LIMITS[def.key];
-      const err = D.prefErr[def.key];
-      return h('label', { class: 'field st-pref' },
-        h('span', null, def.label),
-        h('input', {
-          type: 'number', value: p[def.key], min: l.min, max: l.max, step: 1, inputmode: 'numeric',
-          onChange: (e) => {
-            const n = Number(e.target.value);
-            if (e.target.value === '' || !Number.isInteger(n) || n < l.min || n > l.max) { D.prefErr[def.key] = `Kies een geheel getal van ${l.min} tot en met ${l.max}.`; rerender(); return; }
-            delete D.prefErr[def.key];
-            DD.app.updateConfig((c) => { c.preferences[def.key] = n; });
-          }
-        }),
-        h('span', { class: 'hint' }, `${def.desc} (${l.min}–${l.max})`),
-        err ? h('span', { class: 'field-error', role: 'alert' }, err) : null);
-    });
-    const check = (key, label, desc) => h('div', { class: 'st-pref' },
-      h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!p[key], onChange: (e) => DD.app.updateConfig((c) => { c.preferences[key] = e.target.checked; }) }), ' ', h('strong', null, label)),
-      h('p', { class: 'muted st-checkdesc' }, desc));
-    return h('div', null,
-      h('div', { class: 'card' }, h('h3', null, 'Analysevoorkeuren'), h('div', { class: 'form-grid' }, rows)),
-      h('div', { class: 'card' }, h('h3', null, 'Geschatte activiteitsspanne'),
-        check('activity_span_enabled', 'Activiteitsspanne tonen', 'Een schatting, geen gemeten studietijd of score.'),
-        check('include_activity_span_on_pdf', 'Spanne op leerlingkaart', 'Met voorbehoud, verdeeld per lescontext.')),
-      h('details', { class: 'method-note' }, h('summary', null, 'Meer uitleg'),
-        h('p', null, 'Praktische standaardwaarden, geen gevalideerde grenzen. Clusters zijn geen gemeten studietijd; een richtgetal is nooit een cijfer.')));
   }
 
   /* =====================================================================
@@ -742,31 +645,13 @@
      ===================================================================== */
   function tabPrivacy() {
     const s = DD.state;
-    const fileInput = h('input', {
-      type: 'file', accept: '.json,application/json', class: 'sr-only', id: 'st-import-file', tabindex: '-1',
-      onChange: async (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (!f) return;
-        try {
-          const text = await f.text();
-          DD.app.importSettings(text);
-        } catch (err) {
-          DD.app.toast('Dit bestand is geen geldig instellingenbestand (JSON).', 'error');
-        }
-        e.target.value = '';
-      }
-    });
     return h('div', null,
       h('div', { class: 'card' }, h('h3', null, 'Instellingen bewaren'),
         h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!s.persistConfig, onChange: (e) => DD.app.setPersistConfig(e.target.checked) }), ' ', h('strong', null, 'Instellingen bewaren in deze browser')),
         h('p', { class: 'muted' }, 'Zonder leerlinggegevens; de koppeling wordt nooit bewaard.')),
-      h('div', { class: 'card' }, h('h3', null, 'Export en import'),
+      h('div', { class: 'card' }, h('h3', null, 'Instellingen wissen'),
         h('div', { class: 'toolbar' },
-          btn('Exporteren', () => DD.app.exportSettings(), 'btn-primary'),
-          btn('Importeren', () => fileInput.click()),
-          fileInput,
-          btn('Terugzetten', () => { if (confirmDlg('Alle instellingen terugzetten naar de standaardwaarden?')) DD.app.resetSettings(); }, 'btn-danger')),
-        h('p', { class: 'muted' }, 'Bevat geen leerlinggegevens, wel klas- en evaluatienamen.')),
+          btn('Terugzetten', () => { if (confirmDlg('Alle klassen, lesmomenten en toetsen wissen?')) DD.app.resetSettings(); }, 'btn-danger'))),
       h('div', { class: 'card' }, h('h3', null, 'Leerlinggegevens'),
         h('p', null, s.dataset ? `Geladen uit "${s.dataset.sourceName || 'onbekende bron'}".` : 'Geen leerlinggegevens geladen.'),
         h('div', { class: 'toolbar' },
@@ -775,28 +660,11 @@
   }
 
   /* =====================================================================
-     Tab: Leerlingkaart
-     ===================================================================== */
-  function tabReport() {
-    const p = cfg().preferences || {};
-    const ui = DD.state.ui;
-    return h('div', null,
-      h('div', { class: 'card' }, h('h3', null, 'Leerlingkaart'),
-        h('div', { class: 'st-pref' },
-          h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: !!p.include_activity_span_on_pdf, onChange: (e) => DD.app.updateConfig((c) => { c.preferences.include_activity_span_on_pdf = e.target.checked; }) }), ' ', h('strong', null, 'Activiteitsspanne opnemen'))),
-        h('div', { class: 'st-pref' },
-          h('label', { class: 'st-check' }, h('input', { type: 'checkbox', checked: ui.reportShowName === true, onChange: (e) => DD.app.setState({ reportShowName: e.target.checked }) }), ' ', h('strong', null, 'Naam tonen')),
-          h('p', { class: 'muted st-checkdesc' }, 'Standaard een pseudoniem; alleen voor deze sessie.'))),
-      h('p', { class: 'caveat' }, 'Activiteitsspanne is geen studietijd; buiten lesuren betekent niet automatisch thuis.'),
-      h('p', null, btn('Leerlingkaart PDF', () => DD.app.navigate('report'), null, { disabled: !DD.state.dataset })));
-  }
-
-  /* =====================================================================
      Tabs en view
      ===================================================================== */
   const BUILDERS = {
     classes: tabClasses, timetables: tabTimetables, calendar_exceptions: tabExceptions, evaluations: tabEvaluations,
-    analysis_preferences: tabPreferences, data_and_privacy: tabPrivacy, student_report_export: tabReport
+    data_and_privacy: tabPrivacy
   };
 
   function tabBar(current) {

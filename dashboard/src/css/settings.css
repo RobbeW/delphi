@@ -13,8 +13,6 @@
 .v-settings .st-checkdesc { margin: .15rem 0 .75rem 1.6rem; font-size: .88rem; }
 .v-settings .st-fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: .6rem .9rem .9rem; margin: .75rem 0; min-width: 0; }
 .v-settings .st-fieldset legend { font-weight: 600; padding: 0 .4rem; color: var(--ink); }
-.v-settings .st-internal { background: #FAF8FF; }
-.v-settings .st-announced { border-color: var(--mark-ann); background: #FFFBF0; }
 .v-settings .st-repl { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .5rem; }
 .v-settings .st-preview h4 { margin-top: 0; }
 .v-settings .table th[scope="row"] { background: transparent; position: static; }

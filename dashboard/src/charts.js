@@ -127,7 +127,6 @@
           if (unk) label += `, ${num(unk)} met onbekende lescontext`;
           label += `, ${num(d.newlyAccepted)} voor het eerst correct`;
           if (parts.length) label += ` (${parts.join(', ')})`;
-          if (d.ambiguousOrder) label += '. Volgorde van de inzendingen is onzeker.';
         }
         g.appendChild(S('title', null, label));
         g.appendChild(S('rect', d.isFuture
@@ -147,8 +146,7 @@
         if (d.isLessonDay) g.appendChild(S('rect', { x: 0, y: 0, width: CW, height: 5, rx: 1.5, style: 'fill:var(--lesson-bg);stroke:var(--ink)', 'stroke-width': 0.8 }));
         g.appendChild(S('rect', {
           width: CW, height: CH, rx: 3, fill: 'none',
-          style: d.ambiguousOrder ? 'stroke:var(--mark-ann)' : 'stroke:var(--line)',
-          'stroke-width': d.ambiguousOrder ? 2 : 1, 'stroke-dasharray': d.ambiguousOrder ? '4 2' : null
+          style: 'stroke:var(--line)', 'stroke-width': 1
         }));
         g.appendChild(S('text', { x: 4, y: 17, style: `font-size:11px;${HALO}` }, String(Number(date.slice(8)))));
         if (d.isHoliday) g.appendChild(S('text', { x: CW / 2, y: CH / 2 + 8, 'text-anchor': 'middle', class: 'dd-muted' }, 'vrij'));
@@ -351,76 +349,5 @@
     return svg;
   }
 
-  /* ------------------------------------------------------------------ dayTimeline */
-  function dayTimeline(opts) {
-    const u = DD.util;
-    const o = opts || {};
-    const date = o.date;
-    const lessons = o.lessonIntervals || [];
-    const attempts = o.attempts || [];
-    const clusters = o.clusters || [];
-    const legend = o.legend !== false;
-    const t0 = u.startOfDay(date);
-    const hr = (ms) => (ms - t0) / 3600000;
-    let lo = 7, hi = 22;
-    const ext = (ms) => { if (ms == null) return; const x = hr(ms); lo = Math.min(lo, Math.floor(x)); hi = Math.max(hi, Math.ceil(x)); };
-    lessons.forEach(([s, e]) => { ext(s); ext(e); });
-    attempts.forEach((a) => ext(a.ms));
-    clusters.forEach((c) => { ext(c.assumedStartMs); ext(c.lastMs); });
-    lo = Math.max(0, lo); hi = Math.min(24, Math.max(hi, lo + 1));
-    const W = 720, ML = 100, MR = 14, MT = 14;
-    const PW = W - ML - MR;
-    const X = (ms) => ML + ((Math.min(hi, Math.max(lo, hr(ms))) - lo) / (hi - lo)) * PW;
-    const rowL = MT, rowH = 26, rowC = rowL + rowH + 8, rowA = rowC + rowH + 8;
-    const axisY = rowA + rowH + 6;
-    const nAcc = attempts.filter((a) => a.status === 'accepted').length;
-    const desc = `Tijdlijn van ${u.fmtDate(date)} van ${lo}:00 tot ${hi}:00. ${lessons.length} geplande lesinterval(len), ${clusters.length} oefenblok(ken) en ${attempts.length} inzendingen, waarvan ${nAcc} correct.`;
-    const { svg, id } = root(W, axisY + 40, `Dagverloop ${u.fmtDate(date)}`, desc, 'chart-daytimeline');
-    svg.appendChild(defs(id));
-    for (let h = lo; h <= hi; h++) {
-      const x = ML + ((h - lo) / (hi - lo)) * PW;
-      svg.appendChild(S('line', { x1: x, x2: x, y1: rowL, y2: axisY, class: 'dd-grid' }));
-      svg.appendChild(S('text', { x, y: axisY + 15, 'text-anchor': 'middle', style: 'font-size:11px' }, `${String(h).padStart(2, '0')}:00`));
-    }
-    svg.appendChild(S('line', { x1: ML, x2: W - MR, y1: axisY, y2: axisY, class: 'dd-axis' }));
-    svg.appendChild(S('text', { x: ML - 8, y: rowL + rowH / 2 + 4, 'text-anchor': 'end' }, 'Lessen'));
-    svg.appendChild(S('text', { x: ML - 8, y: rowC + rowH / 2 + 4, 'text-anchor': 'end' }, 'Oefenblokken'));
-    svg.appendChild(S('text', { x: ML - 8, y: rowA + rowH / 2 + 4, 'text-anchor': 'end' }, 'Inzendingen'));
-    lessons.forEach(([s, e]) => {
-      const x1 = X(s), x2 = X(e);
-      svg.appendChild(S('rect', { x: x1, y: rowC - 4, width: Math.max(2, x2 - x1), height: axisY - rowC + 4, style: 'fill:var(--lesson-bg)', 'fill-opacity': 0.5 }));
-      svg.appendChild(S('g', null,
-        S('title', null, `Geplande les ${u.fmtTime(s)}–${u.fmtTime(e)}`),
-        S('rect', { x: x1, y: rowL, width: Math.max(2, x2 - x1), height: rowH, style: 'fill:var(--lesson-bg);stroke:var(--brand)', 'stroke-width': 1 })));
-    });
-    clusters.forEach((c) => {
-      const xa = X(c.assumedStartMs), xf = X(c.firstMs != null ? c.firstMs : c.assumedStartMs), xl = X(c.lastMs);
-      const g = S('g', null, S('title', null, `Oefenblok ${u.fmtTime(c.assumedStartMs)}–${u.fmtTime(c.lastMs)} (eerste inzending ${u.fmtTime(c.firstMs)}; gearceerd deel is de aangenomen aanloop vóór de eerste inzending)`));
-      g.appendChild(S('rect', { x: xa, y: rowC + 4, width: Math.max(2, xl - xa), height: rowH - 8, rx: 3, style: 'fill:var(--ctx-unknown);stroke:var(--ink)', 'stroke-width': 1 }));
-      if (xf > xa) g.appendChild(S('rect', { x: xa, y: rowC + 4, width: xf - xa, height: rowH - 8, rx: 3, fill: `url(#${id}-hatchdark)` }));
-      svg.appendChild(g);
-    });
-    attempts.forEach((a) => {
-      const x = X(a.ms), y = rowA + rowH / 2;
-      const cl = a.context === 'outside' ? 'buiten geplande lesmomenten' : a.context === 'inside' ? 'tijdens geplande lessen' : 'lescontext onbekend';
-      const g = S('g', null, S('title', null, `${u.fmtTime(a.ms)}: ${u.statusLabel(a.status)} (${cl})`));
-      if (a.status === 'accepted') g.appendChild(S('circle', { cx: x, cy: y, r: 5, style: 'fill:var(--st-accepted);stroke:#fff', 'stroke-width': 1 }));
-      else g.appendChild(S('path', { d: `M${x - 4},${y - 4} L${x + 4},${y + 4} M${x - 4},${y + 4} L${x + 4},${y - 4}`, fill: 'none', style: 'stroke:var(--st-error)', 'stroke-width': 2.2, 'stroke-linecap': 'round' }));
-      svg.appendChild(g);
-    });
-    if (legend) {
-      const items = [
-        { label: 'Geplande les', shape: () => [S('rect', { width: 14, height: 14, style: 'fill:var(--lesson-bg);stroke:var(--brand)' })] },
-        { label: 'Oefenblok (gearceerd = aangenomen aanloop)', shape: () => [S('rect', { width: 14, height: 14, style: 'fill:var(--ctx-unknown)' }), S('rect', { width: 14, height: 14, fill: `url(#${id}-hatchdark)` })] },
-        { label: 'Correct (cirkel)', shape: () => [S('circle', { cx: 7, cy: 7, r: 5, style: 'fill:var(--st-accepted)' })] },
-        { label: 'Fout (kruisje)', shape: () => [S('path', { d: 'M3,3 L11,11 M3,11 L11,3', fill: 'none', style: 'stroke:var(--st-error)', 'stroke-width': 2.2 })] }
-      ];
-      const lg = legendItems(id, items, 4, axisY + 26, W);
-      svg.appendChild(lg.g);
-      svg.setAttribute('viewBox', `0 0 ${W} ${axisY + 26 + lg.height + 4}`);
-    }
-    return svg;
-  }
-
-  DD.charts = { calendar, stackedWeeks, contextBar, distribution, dayTimeline };
+  DD.charts = { calendar, stackedWeeks, contextBar, distribution };
 })(globalThis.DD = globalThis.DD || {});

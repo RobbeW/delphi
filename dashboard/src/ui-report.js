@@ -1,4 +1,4 @@
-/* Leerlingkaart als PDF: keuze van precies één leerling, voorbeeld, PDF-download en afdrukken (CONTRACTS.md §6, §8). */
+/* Leerlingkaart: keuze van precies één leerling, voorbeeld en afdrukken. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -7,10 +7,7 @@
   const SHEET_W = 794;
   const SHEET_H = 1123;
 
-  const WARNING_NL = 'Geen gemeten studietijd; buiten lesuren is niet noodzakelijk thuis.';
-  const PROVISIONAL_NL = 'Voorlopig: tijdstip aankondiging onbekend';
   const BUILD_ERROR_NL = 'Kaart kon niet worden opgebouwd.';
-  const PDF_ERROR_NL = 'PDF maken mislukt.';
   const PRINT_ERROR_NL = 'Afdrukken mislukt.';
 
   // Houdt bij welk voorbeeldblad moet worden geschaald bij een wijziging van de vensterbreedte.
@@ -32,24 +29,8 @@
     return (st && st.name) || id;
   }
 
-  function selectedEvaluation(s) {
-    if (s.ui.windowMode !== 'evaluation') return null;
-    return (s.config.evaluations || []).find((e) => e.evaluation_id === s.ui.evaluationId) || null;
-  }
-
-  function spanAvailable(s) {
-    return !s.config.preferences || s.config.preferences.activity_span_enabled !== false;
-  }
-
-  function spanChecked(s) {
-    if (!spanAvailable(s)) return false;
-    if (typeof s.ui.reportIncludeSpan === 'boolean') return s.ui.reportIncludeSpan;
-    return !!(s.config.preferences && s.config.preferences.include_activity_span_on_pdf !== false);
-  }
-
-  function lensOf(s) {
-    const l = s.ui.reportLens || {};
-    return { inside: l.inside !== false, outside: l.outside !== false };
+  function selectedEvaluation() {
+    return DD.app.currentEvaluation();
   }
 
   function emptyNoData(app) {
@@ -62,16 +43,6 @@
     return U.h('div', { class: 'empty' },
       U.h('p', null, text),
       U.h('button', { type: 'button', class: 'btn', onClick: () => app.navigate('settings') }, 'Naar Instellingen'));
-  }
-
-  function downloadPdf(model) {
-    try {
-      const bytes = DD.report.renderPdf(model);
-      U.download(DD.report.filename(model), bytes, 'application/pdf');
-    } catch (err) {
-      console.error(err);
-      DD.app.toast(PDF_ERROR_NL, 'error');
-    }
   }
 
   function printCard(html) {
@@ -137,11 +108,8 @@
     }
 
     const studentId = ids.includes(s.ui.studentId) ? s.ui.studentId : ids[0];
-    const showName = !!s.ui.reportShowName;
-    const span = spanChecked(s);
-    const lens = lensOf(s);
     const win = app.currentWindow();
-    const evaluation = selectedEvaluation(s);
+    const evaluation = selectedEvaluation();
 
     // Model en voorbeeld: fouten worden getoond als Nederlandse melding, nooit als ruwe foutmelding.
     let model = null;
@@ -151,11 +119,7 @@
       model = DD.report.buildCardModel(s.engine, {
         studentId,
         window: win,
-        evaluation,
-        showName,
-        pseudonym: null,
-        includeActivitySpan: span,
-        lens: { inside: lens.inside, outside: lens.outside }
+        evaluation
       });
       html = DD.report.renderPrintHtml(model);
     } catch (err) {
@@ -164,7 +128,6 @@
       model = null;
       html = null;
     }
-    const provisional = !!(win && win.provisional) || !!(model && model.provisional);
 
     // Bedieningselementen
     const studentSelect = U.h('select', {
@@ -172,39 +135,8 @@
       onChange: (e) => app.setState({ studentId: e.target.value })
     }, ids.map((id) => U.h('option', { value: id, selected: id === studentId }, studentName(s, id))));
 
-    const nameMode = (value, label, checked) => U.h('label', { class: 'report-option' },
-      U.h('input', {
-        type: 'radio', name: 'report-name-mode', value, checked,
-        onChange: () => app.setState({ reportShowName: value === 'name' })
-      }),
-      U.h('span', null, label));
-
-    const spanOn = spanAvailable(s);
-    const spanBox = U.h('input', {
-      type: 'checkbox', id: 'report-span', checked: span, disabled: !spanOn,
-      onChange: (e) => app.setState({ reportIncludeSpan: e.target.checked })
-    });
-
-    const lensBox = (key, label, checked) => U.h('label', { class: 'report-option' },
-      U.h('input', {
-        type: 'checkbox', checked,
-        onChange: (e) => app.setState({ reportLens: Object.assign({}, lens, { [key]: e.target.checked }) })
-      }),
-      U.h('span', null, label));
-
     const controls = U.h('div', { class: 'card report-controls' },
-      U.h('label', { class: 'field' }, U.h('span', null, 'Leerling'), studentSelect),
-      U.h('fieldset', null,
-        U.h('legend', null, 'Weergave'),
-        nameMode('pseudonym', 'Pseudoniem', !showName),
-        nameMode('name', 'Naam', showName)),
-      U.h('fieldset', null,
-        U.h('legend', null, 'Opties'),
-        U.h('label', { class: 'report-option' }, spanBox,
-          U.h('span', null, 'Activiteitsspanne', spanOn ? null : U.h('small', null, ' (uit)'))),
-        lensBox('inside', 'Tijdens lessen', lens.inside),
-        lensBox('outside', 'Buiten lessen', lens.outside))
-    );
+      U.h('label', { class: 'field' }, U.h('span', null, 'Leerling'), studentSelect));
 
     // Voorbeeld
     const sheet = U.h('div', { class: 'report-sheet' });
@@ -220,15 +152,10 @@
       sheet,
       U.h('div', { class: 'toolbar report-actions' },
         U.h('button', {
-          type: 'button', class: 'btn btn-primary', disabled: !model,
-          onClick: () => downloadPdf(model)
-        }, 'PDF downloaden'),
-        U.h('button', {
-          type: 'button', class: 'btn', disabled: !html,
+          type: 'button', class: 'btn btn-primary', disabled: !html,
           onClick: () => printCard(html)
         }, 'Afdrukken')));
 
-    root.appendChild(U.h('div', { class: 'caveat', role: 'note' }, WARNING_NL));
     root.appendChild(U.h('div', { class: 'report-layout' }, controls, preview));
     container.appendChild(root);
 
@@ -237,5 +164,5 @@
   }
 
   DD.views = DD.views || {};
-  DD.views.report = { label_nl: 'Leerlingkaart PDF', render };
+  DD.views.report = { label_nl: 'Leerlingkaart', render };
 })(globalThis.DD = globalThis.DD || {});

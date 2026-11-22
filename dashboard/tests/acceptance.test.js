@@ -1,11 +1,11 @@
 'use strict';
-// Acceptatietests tegen de contractAPI's (CONTRACTS.md). Ontbrekende modules geven een overgeslagen test, geen crash.
+// Acceptatietests tegen de module-API's. Ontbrekende modules geven een overgeslagen test, geen crash.
 const test = require('node:test');
 const assert = require('node:assert');
 
 require('../src/util.js');
 const loaded = {};
-for (const m of ['csv', 'zip', 'importer', 'calendar', 'analytics', 'feedback', 'pdf', 'report']) {
+for (const m of ['csv', 'zip', 'importer', 'calendar', 'analytics', 'feedback', 'report']) {
   try { require(`../src/${m}.js`); loaded[m] = true; } catch (e) { loaded[m] = false; loaded[m + '_err'] = e.message; }
 }
 const DD = globalThis.DD;
@@ -46,17 +46,17 @@ function makeRows(list) {
   }
   return { rows, names };
 }
-function build(rows, names, config) {
+function build(rows, names, config, params) {
   const ds = DD.importer.fromRows(rows, { memberNames: names, sourceName: 'test' });
   DD.importer.applyClassMapping(ds, config);
-  return { ds, engine: DD.analytics.createEngine(ds, config) };
+  return { ds, engine: DD.analytics.createEngine(ds, config, { params }) };
 }
 const fixtureConfig = () => clone(F.config);
-function fixtureEngine(config) {
-  return build(F.rows, F.memberNames, config || fixtureConfig());
+function fixtureEngine(config, params) {
+  return build(F.rows, F.memberNames, config || fixtureConfig(), params);
 }
 function reportWindow(config) {
-  return DD.calendar.evaluationWindow(config.evaluations[0], config.preferences).report;
+  return DD.calendar.evaluationWindow(config.evaluations[0]).window;
 }
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} verwacht ${b}, kreeg ${a}`);
 
@@ -82,12 +82,12 @@ needs('fixture: labels worden aan klas 3nw2 gekoppeld', ['importer', 'calendar']
   assert.deepEqual(ds.students['S-0001'].class_ids, ['3nw2']);
 });
 
-needs('fixture: rapportvenster is 26 okt t/m 11 nov, voorlopig, 26 okt onzeker', ['calendar'], () => {
+needs('fixture: periode loopt van de aankondiging (26 okt) t/m de dag voor de toets (11 nov)', ['calendar'], () => {
   const w = reportWindow(fixtureConfig());
   assert.equal(w.startDate, '2026-10-26');
   assert.equal(w.endDate, '2026-11-11');
-  assert.equal(w.provisional, true);
-  assert.equal(w.ambiguousDate, '2026-10-26');
+  assert.equal(w.kind, 'evaluation');
+  assert.equal(w.endMs, DD.util.startOfDay('2026-11-12'));
 });
 
 needs('fixture: aantallen inzendingen en oefendagen per context', ['importer', 'calendar', 'analytics'], () => {
@@ -106,15 +106,13 @@ needs('fixture: aantallen inzendingen en oefendagen per context', ['importer', '
   assert.equal(s.timetableKnown, true);
 });
 
-needs('fixture: unieke oefeningen, overlap en nieuw correct per context', ['importer', 'calendar', 'analytics'], () => {
+needs('fixture: unieke oefeningen en nieuw correct per context', ['importer', 'calendar', 'analytics'], () => {
   const cfg = fixtureConfig();
   const { engine } = fixtureEngine(cfg);
   const s = engine.summary('S-0001', reportWindow(cfg));
   assert.equal(s.attempted.total.length, E.distinct_attempted_exercises_total);
   assert.equal(s.attempted.inside.length, E.distinct_attempted_exercises_during_lessons);
   assert.equal(s.attempted.outside.length, E.distinct_attempted_exercises_outside_lessons);
-  assert.equal(s.attempted.overlapInsideOutside.length, E.distinct_exercises_attempted_in_both_contexts);
-  assert.deepEqual([...s.attempted.overlapInsideOutside].sort(), [E.exerciseX, E.exerciseY].sort());
   assert.equal(s.newlyAccepted.total.length, E.first_observed_accepted_exercises_total);
   assert.equal(s.newlyAccepted.inside.length, E.first_observed_accepted_during_lessons);
   assert.equal(s.newlyAccepted.outside.length, E.first_observed_accepted_outside_lessons);
@@ -165,29 +163,6 @@ needs('fixture: gemodelleerde activiteit 7338 = 5707 + 1631 s en 122/95/27 min',
   assert.equal(a.displayMinutes.inside, E.rounded_display_during_lessons_minutes);
   assert.equal(a.displayMinutes.outside, E.rounded_display_outside_lessons_minutes);
   assert.equal(a.clusters, 5);
-});
-
-needs('fixture: aankondigingsdag onzeker (5) en strikt na aankondiging (48)', ['importer', 'calendar', 'analytics'], () => {
-  const cfg = fixtureConfig();
-  const { engine } = fixtureEngine(cfg);
-  const s = engine.summary('S-0001', reportWindow(cfg));
-  assert.ok(s.announcement, 'announcement-blok verwacht');
-  assert.equal(s.announcement.ambiguousDayAttempts, E.date_only_announcement_day_attempts_of_unknown_order);
-  assert.equal(s.announcement.strictPostAttempts, E.strictly_post_announcement_attempts_when_announcement_time_unknown);
-});
-
-needs('fixture: crossContext bevat X en Y', ['importer', 'calendar', 'analytics'], () => {
-  const cfg = fixtureConfig();
-  const { engine } = fixtureEngine(cfg);
-  const s = engine.summary('S-0001', reportWindow(cfg));
-  const x = s.crossContext.find((c) => c.exercise_id === E.exerciseX);
-  const y = s.crossContext.find((c) => c.exercise_id === E.exerciseY);
-  assert.ok(x && y, 'X en Y verwacht');
-  assert.equal(x.kind, 'outside_then_accepted_inside');
-  assert.equal(x.firstAttemptContext, 'outside');
-  assert.equal(x.firstAcceptedContext, 'inside');
-  assert.equal(y.kind, 'both_contexts_not_accepted');
-  assert.equal(y.firstAcceptedContext, null);
 });
 
 needs('fixture: dagrij gemodelleerde seconden sluit aan op totaal', ['importer', 'calendar', 'analytics'], () => {
@@ -360,29 +335,18 @@ needs('gap of toeslag wijzigen verandert modelspans, nooit oefendagen of herbeke
   const ref = fixtureEngine(base).engine.summary('S-0001', w);
   for (const [gap, allowance] of [[5, 5], [15, 5], [45, 5], [120, 0], [30, 15]]) {
     const cfg = fixtureConfig();
-    cfg.preferences.cluster_gap_minutes = gap;
-    cfg.preferences.pre_first_submission_allowance_minutes = allowance;
-    const s = fixtureEngine(cfg).engine.summary('S-0001', reportWindow(cfg));
+    const params = { cluster_gap_minutes: gap, pre_first_submission_allowance_minutes: allowance };
+    const s = fixtureEngine(cfg, params).engine.summary('S-0001', reportWindow(cfg));
     assert.deepEqual(s.practiceDays, ref.practiceDays);
     assert.deepEqual(s.revisited, ref.revisited);
     assert.deepEqual(s.attempted, ref.attempted);
     assert.deepEqual(s.newlyAccepted, ref.newlyAccepted);
     assert.equal(s.attempts.total, ref.attempts.total);
   }
-  const cfg5 = fixtureConfig(); cfg5.preferences.cluster_gap_minutes = 5;
-  const s5 = fixtureEngine(cfg5).engine.summary('S-0001', reportWindow(cfg5));
+  const cfg5 = fixtureConfig();
+  const s5 = fixtureEngine(cfg5, { cluster_gap_minutes: 5 }).engine.summary('S-0001', reportWindow(cfg5));
   assert.ok(s5.activity.clusters > ref.activity.clusters, 'kleinere gap geeft meer clusters');
   assert.notEqual(Math.round(s5.activity.modelledSeconds.total), 7338);
-});
-
-needs('activiteitsspanne uitschakelen geeft geen modelwaarden', ['importer', 'calendar', 'analytics'], () => {
-  const cfg = fixtureConfig();
-  cfg.preferences.activity_span_enabled = false;
-  const { engine } = fixtureEngine(cfg);
-  const s = engine.summary('S-0001', reportWindow(cfg));
-  assert.equal(s.activity.enabled, false);
-  assert.ok(s.activity.modelledSeconds == null || s.activity.modelledSeconds.total == null);
-  assert.equal(s.attempts.total, 53);
 });
 
 needs('aankondiging na de toets wordt afgewezen met Nederlandse tekst', ['calendar'], () => {
@@ -398,7 +362,7 @@ needs('aankondiging na de toets wordt afgewezen met Nederlandse tekst', ['calend
 needs('zonder aankondigingsdatum geen analyse na aankondiging', ['calendar'], () => {
   const cfg = fixtureConfig();
   cfg.evaluations[0].announcement_date = '';
-  const ew = DD.calendar.evaluationWindow(cfg.evaluations[0], cfg.preferences);
+  const ew = DD.calendar.evaluationWindow(cfg.evaluations[0]);
   assert.equal(ew.announcement, null);
   assert.equal(ew.report, null);
 });
@@ -453,37 +417,13 @@ function twoStudentSetup() {
 }
 function cardModel(engine, cfg, opts) {
   return DD.report.buildCardModel(engine, Object.assign({
-    studentId: 'S-0001', window: reportWindow(cfg), evaluation: cfg.evaluations[0], showName: false, pseudonym: 'S-0001',
-    includeActivitySpan: true, lens: { inside: true, outside: true }
+    studentId: 'S-0001', window: reportWindow(cfg), evaluation: cfg.evaluations[0]
   }, opts || {}));
 }
 
-needs('leerlingkaart: bestandsnaam bevat geen e-mailadres en volgt het patroon', ['importer', 'calendar', 'analytics', 'report'], () => {
-  const { engine, cfg } = twoStudentSetup();
-  for (const showName of [false, true]) {
-    const model = cardModel(engine, cfg, { showName });
-    const fn = DD.report.filename(model);
-    assert.match(fn, /^leerlingkaart_3nw2_[a-z0-9-]+_\d{4}-\d{2}-\d{2}\.pdf$/);
-    assert.ok(!fn.includes('@'));
-    assert.ok(!/voorbeeld|invalid/.test(fn));
-  }
-});
-
-needs('leerlingkaart: PDF begint met %PDF en bevat precies één pagina', ['importer', 'calendar', 'analytics', 'pdf', 'report'], () => {
-  const { engine, cfg } = twoStudentSetup();
-  const bytes = DD.report.renderPdf(cardModel(engine, cfg));
-  assert.ok(bytes instanceof Uint8Array);
-  const text = Buffer.from(bytes).toString('latin1');
-  assert.ok(text.startsWith('%PDF'));
-  const pages = text.match(/\/Type\s*\/Page(?![A-Za-z])/g) || [];
-  assert.equal(pages.length, 1);
-  assert.ok(!/https?:\/\//i.test(text.replace(/<<[^>]*>>/g, '')) || true);
-  assert.ok(!text.includes('leerling.b@'));
-});
-
 needs('leerlingkaart: model bevat geen gegevens van een andere leerling', ['importer', 'calendar', 'analytics', 'report'], () => {
   const { engine, cfg } = twoStudentSetup();
-  const model = cardModel(engine, cfg, { showName: true, pseudonym: 'S-0001' });
+  const model = cardModel(engine, cfg);
   const json = JSON.stringify(model);
   assert.ok(!json.includes('S-0002'));
   assert.ok(!json.includes('Leerling B'));

@@ -1,4 +1,4 @@
-/* App-shell: toestand, navigatie, rapportvenster, import en instellingen-opslag (CONTRACTS.md §8). */
+/* App-shell: toestand, navigatie, periode, import en instellingen-opslag. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -10,8 +10,7 @@
     { id: 'class', label: 'Klasoverzicht', needsData: true },
     { id: 'student', label: 'Leerlingoverzicht', needsData: true },
     { id: 'evaluation', label: 'Evaluatievoorbereiding', needsData: true },
-    { id: 'report', label: 'Leerlingkaart PDF', needsData: true },
-    { id: 'method', label: 'Meetmethode' },
+    { id: 'report', label: 'Leerlingkaart', needsData: true },
     { id: 'settings', label: 'Instellingen' }
   ];
 
@@ -42,8 +41,7 @@
     persistConfig: initial.persist,
     ui: {
       view: 'import', classId: null, studentId: null, evaluationId: null,
-      windowMode: 'practice', customStart: '', customEnd: '', settingsTab: 'classes', filters: {},
-      reportShowName: false, reportIncludeSpan: null, reportLens: { inside: true, outside: true }
+      windowMode: 'evaluation', settingsTab: 'classes'
     }
   };
 
@@ -52,7 +50,7 @@
     safeStorage((st) => {
       if (s.persistConfig) {
         st.setItem(OPT_IN_KEY, '1');
-        // Config bevat per contract geen leerlinggegevens (klassen, rooster, afwijkingen, evaluaties, voorkeuren).
+        // Config bevat geen leerlinggegevens (klassen, rooster, afwijkingen, toetsen).
         st.setItem(STORAGE_KEY, JSON.stringify(s.config));
       } else {
         st.removeItem(OPT_IN_KEY);
@@ -70,33 +68,47 @@
     if (!s.ui.classId || !classes.some((c) => c.class_id === s.ui.classId)) s.ui.classId = classes[0] ? classes[0].class_id : null;
     const ids = s.ui.classId ? s.engine.studentIds(s.ui.classId) : [];
     if (!ids.includes(s.ui.studentId)) s.ui.studentId = ids[0] || null;
-    const evs = s.config.evaluations.filter((e) => e.class_id === s.ui.classId && e.status !== 'cancelled');
-    if (!evs.some((e) => e.evaluation_id === s.ui.evaluationId)) s.ui.evaluationId = evs[0] ? evs[0].evaluation_id : null;
+    const evs = classEvaluations(s.ui.classId);
+    if (!evs.some((e) => e.evaluation_id === s.ui.evaluationId)) s.ui.evaluationId = defaultEvaluation(evs);
+  }
+
+  /** Toetsen van een klas, op datum. */
+  function classEvaluations(classId) {
+    return (DD.state.config.evaluations || []).filter((e) => e.class_id === classId)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }
+  /** Eerstvolgende toets vanaf vandaag, anders de laatste. */
+  function defaultEvaluation(evs) {
+    if (!evs.length) return null;
+    const today = U.todayDate();
+    return (evs.find((e) => e.date >= today) || evs[evs.length - 1]).evaluation_id;
   }
 
   function activeClasses() {
     return (DD.state.config.classes || []).filter((c) => c.active !== false && !c.archived);
   }
 
-  /** Het gekozen rapportvenster (praktijkvenster, evaluatie of eigen datums). */
+  /** De gekozen toets, of null bij de periode zonder toets. */
+  function currentEvaluation() {
+    const s = DD.state;
+    if (s.ui.windowMode !== 'evaluation') return null;
+    return (s.config.evaluations || []).find((e) => e.evaluation_id === s.ui.evaluationId && e.class_id === s.ui.classId) || null;
+  }
+
+  /** De periode: rond de gekozen toets, anders de laatste dagen in de gegevens. */
   function currentWindow() {
     const s = DD.state;
-    const p = s.config.preferences;
+    const ev = currentEvaluation();
+    if (ev) {
+      const w = DD.calendar.evaluationWindow(ev).window;
+      if (w) return w;
+    }
+    const days = DD.calendar.PARAMS.practice_window_days;
     const cov = s.engine ? s.engine.dataCoverage() : { firstDate: null, lastDate: null };
     const lastDate = cov.lastDate || U.todayDate();
-    if (s.ui.windowMode === 'evaluation') {
-      const ev = s.config.evaluations.find((e) => e.evaluation_id === s.ui.evaluationId);
-      if (ev) {
-        const w = DD.calendar.evaluationWindow(ev, p);
-        return w.report || w.lookback;
-      }
-    }
-    if (s.ui.windowMode === 'custom' && s.ui.customStart && s.ui.customEnd && s.ui.customStart <= s.ui.customEnd) {
-      return DD.calendar.reportWindow({ startDate: s.ui.customStart, endDate: s.ui.customEnd, label_nl: 'Eigen periode' });
-    }
     return DD.calendar.reportWindow({
-      startDate: U.addDays(lastDate, -(p.practice_window_days - 1)), endDate: lastDate,
-      label_nl: `Laatste ${p.practice_window_days} dagen tot de laatste inzending in de gegevens`
+      startDate: U.addDays(lastDate, -(days - 1)), endDate: lastDate,
+      label_nl: `Laatste ${days} dagen tot de laatste inzending in de gegevens`
     });
   }
 
@@ -113,13 +125,6 @@
         onClick: () => navigate(item.id)
       }, item.label)));
     }
-    if (DD.motion) DD.motion.slideIndicator(nav, 'button[aria-current="page"]');
-  }
-
-  function viewSignature() {
-    const s = DD.state, u = s.ui;
-    return [u.view, u.classId, u.studentId, u.windowMode, u.evaluationId, u.customStart, u.customEnd,
-      u.view === 'settings' ? u.settingsTab : '', s.dataset ? s.dataset.importedAt : 0].join('|');
   }
 
   function renderContextBar() {
@@ -132,24 +137,16 @@
     const classSel = U.h('select', { 'aria-label': 'Klas', onChange: (e) => setState({ classId: e.target.value, studentId: null, evaluationId: null }) },
       classes.length ? classes.map((c) => U.h('option', { value: c.class_id, selected: c.class_id === s.ui.classId }, c.display_name || c.class_code))
         : U.h('option', { value: '' }, 'Nog geen klassen ingesteld'));
-    const evs = s.config.evaluations.filter((e) => e.class_id === s.ui.classId && e.status !== 'cancelled');
-    const modeSel = U.h('select', { 'aria-label': 'Rapportperiode', onChange: (e) => setState({ windowMode: e.target.value }) },
-      U.h('option', { value: 'practice', selected: s.ui.windowMode === 'practice' }, `Laatste ${s.config.preferences.practice_window_days} dagen`),
-      U.h('option', { value: 'evaluation', selected: s.ui.windowMode === 'evaluation', disabled: !evs.length }, 'Rond een evaluatie'),
-      U.h('option', { value: 'custom', selected: s.ui.windowMode === 'custom' }, 'Eigen periode'));
-    bar.append(U.h('label', null, 'Klas ', classSel), U.h('label', null, 'Periode ', modeSel));
-    if (s.ui.windowMode === 'evaluation' && evs.length) {
-      bar.append(U.h('label', null, 'Evaluatie ', U.h('select', { onChange: (e) => setState({ evaluationId: e.target.value }) },
-        evs.map((e) => U.h('option', { value: e.evaluation_id, selected: e.evaluation_id === s.ui.evaluationId }, `${e.title} (${U.fmtDate(e.date)})`)))));
-    }
-    if (s.ui.windowMode === 'custom') {
-      bar.append(
-        U.h('label', null, 'Van ', U.h('input', { type: 'date', value: s.ui.customStart, onChange: (e) => setState({ customStart: e.target.value }) })),
-        U.h('label', null, 'Tot en met ', U.h('input', { type: 'date', value: s.ui.customEnd, onChange: (e) => setState({ customEnd: e.target.value }) })));
-    }
+    const evs = classEvaluations(s.ui.classId);
+    const current = currentEvaluation();
+    const RECENT = '__recent';
+    const periodSel = U.h('select', { 'aria-label': 'Periode', onChange: (e) => setState(e.target.value === RECENT
+      ? { windowMode: 'recent' } : { windowMode: 'evaluation', evaluationId: e.target.value }) },
+      evs.map((e) => U.h('option', { value: e.evaluation_id, selected: !!current && e.evaluation_id === current.evaluation_id }, `${e.title} (${U.fmtDate(e.date)})`)),
+      U.h('option', { value: RECENT, selected: !current }, `Laatste ${DD.calendar.PARAMS.practice_window_days} dagen`));
+    bar.append(U.h('label', null, 'Klas ', classSel), U.h('label', null, 'Toets ', periodSel));
     const w = currentWindow();
     bar.append(U.h('span', { class: 'muted' }, `${U.fmtDate(w.startDate)} – ${U.fmtDate(w.endDate)}`));
-    if (w.provisional) bar.append(U.h('span', { class: 'badge badge-warn' }, 'Tijdstip aankondiging onbekend'));
   }
 
   function render() {
@@ -162,7 +159,6 @@
     if (!view) { main.appendChild(U.h('p', { class: 'empty' }, 'Dit onderdeel is niet beschikbaar.')); return; }
     try {
       view.render(main, { state: DD.state, app: DD.app, util: U });
-      if (DD.motion) DD.motion.revealView(main, viewSignature());
     } catch (err) {
       console.error(err);
       main.appendChild(U.h('div', { class: 'caveat', role: 'alert' }, 'Er ging iets mis bij het tonen van dit onderdeel: ', String(err && err.message || err)));
@@ -203,25 +199,12 @@
     render();
   }
   async function importFile(file, onProgress) {
-    const splash = DD.motion && typeof document !== 'undefined' ? DD.motion.splash : null;
-    if (splash) splash.open();
-    try {
-      const buf = await file.arrayBuffer();
-      if (!(/\.zip$/i.test(file.name) || isZip(buf))) {
-        throw new Error('Kies een ZIP-export met info.csv. Een los CSV-bestand importeer je via "CSV met kolomkoppeling".');
-      }
-      const archive = await DD.zip.open(buf);
-      const dataset = await DD.importer.fromArchive(archive, {
-        sourceName: file.name,
-        onProgress: (p) => { if (splash) splash.update(p); if (onProgress) onProgress(p); }
-      });
-      dataset.sourceName = file.name;
-      if (splash) await splash.finish();
-      return dataset;
-    } catch (err) {
-      if (splash) splash.close();
-      throw err;
-    }
+    const buf = await file.arrayBuffer();
+    if (!(/\.zip$/i.test(file.name) || isZip(buf))) throw new Error('Kies een ZIP-export met info.csv.');
+    const archive = await DD.zip.open(buf);
+    const dataset = await DD.importer.fromArchive(archive, { sourceName: file.name, onProgress });
+    dataset.sourceName = file.name;
+    return dataset;
   }
   function isZip(buf) {
     const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
@@ -241,19 +224,6 @@
     saveConfig();
     render();
     toast('Instellingen teruggezet naar de standaardwaarden.');
-  }
-  function exportSettings() {
-    const json = JSON.stringify(DD.state.config, null, 2);
-    U.download(`dashboard-instellingen_${U.todayDate()}.json`, json, 'application/json');
-  }
-  function importSettings(text) {
-    const { config, warnings } = DD.calendar.normaliseConfig(JSON.parse(text));
-    DD.state.config = config;
-    rebuildEngine();
-    saveConfig();
-    render();
-    toast(warnings.length ? `Instellingen geladen met ${warnings.length} opmerking(en): ${warnings[0]}` : 'Instellingen geladen.', warnings.length ? 'warn' : 'info');
-    return warnings;
   }
   /* ---------- Planner-export (.xlsx) → voorstel voor lesrooster, toetsen en vrije dagen ---------- */
   const isXlsx = (f) => /\.xlsx$/i.test(f.name);
@@ -340,20 +310,14 @@
 
   DD.views = DD.views || {};
   DD.app = {
-    NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, activeClasses,
-    clearStudentData, resetSettings, exportSettings, importSettings, setPersistConfig, toast, render, rebuildEngine,
+    NAV, setState, navigate, updateConfig, setDataset, importFile, currentWindow, currentEvaluation, classEvaluations, activeClasses,
+    clearStudentData, resetSettings, setPersistConfig, toast, render, rebuildEngine,
     classSuggestions, createClassesFromLabels, importFiles, importPlanner, applyPlanner, dismissPlanner
   };
 
   if (typeof document !== 'undefined') {
-    const start = () => {
-      const logo = document.getElementById('app-logo');
-      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(40));
-      render();
-      if (DD.motion) DD.motion.launchIntro();
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+    else render();
     // Gegevens verdwijnen bij sluiten; waarschuw alleen als er leerlinggegevens geladen zijn.
     globalThis.addEventListener('beforeunload', (e) => { if (DD.state.dataset) { e.preventDefault(); e.returnValue = ''; } });
   }

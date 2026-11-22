@@ -1,4 +1,4 @@
-/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback (CONTRACTS §5, spec feedback.example_rules).
+/* Effectief leren programmeren - dashboard voor leraren — formatieve feedback.
  * Maximaal twee boodschappen, gebaseerd op datums, terugkeren naar oefeningen en lescontext;
  * nooit op aantallen inzendingen als volume, nooit op (geschatte) minuten. */
 (function (DD) {
@@ -14,7 +14,6 @@
     late_recorded_activity_only: 'In deze gegevens verschijnt je oefenactiviteit vooral kort voor de toets. Overweeg bij een volgende evaluatie enkele oefenmomenten vroeger te spreiden.',
     outside_vs_lesson_practice: 'Je oefende zowel tijdens de lesmomenten als daarbuiten. Buiten de geplande lessen zien we op enkele dagen inzendingen; andere manieren waarop je studeerde zijn niet zichtbaar.',
     unfinished_revisit: 'Je keerde op een latere dag terug naar een oefening die nog niet correct was. Dat laat zien dat je de oplossing opnieuw probeerde te verbeteren.',
-    first_correct_across_contexts: 'Je begon aan een oefening buiten de geplande les en kreeg ze later tijdens de les correct. Dit toont een vervolg in je oefentraject, niet waar al het denkwerk gebeurde.',
     report_short_practice_spread: 'Buiten de geplande lessen zijn slechts op enkele dagen inzendingen geregistreerd. Een volgende keer kun je eerder in de periode een al opgeloste oefening opnieuw proberen zonder de uitwerking te bekijken.'
   };
   const ACTIVITY_SPAN_CAVEAT = 'De geschatte activiteitsspanne is berekend uit de tijdstippen van inzendingen en een veronderstelde leestijd. Dit is geen meting van je studietijd.';
@@ -36,13 +35,13 @@
    *    4 report_short_practice_spread
    *  General group:
    *    5 single_day_concentration  6 distributed_practice  7 unfinished_revisit
-   *    8 first_correct_across_contexts  9 revisit_opportunity  10 outside_vs_lesson_practice
-   *  Limitation: 11 unknown_context — when it applies it always takes the last free slot (replacing the
+   *    8 revisit_opportunity  9 outside_vs_lesson_practice
+   *  Limitation: 10 unknown_context — when it applies it always takes the last free slot (replacing the
    *  second message if needed), so a missing timetable or left-censored export is never hidden. */
   const ORDER = [
     'ahead_of_evaluation', 'late_recorded_activity_only', 'practice_started_after_announcement',
     'report_short_practice_spread', 'single_day_concentration', 'distributed_practice', 'unfinished_revisit',
-    'first_correct_across_contexts', 'revisit_opportunity', 'outside_vs_lesson_practice', 'unknown_context'
+    'revisit_opportunity', 'outside_vs_lesson_practice', 'unknown_context'
   ];
   const EVAL_GROUP = new Set(ORDER.slice(0, 4));
 
@@ -64,7 +63,7 @@
     if (ea && ea.window) {
       ew = ea.window;
       ann = ew.announcement || null;
-      const main = ew.report || ew.lookback;
+      const main = ew.window;
       if (main) {
         evStart = main.startDate;
         evEnd = main.endDate;
@@ -72,13 +71,8 @@
       }
       lmStart = ea.lastMinute ? ea.lastMinute.startDate : null;
     }
-    const strictDays = () => {
-      if (!ann || !evEnd) return [];
-      const out = evDays.filter((d) => d > ann.date);
-      const firstStrict = s.announcement && s.announcement.firstStrictPostMs;
-      if (!ann.dateOnly && firstStrict != null && U.localDate(firstStrict) === ann.date) out.unshift(ann.date);
-      return out;
-    };
+    // Oefendagen na de aankondigingsdag (de dag zelf telt niet: de volgorde met de les is onbekend).
+    const daysAfterAnnouncement = () => (ann && evEnd ? evDays.filter((d) => d > ann.date) : []);
 
     if (ea && ea.future && evDays.length) {
       const today = ea.today || U.todayDate();
@@ -94,18 +88,16 @@
         `vallen in de laatste dagen voor de toets (vanaf ${U.fmtDate(lmStart)}).`;
     }
     if (ea && ann && !ea.leftCensored) {
-      const sd = strictDays();
+      const sd = daysAfterAnnouncement();
       if (sd.length >= 2) {
-        rules.practice_started_after_announcement = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn inzendingen geregistreerd op ${sd.length} verschillende dagen` +
-          (ann.dateOnly ? ' (de dag van de aankondiging zelf niet meegeteld).' : '.');
+        rules.practice_started_after_announcement = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn inzendingen geregistreerd op ${sd.length} verschillende dagen.`;
       }
     }
     if (ea && ann && !ea.future && s.timetableKnown) {
       const out = new Set(s.practiceDays.outside);
-      const sdOut = strictDays().filter((d) => out.has(d));
+      const sdOut = daysAfterAnnouncement().filter((d) => out.has(d));
       if (sdOut.length >= 1 && sdOut.length <= T.fewDaysMax) {
-        rules.report_short_practice_spread = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn buiten geplande lesmomenten inzendingen geregistreerd op ${plural(sdOut.length, 'dag', 'dagen')}` +
-          (ann.dateOnly ? ' (de dag van de aankondiging zelf niet meegeteld).' : '.');
+        rules.report_short_practice_spread = `Na de aankondiging op ${U.fmtDate(ann.date)} zijn buiten geplande lesmomenten inzendingen geregistreerd op ${plural(sdOut.length, 'dag', 'dagen')}.`;
       }
     }
 
@@ -128,11 +120,6 @@
       const n = s.resumedWhileUnfinished.length;
       rules.unfinished_revisit = `${plural(n, 'oefening werd', 'oefeningen werden')} op minstens twee verschillende dagen ingediend ` +
         `voordat ze voor het eerst correct waren in de beschikbare gegevens, of ze zijn nog niet correct in de gegevens.`;
-    }
-    const cross = s.crossContext.filter((c) => c.kind === 'outside_then_accepted_inside' && s.newlyAccepted.inside.includes(c.exercise_id));
-    if (cross.length) {
-      rules.first_correct_across_contexts = `${plural(cross.length, 'oefening werd', 'oefeningen werden')} eerst buiten geplande lesmomenten ingediend ` +
-        `en voor het eerst correct (in de beschikbare gegevens) tijdens een gepland lesmoment, bv. ${titleOf(cross[0].exercise_id)}.`;
     }
     if (w.endDate) {
       const limit = U.addDays(w.endDate, -T.revisitObservationDays);
