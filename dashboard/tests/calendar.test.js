@@ -35,13 +35,10 @@ test('classifyMs: lessons, boundaries and holidays', () => {
   assert.equal(C.classifyMs(cfg, null, ms('2026-10-26', '11:30')), 'unknown');
 });
 
-test('no slots at all is unknown, never outside', () => {
+test('no slots at all: the calendar reports the timetable as unknown', () => {
   const cfg = makeConfig((c) => { c.slots = []; c.exceptions = []; });
   assert.equal(C.classifyMs(cfg, 'c1', ms('2026-10-26', '11:30')), 'unknown');
   assert.equal(C.timetableKnown(cfg, 'c1', '2026-10-26'), false);
-  const a = C.allocateInterval(cfg, 'c1', ms('2026-10-26', '11:10'), ms('2026-10-26', '11:20'));
-  assert.equal(a.unknown, 600);
-  assert.equal(a.inside + a.outside, 0);
 });
 
 test('new timetable does not rewrite earlier period', () => {
@@ -54,29 +51,6 @@ test('new timetable does not rewrite earlier period', () => {
   assert.equal(C.classifyMs(cfg, 'c1', ms('2026-11-17', '10:10')), 'inside');
   assert.equal(C.classifyMs(cfg, 'c1', ms('2026-11-10', '10:10')), 'outside');
   assert.deepEqual(C.validateConfig(cfg).filter((v) => v.level === 'error'), []);
-});
-
-test('allocateInterval: inside/outside, midnight split, DST', () => {
-  const cfg = makeConfig();
-  const a = C.allocateInterval(cfg, 'c1', ms('2026-10-26', '11:10'), ms('2026-10-26', '11:20'));
-  assert.equal(a.inside, 300);
-  assert.equal(a.outside, 300);
-  assert.equal(a.unknown, 0);
-  assert.deepEqual(a.byDate['2026-10-26'], { inside: 300, outside: 300, unknown: 0 });
-
-  const b = C.allocateInterval(cfg, 'c1', ms('2026-11-12', '23:50'), ms('2026-11-13', '00:20'));
-  assert.equal(b.byDate['2026-11-12'].outside, 600);
-  assert.equal(b.byDate['2026-11-13'].outside, 1200);
-  assert.equal(b.outside, 1800);
-
-  // 25 Oct 2026 is the DST end day (03:00 -> 02:00): the day has 25 hours; before effective -> unknown.
-  const s = ms('2026-10-25', '00:00'), e = ms('2026-10-26', '00:00');
-  assert.equal((e - s) / 3600000, 25);
-  const d = C.allocateInterval(cfg, 'c1', ms('2026-10-25', '23:00'), ms('2026-10-26', '00:30'));
-  assert.equal(d.byDate['2026-10-25'].unknown, 3600);
-  assert.equal(d.byDate['2026-10-26'].outside, 1800);
-  const full = C.allocateInterval(cfg, 'c1', s, e);
-  assert.equal(full.unknown, 25 * 3600);
 });
 
 test('cancelled with slot_id removes only that slot; additional lesson adds interval', () => {

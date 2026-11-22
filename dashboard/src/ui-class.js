@@ -1,0 +1,75 @@
+/* Klas: één rij per leerling, de vijf signalen als kolommen, aandachtspunten waar een drempel wordt overschreden. */
+(function (DD) {
+  'use strict';
+  const U = DD.util;
+  const h = U.h;
+
+  function render(container) {
+    const root = h('div', { class: 'v-class' });
+    container.appendChild(root);
+    const g = DD.ui.guard(root);
+    if (!g) return;
+    const { engine, classId, period } = g;
+    const cls = (DD.state.config.classes || []).find((c) => c.class_id === classId) || {};
+    const rows = engine.classSignals(classId, period);
+    const sigs = DD.ui.SIGNALS.filter((d) => d.key !== 'leadUp' || period.evaluation);
+
+    root.append(h('h2', null, `Klas ${cls.display_name || cls.class_code || ''}`), h('p', { class: 'muted' }, DD.ui.periodText(period)));
+    root.append(...DD.ui.periodCaveats(engine, classId, period));
+
+    /* Hoeveel leerlingen per aandachtspunt */
+    const counts = DD.analytics.FLAG_ORDER.filter((k) => k !== 'leadUp' || period.evaluation)
+      .map((k) => ({ k, n: rows.filter((r) => r.signals.flags.includes(k)).length }));
+    root.append(h('div', { class: 'flag-summary' },
+      counts.map(({ k, n }) => h('div', { class: 'flag-count' + (n ? ' has-flags' : '') },
+        h('strong', null, String(n)), ' ', DD.ui.signalDef(k).flagLabel.toLowerCase())),
+      h('div', { class: 'flag-count' }, h('strong', null, String(rows.filter((r) => !r.signals.flags.length).length)), ' zonder aandachtspunt')));
+
+    const flaggedFirst = !!DD.state.ui.flaggedFirst;
+    const sorted = rows.slice();
+    if (flaggedFirst) sorted.sort((a, b) => b.signals.flags.length - a.signals.flags.length || a.name.localeCompare(b.name, 'nl'));
+    const open = (id) => DD.app.navigate('student', { studentId: id });
+
+    const table = h('table', { class: 'table signal-table' },
+      h('thead', null, h('tr', null,
+        h('th', null, 'Leerling'),
+        sigs.map((d) => h('th', { title: d.help }, d.title)),
+        h('th', null, 'Aandachtspunten'))),
+      h('tbody', null, sorted.map((r) => {
+        const s = r.signals;
+        return h('tr', {
+          class: 'clickable', tabindex: 0, role: 'link', 'aria-label': `Open ${r.name}`,
+          onClick: () => open(r.student_id),
+          onKeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(r.student_id); } }
+        },
+        h('td', { class: 'name' }, r.name),
+        sigs.map((d) => h('td', { class: s[d.key] && s[d.key].flag ? 'is-flag' : null },
+          h('div', { class: 'cell-value' }, d.value(s)), h('div', { class: 'cell-sub' }, d.sub(s)))),
+        h('td', null, s.flags.length ? s.flags.map(DD.ui.flagBadge) : h('span', { class: 'muted' }, '—')));
+      })));
+
+    root.append(
+      h('div', { class: 'toolbar' }, h('label', { class: 'check' },
+        h('input', { type: 'checkbox', checked: flaggedFirst, onChange: (e) => DD.app.setState({ flaggedFirst: e.target.checked }) }),
+        ' Leerlingen met aandachtspunten eerst')),
+      rows.length ? h('div', { class: 'table-wrap' }, table) : DD.ui.emptyState('Geen leerlingen in deze klas.'),
+      h('p', { class: 'muted small' }, 'Klik op een leerling voor de details en de afdrukbare kaart. ' + DD.ui.TIME_NOTE),
+      methodNote());
+  }
+
+  function methodNote() {
+    const T = DD.analytics.THRESHOLDS;
+    const P = DD.calendar.PARAMS;
+    const pct = (x) => Math.round(x * 100) + ' %';
+    return h('details', { class: 'method-note' }, h('summary', null, 'Hoe wordt dit berekend?'),
+      h('ul', null,
+        h('li', null, `Spreiding: dagen met een inzending buiten de lesmomenten. Aandachtspunt bij minder dan ${T.spreadMinDays} zulke dagen in een periode van minstens ${T.spreadMinWindowDays} dagen, of als ${pct(T.spreadTopDayShare)} van alle inzendingen op één dag valt.`),
+        h('li', null, `Afwisseling: een oefenmoment is een reeks inzendingen op één dag zonder pauze langer dan ${P.cluster_gap_minutes} minuten. Afwisselend = oefeningen uit minstens twee reeksen. Aandachtspunt bij minder dan ${pct(T.interleaveMinShare)} afwisselend (vanaf ${T.interleaveMinSessions} oefenmomenten).`),
+        h('li', null, `Opgelost: oefeningen voor het eerst correct in de periode. Teruggekeerd: op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend. Aandachtspunt als niets teruggekeerd is bij minstens ${T.solvedMinForReturn} opgeloste oefeningen.`),
+        h('li', null, `Oefentijd: per oefenmoment de tijd tussen de eerste en de laatste inzending, plus ${P.pre_first_submission_allowance_minutes} minuten.`),
+        h('li', null, `Aanloop: aandeel inzendingen in de laatste ${T.leadUpLastDays} dagen voor de toets. Aandachtspunt vanaf ${pct(T.leadUpMaxShare)} (minstens ${T.minSubmissions} inzendingen).`)));
+  }
+
+  DD.views = DD.views || {};
+  DD.views.class = { render };
+})(globalThis.DD = globalThis.DD || {});

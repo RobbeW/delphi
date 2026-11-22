@@ -1,4 +1,4 @@
-/* Importer: info.csv / gemapte CSV -> Dataset (attempts, placeholders, studenten, oefeningen, validatie). */
+/* Importer: info.csv -> Dataset (attempts, placeholders, studenten, oefeningen, validatie). */
 (function (DD) {
   'use strict';
 
@@ -16,6 +16,11 @@
     const s = normName(p);
     const i = s.lastIndexOf('/');
     return i < 0 ? '' : s.slice(0, i);
+  };
+  /** Reeks = de map net boven de map van de oefening (README, "Begrippen"). */
+  const seriesOf = (filename) => {
+    const parts = dirname(filename).split('/').filter(Boolean);
+    return parts.length >= 2 ? parts[parts.length - 2] : (parts[0] || '');
   };
   const splitLabels = (v) => {
     const out = [];
@@ -61,7 +66,7 @@
         st = ds.students[sid] = {
           student_id: sid, name: str(row.full_name) || [first, last].filter(Boolean).join(' ') || str(row.username) || sid,
           first_name: first, last_name: last, username: str(row.username), email: str(row.email),
-          labels: [], class_ids: [], mapped_status: 'unmapped', manual: false
+          labels: [], class_ids: [], mapped_status: 'unmapped'
         };
       }
       for (const l of splitLabels(row.labels)) {
@@ -106,7 +111,8 @@
       if (!ts.hasOffset) v.timestampsWithoutOffset++;
       const attempt = {
         submission_id: subId, student_id: sid, exercise_id: eid, ms: ts.ms, submitted_at_original: created,
-        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename
+        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename,
+        series: seriesOf(filename)
       };
       seen.set(subId, { sig, attempt });
       ds.attempts.push(attempt);
@@ -162,7 +168,6 @@
   function applyClassMapping(dataset, config) {
     const classes = ((config && config.classes) || []).filter((c) => c && c.active !== false && !c.archived);
     for (const st of Object.values(dataset.students)) {
-      if (st.manual) continue;
       const hit = new Set();
       for (const lab of st.labels) {
         const l = str(lab).toLowerCase();
@@ -176,23 +181,5 @@
     }
   }
 
-  function setStudentClass(dataset, studentId, classIds, status) {
-    const st = dataset.students[studentId];
-    if (!st) return;
-    st.class_ids = (classIds || []).slice();
-    st.mapped_status = status || (st.class_ids.length === 1 ? 'mapped' : st.class_ids.length ? 'ambiguous' : 'unmapped');
-    st.manual = true;
-  }
-
-  function suggestClasses(dataset, config) {
-    const known = new Set();
-    for (const c of ((config && config.classes) || [])) {
-      if (c.class_code) known.add(str(c.class_code).toLowerCase());
-      if (c.class_id) known.add(str(c.class_id).toLowerCase());
-    }
-    return Object.keys(dataset.detectedLabels).filter((l) => !known.has(l.toLowerCase()))
-      .map((l) => ({ label: l, studentCount: dataset.detectedLabels[l], suggested_class_id: 'klas-' + l.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') }));
-  }
-
-  DD.importer = { fromRows, fromArchive, applyClassMapping, setStudentClass, suggestClasses, STATUS_MAP };
+  DD.importer = { fromRows, fromArchive, seriesOf, applyClassMapping, STATUS_MAP };
 })(globalThis.DD = globalThis.DD || {});

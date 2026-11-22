@@ -12,7 +12,9 @@ Een leraar laadt twee bestanden en krijgt per klas en per leerling feedback op v
 
 1. **ZIP-export** van de inzendingen (`info.csv` + codebestanden). Verplicht.
 2. **Smartschool Planner-export** (`.xlsx`). Daaruit komen de lesmomenten per klas, de toetsdatums en de vrije dagen.
-3. **Controletabel**: één scherm waarin de leraar de voorgestelde klassen en toetsen nakijkt, per toets de **aankondigingsdatum** invult (die staat niet in de Planner) en zo nodig een leerling uitsluit.
+3. **Controletabel**: één scherm waarin de leraar de klassen en toetsen nakijkt, per toets de **aankondigingsdatum** invult (die staat niet in de Planner), zo nodig een toets toevoegt of verwijdert en een leerling uitsluit.
+
+Klassen ontstaan vanzelf uit de exportlabels die op een klascode lijken (beginnen met een cijfer, bijvoorbeeld `3NW2`). De Planner wordt meteen toegepast: lesmomenten, toetsen en vrije dagen. Wie de Planner vóór de ZIP neerzet, ziet hem toegepast zodra de ZIP er is.
 
 Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 
@@ -21,7 +23,7 @@ Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 | Scherm | Inhoud |
 |---|---|
 | Start | ZIP en Planner neerzetten, controletabel |
-| Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden |
+| Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden. Bovenaan: hoeveel leerlingen per aandachtspunt |
 | Leerling | De vijf signalen, een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
 
 ## Begrippen
@@ -40,13 +42,13 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 
 | # | Signaal | Wat het toont | Aandachtspunt als |
 |---|---|---|---|
-| 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag |
+| 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag (minstens 5 inzendingen) |
 | 2 | **Afwisseling** | Aandeel sessies waarin de leerling oefeningen uit minstens 2 reeksen indiende | minstens 3 sessies en minder dan 25 % daarvan afwisselend |
 | 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
 | 4 | **Oefentijd** | Geschatte oefentijd, totaal en buiten de les, in minuten | geen drempel: alleen ter informatie |
 | 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
 
-**Oefentijd berekenen.** Per sessie: tijd tussen de eerste en de laatste inzending, plus 5 minuten voor het werk vóór de eerste inzending. Een sessie met één inzending telt dus 5 minuten. Valt een sessie deels in een les, dan wordt de tijd naar rato verdeeld over tijdens en buiten de les. Onder het getal staat altijd: *Schatting op basis van inzendtijden. Lezen, nadenken en oefenen zonder in te dienen zijn niet zichtbaar.*
+**Oefentijd berekenen.** Per sessie: tijd tussen de eerste en de laatste inzending, plus 5 minuten voor het werk vóór de eerste inzending. Een sessie met één inzending telt dus 5 minuten. Valt een sessie deels in een les, dan wordt de tijd naar rato verdeeld over tijdens en buiten de les. Onder het getal staat altijd: *De oefentijd is een schatting op basis van inzendtijden. Lezen, nadenken en oefenen zonder in te dienen zijn niet zichtbaar.*
 
 ## Feedback
 
@@ -71,6 +73,7 @@ Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandach
 1. Open `dashboard/index.html` rechtstreeks in een browser. Dat werkt zonder internet (`file://`).
 2. Zet de ZIP-export en de Planner-export neer op het startscherm, of begin met de bestanden in `dashboard/demo/`.
 3. Kijk de controletabel na en vul de aankondigingsdatums in.
+4. Open **Klas** voor het overzicht en klik op een leerling. Op **Leerling** maakt **Afdrukken** een kaart van één A4.
 
 `index.html` is een gegenereerd bestand. Het bouwen gebeurt met het commando hieronder.
 
@@ -78,7 +81,7 @@ Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandach
 
 - Bestanden worden lokaal in de browser verwerkt. Er wordt niets verstuurd: de pagina bevat geen netwerkaanroepen, externe scripts, lettertypes of afbeeldingen.
 - Leerlinggegevens blijven in het geheugen van het tabblad en verdwijnen wanneer je het sluit.
-- Alleen de controletabel (klassen, toetsen, aankondigingsdatums, uitgesloten klascodes) kan in de browser bewaard worden. Die bevat geen leerlinggegevens.
+- Alleen klassen, lesmomenten, vrije dagen en toetsen (met aankondigingsdatums) kunnen in de browser bewaard worden, en alleen als je dat aanvinkt. Ze bevatten geen leerlinggegevens. Uitgesloten leerlingen worden nooit bewaard.
 - Een afgedrukte leerlingkaart bevat alleen de gegevens van die leerling. Bewaar en verdeel ze volgens het schoolbeleid.
 - Echte exports horen niet in de repository: `.gitignore` sluit `*.zip` en `*.xlsx` uit, behalve de demobestanden.
 
@@ -97,12 +100,17 @@ Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules 
 
 `dashboard/demo/` bevat een geanonimiseerde, synthetische ZIP-export en Planner-export. Namen, e-mailadressen en codes zijn verzonnen. Gebruik die om de werking te verkennen, niet om echte leerlingen te beoordelen.
 
-## Stand van de code
+## Bestanden in `src/`
 
-Deze README is de specificatie. De code in `src/` volgt nog de vorige, uitgebreidere versie en wordt in stappen afgeslankt:
-
-1. Specificatie herschrijven (deze README). ✓
-2. Schrappen wat niet bij de vijf signalen hoort. ✓
-3. Eén startscherm: ZIP + Planner + controletabel in plaats van de instellingen.
-4. Afwisseling toevoegen, oefentijd volwaardig tonen.
-5. Klas- en leerlingscherm herbouwen rond de vijf signalen, afdrukken via een printstijl.
+| Bestand | Inhoud |
+|---|---|
+| `util.js` | Tijdzone (Europe/Brussels), opmaak in het Nederlands, veilige DOM-hulp |
+| `csv.js`, `zip.js`, `xlsx.js` | Lezen van CSV, ZIP en Excel, met limieten tegen zip-bommen en padtraversie |
+| `importer.js` | `info.csv` naar inzendingen (met reeks), leerlingen en klaskoppeling |
+| `calendar.js` | Lesmomenten, vrije dagen, toetsperiode, vaste parameters (`PARAMS`) |
+| `planner.js` | Lesmomenten, toetsen en vrije dagen uit de Smartschool Planner-export |
+| `analytics.js` | De vijf signalen per leerling en de drempels (`THRESHOLDS`) |
+| `feedback.js` | De feedbackzinnen |
+| `ui-common.js`, `ui-start.js`, `ui-class.js`, `ui-student.js` | De drie schermen |
+| `app.js` | Toestand, navigatie, import en opslag |
+| `styles.css`, `css/views.css` | Stijl, inclusief de printstijl van de leerlingkaart |

@@ -69,7 +69,7 @@ test('timestamps with offsets and local date', () => {
   assert.equal(ds.validation.firstEventMs, ds.attempts[0].ms);
 });
 
-test('label mapping mapped / ambiguous / unmapped; manual override survives', () => {
+test('label mapping mapped / ambiguous / unmapped; archived classes ignored', () => {
   const ds = I.fromRows([row({ id: 'a', labels: '3A; other', submission_id: '1' }), row({ id: 'b', labels: '3a|3B', submission_id: '2' }),
     row({ id: 'c', labels: 'zzz', submission_id: '3' }), row({ id: 'd', labels: '', submission_id: '4' })]);
   assert.equal(ds.detectedLabels['3A'], 1);
@@ -81,13 +81,7 @@ test('label mapping mapped / ambiguous / unmapped; manual override survives', ()
   assert.equal(ds.students.b.mapped_status, 'ambiguous');
   assert.equal(ds.students.c.mapped_status, 'unmapped');
   assert.deepEqual(ds.students.c.class_ids, []);
-  I.setStudentClass(ds, 'c', ['k2'], 'mapped');
-  I.setStudentClass(ds, 'd', [], 'excluded');
-  I.applyClassMapping(ds, cfg);
-  assert.deepEqual(ds.students.c.class_ids, ['k2']);
-  assert.equal(ds.students.d.mapped_status, 'excluded');
-  assert.ok(ds.students.c.manual);
-  assert.ok(I.suggestClasses(ds, { classes: [] }).some((s) => s.label === '3A'));
+  assert.equal(ds.students.d.mapped_status, 'unmapped');
 });
 
 test('ambiguous when two classes match', () => {
@@ -95,6 +89,14 @@ test('ambiguous when two classes match', () => {
   I.applyClassMapping(ds, { classes: [{ class_id: 'k1', class_code: '3A' }, { class_id: 'k2', class_code: '3B' }] });
   assert.equal(ds.students.b.mapped_status, 'ambiguous');
   assert.equal(ds.students.b.class_ids.length, 2);
+});
+
+test('series is the folder above the exercise folder', () => {
+  assert.equal(I.seriesOf('Hoofdstuk 2 - Selectie/E-101/S-0001_9.py'), 'Hoofdstuk 2 - Selectie');
+  assert.equal(I.seriesOf('Jan Peeters/hoofdstuk-2-if/oefening-3/x.py'), 'hoofdstuk-2-if');
+  assert.equal(I.seriesOf('los.py'), '');
+  const ds = I.fromRows([row({ filename: 'a/reeks-1/oef/x.py' })]);
+  assert.equal(ds.attempts[0].series, 'reeks-1');
 });
 
 test('two students with the same name stay separate', () => {

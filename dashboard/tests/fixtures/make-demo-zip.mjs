@@ -34,6 +34,9 @@ const sec = (t) => { const [h, m, s = 0] = t.split(':').map(Number); return h * 
 
 /* ---------- Gegevens ---------- */
 const EX = Array.from({ length: 14 }, (_, i) => 'E-' + (101 + i));
+// Drie reeksen, zodat afwisselen tussen reeksen zichtbaar wordt. Leerling A (de fixture) behoudt zijn eigen pad.
+const SERIES = ['hoofdstuk-2-if-en-else', 'hoofdstuk-2-if-elif-else', 'hoofdstuk-2-and-or'];
+const seriesFor = (ex) => SERIES[(Number(ex.slice(2)) - 101) % 3];
 const rows = F.rows.map((r) => ({ ...r })); // leerling A, ook de twee placeholders
 const files = new Map(); // zip-pad -> tekst
 let subId = 200001;
@@ -64,7 +67,7 @@ function addStudent(s) {
 }
 function addAttempt(st, date, secOfDay, ex, status, attemptNo) {
   const id = String(subId++);
-  const filename = `Hoofdstuk 2 - Selectie/${ex}/${st.id}_${id}.py`;
+  const filename = `${seriesFor(ex)}/${ex}/${st.id}_${id}.py`;
   rows.push({
     filename, id: st.id, username: st.username, last_name: st.last, first_name: st.first, full_name: `${st.first} ${st.last}`,
     email: st.email, labels: st.labels, status, submission_id: id, name_nl: 'Oefening ' + (Number(ex.slice(2)) - 100),
@@ -132,7 +135,7 @@ for (const st of students) {
   // placeholders voor een paar niet-ingezonden oefeningen
   const tried = new Set(rows.filter((r) => r.id === st.id).map((r) => r.exercise_id));
   for (const ex of EX.filter((e) => !tried.has(e)).slice(-2)) {
-    const filename = `Hoofdstuk 2 - Selectie/${ex}/${st.id}_.py`;
+    const filename = `${seriesFor(ex)}/${ex}/${st.id}_.py`;
     rows.push({ filename, id: st.id, username: st.username, last_name: st.last, first_name: st.first, full_name: `${st.first} ${st.last}`,
       email: '', labels: st.labels, status: '', submission_id: '', name_nl: 'Oefening ' + (Number(ex.slice(2)) - 100), exercise_id: ex, created_at: '' });
     files.set(filename, '');

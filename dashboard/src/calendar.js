@@ -297,31 +297,6 @@
     return 'outside';
   }
 
-  function allocateInterval(config, classId, startMs, endMs) {
-    const res = { inside: 0, outside: 0, unknown: 0, byDate: {} };
-    if (!(endMs > startMs)) return res;
-    let cur = startMs;
-    while (cur < endMs) {
-      const date = U.localDate(cur);
-      const next = Math.min(endMs, U.startOfDay(U.addDays(date, 1)));
-      const total = (next - cur) / 1000;
-      const d = res.byDate[date] || (res.byDate[date] = { inside: 0, outside: 0, unknown: 0 });
-      const li = config && classId ? lessonIntervals(config, classId, date) : { known: false, intervals: [] };
-      if (!li.known) d.unknown += total;
-      else {
-        let inside = 0;
-        for (const [a, b] of li.intervals) inside += Math.max(0, Math.min(b, next) - Math.max(a, cur)) / 1000;
-        d.inside += inside;
-        d.outside += total - inside;
-      }
-      cur = next;
-    }
-    for (const d of Object.values(res.byDate)) {
-      res.inside += d.inside; res.outside += d.outside; res.unknown += d.unknown;
-    }
-    return res;
-  }
-
   /* ---------- Vensters ---------- */
   function reportWindow(opts) {
     const o = opts || {};
@@ -363,6 +338,6 @@
   DD.calendar = {
     PARAMS, EXCEPTION_TYPES,
     defaultConfig, normaliseConfig, validateConfig, timetableKnown, lessonIntervals, classifyMs,
-    allocateInterval, reportWindow, evaluationWindow, invalidate
+    reportWindow, evaluationWindow, invalidate
   };
 })(globalThis.DD = globalThis.DD || {});
