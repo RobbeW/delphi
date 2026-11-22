@@ -138,7 +138,7 @@
     const { state, app } = ctx;
     const root = h('div', { class: 'v-start' }, h('h2', null, 'Start'));
     if (!state.dataset) {
-      root.append(h('p', { class: 'lead' }, 'Feedback op hoe leerlingen oefenen voor een toets: gespreid of op het laatste moment, afwisselend of geblokt.'));
+      root.append(h('p', { class: 'lead' }, 'Feedback op hoe leerlingen oefenen voor een toets: gespreid of op het laatste moment, in korte oefenmomenten of urenlang blokken.'));
       if (state.pendingPlanner) root.append(h('div', { class: 'caveat' }, `Planner "${state.pendingPlanner.fileName}" ingelezen. Zet nu de ZIP-export neer.`));
       root.append(dropZone(app, false), privacyCard(app, state));
     } else {

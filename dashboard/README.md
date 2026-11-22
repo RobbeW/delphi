@@ -1,6 +1,6 @@
 # Effectief leren programmeren - dashboard voor leraren
 
-Een offline dashboard dat uit de inzendingen van programmeeroefeningen afleidt hoe leerlingen oefenen in de aanloop naar een toets: gespreid of op het laatste moment, afwisselend of geblokt, hoeveel ze oplosten en hoelang ze ongeveer oefenden.
+Een offline dashboard dat uit de inzendingen van programmeeroefeningen afleidt hoe leerlingen oefenen in de aanloop naar een toets: gespreid of op het laatste moment, in korte oefenmomenten of urenlang blokken, hoeveel ze oplosten en hoelang ze ongeveer oefenden.
 
 De map `dashboard/` hoort bij het Delphi-project (`delphi/dashboard`). Er worden geen bestanden buiten deze map gewijzigd.
 
@@ -32,8 +32,7 @@ Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 - **Inzending**: één rij in `info.csv` met een `submission_id`, `status` en `created_at`. Rijen zonder een van die drie tellen niet mee.
 - **Tijdens de les / buiten de les**: een inzending valt tijdens de les als haar tijdstip binnen een lesmoment van de klas ligt (Planner, na aftrek van vrije dagen). Anders valt ze buiten de les. Bestaat er voor die klas geen rooster, dan meldt de controletabel dat en telt alles als buiten de les.
 - **Oefendag**: een datum met minstens één inzending.
-- **Sessie**: opeenvolgende inzendingen van één leerling op dezelfde dag, zonder pauze langer dan 30 minuten.
-- **Reeks**: de map net boven de map van de oefening in het pad van `filename` (bijvoorbeeld `hoofdstuk-2-selectie-if-en-else-statements`).
+- **Oefenmoment (sessie)**: opeenvolgende inzendingen van één leerling op dezelfde dag, zonder pauze langer dan 30 minuten. Het duurt van 5 minuten vóór de eerste tot de laatste inzending. Een kortere pauze zonder inzending is niet zichtbaar.
 - **Opgelost**: een oefening met minstens één inzending met status `correct`. Wie dezelfde oefening meermaals correct indient, telt één keer.
 
 ## De vijf signalen
@@ -43,7 +42,7 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 | # | Signaal | Wat het toont | Aandachtspunt als |
 |---|---|---|---|
 | 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag (minstens 5 inzendingen) |
-| 2 | **Afwisseling** | Aandeel sessies waarin de leerling oefeningen uit minstens 2 reeksen indiende | minstens 3 sessies en minder dan 25 % daarvan afwisselend |
+| 2 | **Sessieduur** | Langste oefenmoment buiten de les, en hoeveel oefenmomenten langer duurden dan 50 minuten. Advies aan leerlingen: 25 tot 50 minuten aan één stuk; langer is blokken. Alleen de tijd buiten de les telt | minstens één oefenmoment buiten de les langer dan 50 minuten |
 | 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
 | 4 | **Oefentijd** | Geschatte oefentijd, totaal en buiten de les, in minuten | geen drempel: alleen ter informatie |
 | 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
@@ -52,15 +51,15 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 
 ## Feedback
 
-Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandachtspunt, in de volgorde Aanloop, Spreiding, Afwisseling, Opgelost. Zonder aandachtspunt verschijnt één bevestigende zin. Elke zin noemt het getal waarop hij steunt.
+Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandachtspunt, in de volgorde Aanloop, Spreiding, Sessieduur, Opgelost. Zonder aandachtspunt verschijnt één bevestigende zin. Elke zin noemt het getal waarop hij steunt.
 
 | Signaal | Zin |
 |---|---|
 | Aanloop | Het grootste deel van je oefenwerk viel in de laatste twee dagen voor de toets. Plan de volgende keer al oefenmomenten in de eerste week na de aankondiging. |
 | Spreiding | Je oefende buiten de les op weinig verschillende dagen. Korte oefenmomenten op meer dagen helpen je om de leerstof te onthouden. |
-| Afwisseling | Je werkte meestal aan één reeks tegelijk. Wissel binnen een oefenmoment af tussen oefeningen uit verschillende reeksen. |
+| Sessieduur | Je oefende soms langer dan 50 minuten aan één stuk. Werk liever in oefenmomenten van 25 tot 50 minuten, met een pauze ertussen. |
 | Opgelost | Je loste oefeningen op, maar kwam er niet op terug. Probeer een opgeloste oefening een paar dagen later opnieuw zonder je oplossing te bekijken. |
-| Geen aandachtspunt | Je oefende gespreid over meerdere dagen en wisselde af tussen reeksen. Ga zo door. |
+| Geen aandachtspunt | Je oefende gespreid over meerdere dagen, in oefenmomenten van hoogstens 50 minuten. Ga zo door. |
 
 ## Wat het dashboard niet doet
 
@@ -106,7 +105,7 @@ Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules 
 |---|---|
 | `util.js` | Tijdzone (Europe/Brussels), opmaak in het Nederlands, veilige DOM-hulp |
 | `csv.js`, `zip.js`, `xlsx.js` | Lezen van CSV, ZIP en Excel, met limieten tegen zip-bommen en padtraversie |
-| `importer.js` | `info.csv` naar inzendingen (met reeks), leerlingen en klaskoppeling |
+| `importer.js` | `info.csv` naar inzendingen, leerlingen en klaskoppeling |
 | `calendar.js` | Lesmomenten, vrije dagen, toetsperiode, vaste parameters (`PARAMS`) |
 | `planner.js` | Lesmomenten, toetsen en vrije dagen uit de Smartschool Planner-export |
 | `analytics.js` | De vijf signalen per leerling en de drempels (`THRESHOLDS`) |

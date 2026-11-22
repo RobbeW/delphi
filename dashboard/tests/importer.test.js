@@ -91,14 +91,6 @@ test('ambiguous when two classes match', () => {
   assert.equal(ds.students.b.class_ids.length, 2);
 });
 
-test('series is the folder above the exercise folder', () => {
-  assert.equal(I.seriesOf('Hoofdstuk 2 - Selectie/E-101/S-0001_9.py'), 'Hoofdstuk 2 - Selectie');
-  assert.equal(I.seriesOf('Jan Peeters/hoofdstuk-2-if/oefening-3/x.py'), 'hoofdstuk-2-if');
-  assert.equal(I.seriesOf('los.py'), '');
-  const ds = I.fromRows([row({ filename: 'a/reeks-1/oef/x.py' })]);
-  assert.equal(ds.attempts[0].series, 'reeks-1');
-});
-
 test('two students with the same name stay separate', () => {
   const ds = I.fromRows([row({ id: 's1', submission_id: '1' }), row({ id: 's2', submission_id: '2' })]);
   assert.equal(Object.keys(ds.students).length, 2);

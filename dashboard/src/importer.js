@@ -17,11 +17,6 @@
     const i = s.lastIndexOf('/');
     return i < 0 ? '' : s.slice(0, i);
   };
-  /** Reeks = de map net boven de map van de oefening (README, "Begrippen"). */
-  const seriesOf = (filename) => {
-    const parts = dirname(filename).split('/').filter(Boolean);
-    return parts.length >= 2 ? parts[parts.length - 2] : (parts[0] || '');
-  };
   const splitLabels = (v) => {
     const out = [];
     for (const l of String(v == null ? '' : v).split(/[,;|]/)) {
@@ -111,8 +106,7 @@
       if (!ts.hasOffset) v.timestampsWithoutOffset++;
       const attempt = {
         submission_id: subId, student_id: sid, exercise_id: eid, ms: ts.ms, submitted_at_original: created,
-        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename,
-        series: seriesOf(filename)
+        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename
       };
       seen.set(subId, { sig, attempt });
       ds.attempts.push(attempt);
@@ -181,5 +175,5 @@
     }
   }
 
-  DD.importer = { fromRows, fromArchive, seriesOf, applyClassMapping, STATUS_MAP };
+  DD.importer = { fromRows, fromArchive, applyClassMapping, STATUS_MAP };
 })(globalThis.DD = globalThis.DD || {});

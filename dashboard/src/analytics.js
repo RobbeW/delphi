@@ -1,5 +1,5 @@
 /* Effectief leren programmeren - dashboard voor leraren — analysemotor.
- * Berekent per leerling de vijf signalen uit de README: spreiding, afwisseling, opgelost, oefentijd en aanloop.
+ * Berekent per leerling de vijf signalen uit de README: spreiding, sessieduur, opgelost, oefentijd en aanloop.
  * Oefentijd is een schatting op basis van inzendtijden. */
 (function (DD) {
   'use strict';
@@ -10,14 +10,13 @@
     spreadMinWindowDays: 7,     // ... in een periode van minstens zoveel dagen
     spreadTopDayShare: 0.6,     // of minstens dit aandeel van alle inzendingen op één dag
     minSubmissions: 5,          // minimum aantal inzendingen voor een aandeelregel
-    interleaveMinSessions: 3,   // minstens zoveel sessies ...
-    interleaveMinShare: 0.25,   // ... en minder dan dit aandeel afwisselend
+    sessionMaxMinutes: 50,      // advies: 25 tot 50 minuten aan één stuk; langer = blokken
     solvedMinForReturn: 5,      // minstens zoveel opgelost en geen enkele teruggekeerd
     leadUpLastDays: 2,          // laatste dagen voor de toets
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
   /** Volgorde waarin aandachtspunten tot feedback leiden. */
-  const FLAG_ORDER = ['leadUp', 'spread', 'interleave', 'solved'];
+  const FLAG_ORDER = ['leadUp', 'spread', 'sessionLength', 'solved'];
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
 
   function lowerBound(arr, target) {
@@ -96,7 +95,7 @@
         const date = a.local_date || U.localDate(a.ms);
         let context = 'outside';
         for (const [s, e] of lessonInfo(classId, date).intervals) if (a.ms >= s && a.ms < e) { context = 'inside'; break; }
-        return Object.assign({}, a, { local_date: date, context, series: a.series || '' });
+        return Object.assign({}, a, { local_date: date, context });
       });
       cache.attempts.set(studentId, list);
       return list;
@@ -121,12 +120,11 @@
       let cur = null;
       for (const a of attempts(studentId)) {
         if (!cur || a.local_date !== cur.date || a.ms - cur.lastMs > gapMs) {
-          cur = { date: a.local_date, firstMs: a.ms, lastMs: a.ms, count: 0, series: new Set() };
+          cur = { date: a.local_date, firstMs: a.ms, lastMs: a.ms, count: 0 };
           list.push(cur);
         }
         cur.lastMs = a.ms;
         cur.count++;
-        cur.series.add(a.series);
       }
       cache.sessions.set(studentId, list);
       return list;
@@ -189,12 +187,29 @@
         flag: fewDays || oneDay, reason: fewDays ? 'fewDays' : oneDay ? 'oneDay' : null
       };
 
-      /* 2. afwisseling */
+      /* 2 en 4. sessieduur en oefentijd: per sessie laatste - eerste inzending + aanloop, geknipt op dag en periode.
+         Voor de sessieduur telt alleen de tijd buiten de les: wat de leerling zelf aan één stuk deed. */
       const sess = sessions(studentId).filter((s) => s.date >= p.startDate && s.date <= p.endDate);
-      const mixed = sess.filter((s) => s.series.size >= 2).length;
-      const interleave = {
-        sessions: sess.length, mixed, share: sess.length ? mixed / sess.length : 0,
-        flag: sess.length >= T.interleaveMinSessions && mixed / sess.length < T.interleaveMinShare
+      const allowMs = P.pre_first_submission_allowance_minutes * 60000;
+      let totalSec = 0, insideSec = 0;
+      const ownMinutes = [];
+      for (const s of sess) {
+        const start = Math.max(s.firstMs - allowMs, U.startOfDay(s.date), p.startMs);
+        const end = Math.min(s.lastMs, p.endMs);
+        if (!(end > start)) continue;
+        const sec = (end - start) / 1000;
+        const inside = insideSeconds(classId, s.date, start, end);
+        totalSec += sec;
+        insideSec += inside;
+        if (sec - inside > 0) ownMinutes.push((sec - inside) / 60);
+      }
+      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
+      const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
+      const sessionLength = {
+        sessions: ownMinutes.length, longSessions,
+        longestMinutes: ownMinutes.length ? Math.round(Math.max(...ownMinutes)) : null,
+        medianMinutes: ownMinutes.length ? Math.round(U.median(ownMinutes)) : null,
+        flag: longSessions > 0
       };
 
       /* 3. opgelost */
@@ -213,17 +228,6 @@
         flag: solvedIds.length >= T.solvedMinForReturn && returnedIds.length === 0
       };
 
-      /* 4. oefentijd: per sessie laatste - eerste inzending + aanloop, geknipt op dag en periode */
-      const allowMs = P.pre_first_submission_allowance_minutes * 60000;
-      let totalSec = 0, insideSec = 0;
-      for (const s of sess) {
-        const start = Math.max(s.firstMs - allowMs, U.startOfDay(s.date), p.startMs);
-        const end = Math.min(s.lastMs, p.endMs);
-        if (!(end > start)) continue;
-        totalSec += (end - start) / 1000;
-        insideSec += insideSeconds(classId, s.date, start, end);
-      }
-      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
 
       /* 5. aanloop (alleen met toets) */
       let leadUp = null;
@@ -247,7 +251,7 @@
         };
       });
 
-      const parts = { spread, interleave, solved, time, leadUp };
+      const parts = { spread, sessionLength, solved, time, leadUp };
       const flags = FLAG_ORDER.filter((k) => parts[k] && parts[k].flag);
       return Object.assign(parts, {
         student_id: studentId, class_id: classId, period: p, submissions: win.length,

@@ -16,10 +16,10 @@
       sub: (s) => `buiten de les · ${n(s.spread.weeks, 'week', 'weken')}` + (s.spread.longestGap != null ? ` · langste pauze ${s.spread.longestGap} d` : '')
     },
     {
-      key: 'interleave', title: 'Afwisseling', flagLabel: 'Vooral geblokt',
-      help: 'Aandeel oefenmomenten met oefeningen uit minstens twee reeksen.',
-      value: (s) => (s.interleave.sessions ? pct(s.interleave.share) : '—'),
-      sub: (s) => `${s.interleave.mixed} van ${n(s.interleave.sessions, 'oefenmoment', 'oefenmomenten')}`
+      key: 'sessionLength', title: 'Sessieduur', flagLabel: 'Langer dan 50 min',
+      help: 'Langste oefenmoment buiten de les. Advies: 25 tot 50 minuten aan één stuk; langer is blokken.',
+      value: (s) => (s.sessionLength.sessions ? `${s.sessionLength.longestMinutes} min` : '—'),
+      sub: (s) => `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',

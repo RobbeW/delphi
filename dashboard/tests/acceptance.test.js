@@ -37,11 +37,10 @@ test('fixture: eigen referentiecontrole klopt', () => {
   assert.ok(res.ok, JSON.stringify(res.checks.filter((c) => !c.ok)));
 });
 
-test('fixture: import telt 53 inzendingen, 2 placeholders, reeks uit het pad', () => {
+test('fixture: import telt 53 inzendingen en 2 placeholders', () => {
   const { ds } = fixture();
   assert.equal(ds.attempts.length, 53);
   assert.equal(ds.placeholders.length, 2);
-  assert.deepEqual([...new Set(ds.attempts.map((a) => a.series))], ['Hoofdstuk 2 - Selectie']);
   assert.equal(ds.students['S-0001'].mapped_status, 'mapped');
 });
 
@@ -62,10 +61,10 @@ test('fixture: de vijf signalen', () => {
   assert.equal(s.spread.weeks, 2);
   assert.equal(s.spread.longestGap, 6);
   assert.equal(s.spread.flag, true);
-  // 2. afwisseling: vijf oefenmomenten, allemaal uit één reeks
-  assert.equal(s.interleave.sessions, 5);
-  assert.equal(s.interleave.mixed, 0);
-  assert.equal(s.interleave.flag, true);
+  // 2. sessieduur: drie oefenmomenten met tijd buiten de les (9/11 voor de les, 5/11, 11/11), het langste 12 min
+  assert.equal(s.sessionLength.sessions, 3);
+  assert.equal(s.sessionLength.longestMinutes, 12);
+  assert.equal(s.sessionLength.flag, false);
   // 3. opgelost
   assert.equal(s.solved.count, E.first_observed_accepted_exercises_total);
   assert.equal(s.solved.returned, E.exercise_revisits_on_later_dates);
@@ -79,17 +78,16 @@ test('fixture: de vijf signalen', () => {
   // 5. aanloop: 5 van 53 in de laatste twee dagen
   assert.equal(s.leadUp.lastCount, 5);
   assert.equal(s.leadUp.flag, false);
-  assert.deepEqual(s.flags, ['spread', 'interleave']);
+  assert.deepEqual(s.flags, ['spread']);
   assert.deepEqual(Object.fromEntries(s.days.filter((d) => d.solved).map((d) => [d.date, d.solved])), E.daily_first_accepted_counts);
 });
 
-test('fixture: feedback noemt spreiding en afwisseling, met de getallen', () => {
+test('fixture: feedback noemt spreiding, met het getal', () => {
   const { engine, period } = fixture();
   const msgs = DD.feedback.select(engine.signals('S-0001', period));
-  assert.deepEqual(msgs.map((m) => m.key), ['spread', 'interleave']);
+  assert.deepEqual(msgs.map((m) => m.key), ['spread']);
   assert.equal(msgs[0].text_nl, DD.feedback.TEXT.spread);
   assert.match(msgs[0].evidence_nl, /2 dagen/);
-  assert.match(msgs[1].evidence_nl, /0 van je 5 oefenmomenten/);
 });
 
 test('zonder lesrooster telt alles als buiten de les', () => {
@@ -154,7 +152,7 @@ test('startflow: ZIP en Planner samen geven klassen, lesrooster, toets en signal
   const rows = s.engine.classSignals('3nw2', DD.app.currentPeriod());
   assert.ok(rows.length >= 10);
   assert.ok(rows.every((r) => r.signals.leadUp));
-  assert.ok(rows.some((r) => r.signals.interleave.mixed > 0), 'de demo bevat afwisselende oefenmomenten');
+  assert.ok(rows.some((r) => r.signals.sessionLength.flag), 'de demo bevat een oefenmoment van meer dan 50 minuten');
 
   // Leerling uitsluiten haalt hem uit de klas, zonder de config te wijzigen.
   const first = rows[0].student_id;

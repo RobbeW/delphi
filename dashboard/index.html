@@ -1114,11 +1114,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     const i = s.lastIndexOf('/');
     return i < 0 ? '' : s.slice(0, i);
   };
-  /** Reeks = de map net boven de map van de oefening (README, "Begrippen"). */
-  const seriesOf = (filename) => {
-    const parts = dirname(filename).split('/').filter(Boolean);
-    return parts.length >= 2 ? parts[parts.length - 2] : (parts[0] || '');
-  };
   const splitLabels = (v) => {
     const out = [];
     for (const l of String(v == null ? '' : v).split(/[,;|]/)) {
@@ -1208,8 +1203,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       if (!ts.hasOffset) v.timestampsWithoutOffset++;
       const attempt = {
         submission_id: subId, student_id: sid, exercise_id: eid, ms: ts.ms, submitted_at_original: created,
-        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename,
-        series: seriesOf(filename)
+        local_date: DD.util.localDate(ts.ms), raw_status: rawStatus, status, source_filename: filename
       };
       seen.set(subId, { sig, attempt });
       ds.attempts.push(attempt);
@@ -1278,7 +1272,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     }
   }
 
-  DD.importer = { fromRows, fromArchive, seriesOf, applyClassMapping, STATUS_MAP };
+  DD.importer = { fromRows, fromArchive, applyClassMapping, STATUS_MAP };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- calendar.js ---- */
@@ -1833,7 +1827,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
 /* ---- analytics.js ---- */
 /* Effectief leren programmeren - dashboard voor leraren — analysemotor.
- * Berekent per leerling de vijf signalen uit de README: spreiding, afwisseling, opgelost, oefentijd en aanloop.
+ * Berekent per leerling de vijf signalen uit de README: spreiding, sessieduur, opgelost, oefentijd en aanloop.
  * Oefentijd is een schatting op basis van inzendtijden. */
 (function (DD) {
   'use strict';
@@ -1844,14 +1838,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     spreadMinWindowDays: 7,     // ... in een periode van minstens zoveel dagen
     spreadTopDayShare: 0.6,     // of minstens dit aandeel van alle inzendingen op één dag
     minSubmissions: 5,          // minimum aantal inzendingen voor een aandeelregel
-    interleaveMinSessions: 3,   // minstens zoveel sessies ...
-    interleaveMinShare: 0.25,   // ... en minder dan dit aandeel afwisselend
+    sessionMaxMinutes: 50,      // advies: 25 tot 50 minuten aan één stuk; langer = blokken
     solvedMinForReturn: 5,      // minstens zoveel opgelost en geen enkele teruggekeerd
     leadUpLastDays: 2,          // laatste dagen voor de toets
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
   /** Volgorde waarin aandachtspunten tot feedback leiden. */
-  const FLAG_ORDER = ['leadUp', 'spread', 'interleave', 'solved'];
+  const FLAG_ORDER = ['leadUp', 'spread', 'sessionLength', 'solved'];
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
 
   function lowerBound(arr, target) {
@@ -1930,7 +1923,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         const date = a.local_date || U.localDate(a.ms);
         let context = 'outside';
         for (const [s, e] of lessonInfo(classId, date).intervals) if (a.ms >= s && a.ms < e) { context = 'inside'; break; }
-        return Object.assign({}, a, { local_date: date, context, series: a.series || '' });
+        return Object.assign({}, a, { local_date: date, context });
       });
       cache.attempts.set(studentId, list);
       return list;
@@ -1955,12 +1948,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       let cur = null;
       for (const a of attempts(studentId)) {
         if (!cur || a.local_date !== cur.date || a.ms - cur.lastMs > gapMs) {
-          cur = { date: a.local_date, firstMs: a.ms, lastMs: a.ms, count: 0, series: new Set() };
+          cur = { date: a.local_date, firstMs: a.ms, lastMs: a.ms, count: 0 };
           list.push(cur);
         }
         cur.lastMs = a.ms;
         cur.count++;
-        cur.series.add(a.series);
       }
       cache.sessions.set(studentId, list);
       return list;
@@ -2023,12 +2015,29 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         flag: fewDays || oneDay, reason: fewDays ? 'fewDays' : oneDay ? 'oneDay' : null
       };
 
-      /* 2. afwisseling */
+      /* 2 en 4. sessieduur en oefentijd: per sessie laatste - eerste inzending + aanloop, geknipt op dag en periode.
+         Voor de sessieduur telt alleen de tijd buiten de les: wat de leerling zelf aan één stuk deed. */
       const sess = sessions(studentId).filter((s) => s.date >= p.startDate && s.date <= p.endDate);
-      const mixed = sess.filter((s) => s.series.size >= 2).length;
-      const interleave = {
-        sessions: sess.length, mixed, share: sess.length ? mixed / sess.length : 0,
-        flag: sess.length >= T.interleaveMinSessions && mixed / sess.length < T.interleaveMinShare
+      const allowMs = P.pre_first_submission_allowance_minutes * 60000;
+      let totalSec = 0, insideSec = 0;
+      const ownMinutes = [];
+      for (const s of sess) {
+        const start = Math.max(s.firstMs - allowMs, U.startOfDay(s.date), p.startMs);
+        const end = Math.min(s.lastMs, p.endMs);
+        if (!(end > start)) continue;
+        const sec = (end - start) / 1000;
+        const inside = insideSeconds(classId, s.date, start, end);
+        totalSec += sec;
+        insideSec += inside;
+        if (sec - inside > 0) ownMinutes.push((sec - inside) / 60);
+      }
+      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
+      const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
+      const sessionLength = {
+        sessions: ownMinutes.length, longSessions,
+        longestMinutes: ownMinutes.length ? Math.round(Math.max(...ownMinutes)) : null,
+        medianMinutes: ownMinutes.length ? Math.round(U.median(ownMinutes)) : null,
+        flag: longSessions > 0
       };
 
       /* 3. opgelost */
@@ -2047,17 +2056,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         flag: solvedIds.length >= T.solvedMinForReturn && returnedIds.length === 0
       };
 
-      /* 4. oefentijd: per sessie laatste - eerste inzending + aanloop, geknipt op dag en periode */
-      const allowMs = P.pre_first_submission_allowance_minutes * 60000;
-      let totalSec = 0, insideSec = 0;
-      for (const s of sess) {
-        const start = Math.max(s.firstMs - allowMs, U.startOfDay(s.date), p.startMs);
-        const end = Math.min(s.lastMs, p.endMs);
-        if (!(end > start)) continue;
-        totalSec += (end - start) / 1000;
-        insideSec += insideSeconds(classId, s.date, start, end);
-      }
-      const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
 
       /* 5. aanloop (alleen met toets) */
       let leadUp = null;
@@ -2081,7 +2079,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         };
       });
 
-      const parts = { spread, interleave, solved, time, leadUp };
+      const parts = { spread, sessionLength, solved, time, leadUp };
       const flags = FLAG_ORDER.filter((k) => parts[k] && parts[k].flag);
       return Object.assign(parts, {
         student_id: studentId, class_id: classId, period: p, submissions: win.length,
@@ -2115,7 +2113,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
 /* ---- feedback.js ---- */
 /* Effectief leren programmeren - dashboard voor leraren — feedback.
- * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, spreiding, afwisseling,
+ * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, spreiding, sessieduur,
  * opgelost). Zonder aandachtspunt één bevestigende zin. Elke zin krijgt het getal waarop hij steunt. */
 (function (DD) {
   'use strict';
@@ -2123,9 +2121,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   const TEXT = {
     leadUp: 'Het grootste deel van je oefenwerk viel in de laatste twee dagen voor de toets. Plan de volgende keer al oefenmomenten in de eerste week na de aankondiging.',
     spread: 'Je oefende buiten de les op weinig verschillende dagen. Korte oefenmomenten op meer dagen helpen je om de leerstof te onthouden.',
-    interleave: 'Je werkte meestal aan één reeks tegelijk. Wissel binnen een oefenmoment af tussen oefeningen uit verschillende reeksen.',
+    sessionLength: 'Je oefende soms langer dan 50 minuten aan één stuk. Werk liever in oefenmomenten van 25 tot 50 minuten, met een pauze ertussen.',
     solved: 'Je loste oefeningen op, maar kwam er niet op terug. Probeer een opgeloste oefening een paar dagen later opnieuw zonder je oplossing te bekijken.',
-    ok: 'Je oefende gespreid over meerdere dagen en wisselde af tussen reeksen. Ga zo door.'
+    ok: 'Je oefende gespreid over meerdere dagen, in oefenmomenten van hoogstens 50 minuten. Ga zo door.'
   };
 
   const pct = (x) => Math.round(x * 100) + ' %';
@@ -2140,12 +2138,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         return s.spread.reason === 'oneDay'
           ? `${s.spread.topDayCount} van je ${s.submissions} inzendingen (${pct(s.spread.topDayShare)}) vallen op ${U.fmtDate(s.spread.topDay)}.`
           : `Buiten de les diende je in op ${n(s.spread.outsideDays, 'dag', 'dagen')} in deze periode.`;
-      case 'interleave':
-        return `${s.interleave.mixed} van je ${n(s.interleave.sessions, 'oefenmoment', 'oefenmomenten')} had oefeningen uit meer dan één reeks.`;
+      case 'sessionLength':
+        return `${s.sessionLength.longSessions} van je ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} buiten de les duurde langer dan 50 minuten; het langste ${s.sessionLength.longestMinutes} minuten.`;
       case 'solved':
         return `${n(s.solved.count, 'oefening', 'oefeningen')} opgelost, geen enkele op een latere dag opnieuw ingediend.`;
       default:
-        return `Buiten de les oefende je op ${n(s.spread.outsideDays, 'dag', 'dagen')}; ${s.interleave.mixed} van ${n(s.interleave.sessions, 'oefenmoment', 'oefenmomenten')} was afwisselend.`;
+        return `Buiten de les oefende je op ${n(s.spread.outsideDays, 'dag', 'dagen')}` +
+          (s.sessionLength.longestMinutes != null ? `; je langste oefenmoment duurde ${s.sessionLength.longestMinutes} minuten.` : '.');
     }
   }
 
@@ -2178,10 +2177,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       sub: (s) => `buiten de les · ${n(s.spread.weeks, 'week', 'weken')}` + (s.spread.longestGap != null ? ` · langste pauze ${s.spread.longestGap} d` : '')
     },
     {
-      key: 'interleave', title: 'Afwisseling', flagLabel: 'Vooral geblokt',
-      help: 'Aandeel oefenmomenten met oefeningen uit minstens twee reeksen.',
-      value: (s) => (s.interleave.sessions ? pct(s.interleave.share) : '—'),
-      sub: (s) => `${s.interleave.mixed} van ${n(s.interleave.sessions, 'oefenmoment', 'oefenmomenten')}`
+      key: 'sessionLength', title: 'Sessieduur', flagLabel: 'Langer dan 50 min',
+      help: 'Langste oefenmoment buiten de les. Advies: 25 tot 50 minuten aan één stuk; langer is blokken.',
+      value: (s) => (s.sessionLength.sessions ? `${s.sessionLength.longestMinutes} min` : '—'),
+      sub: (s) => `langste · ${s.sessionLength.longSessions} van ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} langer dan 50 min`
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',
@@ -2387,7 +2386,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     const { state, app } = ctx;
     const root = h('div', { class: 'v-start' }, h('h2', null, 'Start'));
     if (!state.dataset) {
-      root.append(h('p', { class: 'lead' }, 'Feedback op hoe leerlingen oefenen voor een toets: gespreid of op het laatste moment, afwisselend of geblokt.'));
+      root.append(h('p', { class: 'lead' }, 'Feedback op hoe leerlingen oefenen voor een toets: gespreid of op het laatste moment, in korte oefenmomenten of urenlang blokken.'));
       if (state.pendingPlanner) root.append(h('div', { class: 'caveat' }, `Planner "${state.pendingPlanner.fileName}" ingelezen. Zet nu de ZIP-export neer.`));
       root.append(dropZone(app, false), privacyCard(app, state));
     } else {
@@ -2467,7 +2466,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     return h('details', { class: 'method-note' }, h('summary', null, 'Hoe wordt dit berekend?'),
       h('ul', null,
         h('li', null, `Spreiding: dagen met een inzending buiten de lesmomenten. Aandachtspunt bij minder dan ${T.spreadMinDays} zulke dagen in een periode van minstens ${T.spreadMinWindowDays} dagen, of als ${pct(T.spreadTopDayShare)} van alle inzendingen op één dag valt.`),
-        h('li', null, `Afwisseling: een oefenmoment is een reeks inzendingen op één dag zonder pauze langer dan ${P.cluster_gap_minutes} minuten. Afwisselend = oefeningen uit minstens twee reeksen. Aandachtspunt bij minder dan ${pct(T.interleaveMinShare)} afwisselend (vanaf ${T.interleaveMinSessions} oefenmomenten).`),
+        h('li', null, `Sessieduur: een oefenmoment is een reeks inzendingen op één dag zonder pauze langer dan ${P.cluster_gap_minutes} minuten. Het telt de tijd buiten de les, van ${P.pre_first_submission_allowance_minutes} minuten voor de eerste tot de laatste inzending. Aandachtspunt als een oefenmoment langer duurt dan ${T.sessionMaxMinutes} minuten (advies: 25 tot ${T.sessionMaxMinutes} minuten aan één stuk). Een kortere pauze zonder inzending is niet zichtbaar.`),
         h('li', null, `Opgelost: oefeningen voor het eerst correct in de periode. Teruggekeerd: op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend. Aandachtspunt als niets teruggekeerd is bij minstens ${T.solvedMinForReturn} opgeloste oefeningen.`),
         h('li', null, `Oefentijd: per oefenmoment de tijd tussen de eerste en de laatste inzending, plus ${P.pre_first_submission_allowance_minutes} minuten.`),
         h('li', null, `Aanloop: aandeel inzendingen in de laatste ${T.leadUpLastDays} dagen voor de toets. Aandachtspunt vanaf ${pct(T.leadUpMaxShare)} (minstens ${T.minSubmissions} inzendingen).`)));

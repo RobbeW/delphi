@@ -34,9 +34,6 @@ const sec = (t) => { const [h, m, s = 0] = t.split(':').map(Number); return h * 
 
 /* ---------- Gegevens ---------- */
 const EX = Array.from({ length: 14 }, (_, i) => 'E-' + (101 + i));
-// Drie reeksen, zodat afwisselen tussen reeksen zichtbaar wordt. Leerling A (de fixture) behoudt zijn eigen pad.
-const SERIES = ['hoofdstuk-2-if-en-else', 'hoofdstuk-2-if-elif-else', 'hoofdstuk-2-and-or'];
-const seriesFor = (ex) => SERIES[(Number(ex.slice(2)) - 101) % 3];
 const rows = F.rows.map((r) => ({ ...r })); // leerling A, ook de twee placeholders
 const files = new Map(); // zip-pad -> tekst
 let subId = 200001;
@@ -67,7 +64,7 @@ function addStudent(s) {
 }
 function addAttempt(st, date, secOfDay, ex, status, attemptNo) {
   const id = String(subId++);
-  const filename = `${seriesFor(ex)}/${ex}/${st.id}_${id}.py`;
+  const filename = `Hoofdstuk 2 - Selectie/${ex}/${st.id}_${id}.py`;
   rows.push({
     filename, id: st.id, username: st.username, last_name: st.last, first_name: st.first, full_name: `${st.first} ${st.last}`,
     email: st.email, labels: st.labels, status, submission_id: id, name_nl: 'Oefening ' + (Number(ex.slice(2)) - 100),
@@ -114,7 +111,8 @@ const patterns = {
   // niets na de aankondiging: enkel vroegere activiteit
   'S-0006': (st) => { session(st, '2026-10-19', '11:20:00', EX.slice(0, 4)); session(st, '2026-10-22', '08:40:00', EX.slice(4, 6)); },
   // laat, kort voor de toets
-  'S-0007': (st) => { session(st, '2026-11-10', '19:00:00', EX.slice(0, 5), { solve: 0.7 }); session(st, '2026-11-11', '19:30:00', EX.slice(5, 9), { solve: 0.7 }); },
+  // blokt de avond voor de toets: één lang oefenmoment
+  'S-0007': (st) => { session(st, '2026-11-10', '19:00:00', EX.slice(0, 5), { solve: 0.7 }); session(st, '2026-11-11', '19:30:00', EX.slice(3, 14), { solve: 0.7, maxStep: 300 }); },
   // opnieuw bekeken oefeningen op verschillende dagen
   'S-0008': (st) => {
     session(st, '2026-10-26', '11:30:00', EX.slice(0, 3), { solve: 0.5 });
@@ -125,7 +123,7 @@ const patterns = {
   // sessie die over het einde van de les loopt
   'S-0009': (st) => { session(st, '2026-10-26', '11:50:00', EX.slice(0, 6), { solve: 0.8, maxStep: 200 }); session(st, '2026-11-05', '10:00:00', EX.slice(6, 8)); },
   'S-0010': (st) => { for (const d of ['2026-10-29', '2026-11-09']) session(st, d, LESSON[d], EX.slice(rint(0, 3), rint(5, 8)), { solve: 0.6 }); session(st, '2026-11-11', '16:00:00', EX.slice(8, 10)); },
-  'S-0011': (st) => { session(st, '2026-10-26', '11:25:00', EX.slice(0, 2)); session(st, '2026-10-27', '20:00:00', EX.slice(2, 5)); session(st, '2026-11-09', '11:30:00', EX.slice(5, 8)); },
+  'S-0011': (st) => { session(st, '2026-10-26', '11:25:00', EX.slice(0, 2)); session(st, '2026-10-27', '20:00:00', EX.slice(2, 12), { maxStep: 300 }); session(st, '2026-11-09', '11:30:00', EX.slice(5, 8)); },
   // niet-gelabeld account en leerkracht
   'S-0012': (st) => { session(st, '2026-10-29', '08:45:00', EX.slice(0, 2)); },
   'S-0013': (st) => { session(st, '2026-10-26', '11:30:00', EX.slice(0, 1), { solve: 1 }); }
@@ -135,7 +133,7 @@ for (const st of students) {
   // placeholders voor een paar niet-ingezonden oefeningen
   const tried = new Set(rows.filter((r) => r.id === st.id).map((r) => r.exercise_id));
   for (const ex of EX.filter((e) => !tried.has(e)).slice(-2)) {
-    const filename = `${seriesFor(ex)}/${ex}/${st.id}_.py`;
+    const filename = `Hoofdstuk 2 - Selectie/${ex}/${st.id}_.py`;
     rows.push({ filename, id: st.id, username: st.username, last_name: st.last, first_name: st.first, full_name: `${st.first} ${st.last}`,
       email: '', labels: st.labels, status: '', submission_id: '', name_nl: 'Oefening ' + (Number(ex.slice(2)) - 100), exercise_id: ex, created_at: '' });
     files.set(filename, '');

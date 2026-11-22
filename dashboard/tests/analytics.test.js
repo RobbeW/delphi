@@ -24,12 +24,12 @@ function mkConfig(opts = {}) {
   };
 }
 const STATUS = { w: 'incorrect_result', c: 'syntax_or_compilation_error', ok: 'accepted' };
-/** events: [studentId, exerciseId, 'YYYY-MM-DD', 'HH:MM', statusCode, series?] */
+/** events: [studentId, exerciseId, 'YYYY-MM-DD', 'HH:MM', statusCode] */
 function mkDataset(events, extraStudents) {
   let n = 1;
-  const attempts = events.map(([sid, ex, date, time, st, series]) => ({
+  const attempts = events.map(([sid, ex, date, time, st]) => ({
     submission_id: String(n++).padStart(6, '0'), student_id: sid, exercise_id: ex,
-    ms: U.localToEpoch(date, time), local_date: date, status: STATUS[st] || st, series: series || 'R1'
+    ms: U.localToEpoch(date, time), local_date: date, status: STATUS[st] || st
   })).sort((a, b) => a.ms - b.ms);
   const students = {};
   for (const id of new Set(attempts.map((a) => a.student_id))) {
@@ -88,21 +88,28 @@ test('spread: three outside days on a short period are fine; 60 % on one day is 
   assert.equal(one.spread.reason, 'oneDay');
 });
 
-/* ---------- 2. afwisseling ---------- */
-test('interleave: a session mixes when it has two series; gap over 30 minutes starts a new session', () => {
-  const ev = [
-    ['s1', 'E1', TUE, '19:00', 'w', 'A'], ['s1', 'E2', TUE, '19:20', 'w', 'B'],   // sessie 1: gemengd
-    ['s1', 'E1', TUE, '20:00', 'w', 'A'], ['s1', 'E1', TUE, '20:30', 'w', 'A'],   // sessie 2 (40 min pauze); 30 min blijft samen
-    ['s1', 'E3', '2026-10-28', '19:00', 'w', 'A']                                   // sessie 3
-  ];
-  const s = signalsOf(ev, period(MON, '2026-11-01'));
-  assert.equal(s.interleave.sessions, 3);
-  assert.equal(s.interleave.mixed, 1);
-  assert.equal(s.interleave.flag, false);   // 33 % >= 25 %
-  const blocked = signalsOf(ev.map((e) => e.slice(0, 5).concat('A')), period(MON, '2026-11-01'));
-  assert.equal(blocked.interleave.flag, true);
-  const few = signalsOf(ev.slice(0, 2).map((e) => e.slice(0, 5).concat('A')), period(MON, '2026-11-01'));
-  assert.equal(few.interleave.flag, false, 'minder dan 3 sessies');
+
+/* ---------- 2. sessieduur ---------- */
+test('session length: a pause over 30 minutes ends a session; over 50 minutes outside the lesson is flagged', () => {
+  // 19:00-19:45 (+5 min aanloop = 50 min): niet langer dan 50; 40 min pauze; 20:25-20:30 (10 min)
+  const ok = signalsOf([['s1', 'E1', TUE, '19:00', 'w'], ['s1', 'E1', TUE, '19:25', 'w'], ['s1', 'E1', TUE, '19:45', 'w'], ['s1', 'E1', TUE, '20:25', 'w'], ['s1', 'E1', TUE, '20:30', 'w']], period(TUE, TUE));
+  assert.equal(ok.sessionLength.sessions, 2);
+  assert.equal(ok.sessionLength.longestMinutes, 50);
+  assert.equal(ok.sessionLength.flag, false);
+  // 19:00-19:50 zonder pauze van meer dan 30 minuten: 55 minuten aan één stuk
+  const long = signalsOf([['s1', 'E1', TUE, '19:00', 'w'], ['s1', 'E1', TUE, '19:25', 'w'], ['s1', 'E1', TUE, '19:50', 'w']], period(TUE, TUE));
+  assert.equal(long.sessionLength.longSessions, 1);
+  assert.equal(long.sessionLength.longestMinutes, 55);
+  assert.equal(long.sessionLength.flag, true);
+});
+
+test('session length counts only time outside the lesson', () => {
+  // les 11:15-12:05: 11:20-12:30 duurt 75 minuten, waarvan 25 buiten de les
+  const s = signalsOf([['s1', 'E1', MON, '11:20', 'w'], ['s1', 'E1', MON, '11:45', 'w'], ['s1', 'E1', MON, '12:10', 'w'], ['s1', 'E1', MON, '12:30', 'w']], period(MON, MON));
+  assert.equal(s.sessionLength.longestMinutes, 25);
+  assert.equal(s.sessionLength.flag, false);
+  const inside = signalsOf([['s1', 'E1', MON, '11:20', 'w'], ['s1', 'E1', MON, '12:00', 'w']], period(MON, MON));
+  assert.equal(inside.sessionLength.sessions, 0, 'een oefenmoment volledig in de les telt niet');
 });
 
 /* ---------- 3. opgelost ---------- */
@@ -174,13 +181,16 @@ test('class signals: only mapped, not excluded students, sorted by name', () => 
 
 /* ---------- feedback ---------- */
 test('feedback: at most two sentences in priority order, otherwise one confirmation', () => {
-  const s = { flags: ['leadUp', 'spread', 'interleave'], submissions: 10,
-    leadUp: { lastCount: 6, share: 0.6 }, spread: { outsideDays: 1, reason: 'fewDays' }, interleave: { mixed: 0, sessions: 4 }, solved: { count: 0 } };
+  const s = { flags: ['leadUp', 'spread', 'sessionLength'], submissions: 10,
+    leadUp: { lastCount: 6, share: 0.6 }, spread: { outsideDays: 1, reason: 'fewDays' }, sessionLength: { longSessions: 1, sessions: 4, longestMinutes: 80 }, solved: { count: 0 } };
   const msgs = DD.feedback.select(s);
   assert.deepEqual(msgs.map((m) => m.key), ['leadUp', 'spread']);
   assert.match(msgs[0].evidence_nl, /6 van je 10 inzendingen \(60 %\)/);
-  const ok = DD.feedback.select({ flags: [], spread: { outsideDays: 4 }, interleave: { mixed: 2, sessions: 3 } });
+  const ok = DD.feedback.select({ flags: [], spread: { outsideDays: 4 }, sessionLength: { sessions: 3, longestMinutes: 40 } });
   assert.deepEqual(ok.map((m) => m.key), ['ok']);
+  assert.match(ok[0].evidence_nl, /langste oefenmoment duurde 40 minuten/);
+  const third = DD.feedback.select(Object.assign({}, s, { flags: ['sessionLength'] }));
+  assert.match(third[0].evidence_nl, /1 van je 4 oefenmomenten buiten de les duurde langer dan 50 minuten; het langste 80 minuten/);
   for (const m of msgs.concat(ok)) assert.ok(!/\b(thuis|huiswerk)\b/i.test(m.text_nl + m.evidence_nl));
 });
 
@@ -196,7 +206,7 @@ test('5 000 students × 50 attempts: class signals in a couple of seconds', () =
     for (let i = 0; i < 50; i++) {
       const ms = base + ((s * 7919 + i * 104729) % (27 * 86400)) * 1000;
       attempts.push({ submission_id: String(n++), student_id: sid, exercise_id: 'E' + (i % 20), ms, local_date: U.localDate(ms),
-        status: i % 3 ? 'incorrect_result' : 'accepted', series: 'R' + (i % 3) });
+        status: i % 3 ? 'incorrect_result' : 'accepted' });
     }
   }
   attempts.sort((a, b) => a.ms - b.ms);
