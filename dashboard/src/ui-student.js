@@ -64,7 +64,8 @@
     const msgs = DD.feedback.select(s);
     return h('section', { class: 'card feedback' },
       h('h3', null, 'Feedback'),
-      msgs.map((m) => h('div', { class: 'feedback-item' }, h('p', null, m.text_nl), h('p', { class: 'muted small' }, m.evidence_nl))));
+      msgs.length ? msgs.map((m) => h('div', { class: 'feedback-item' }, h('p', null, m.text_nl), h('p', { class: 'muted small' }, m.evidence_nl)))
+        : h('p', { class: 'muted' }, 'Geen inzendingen in deze periode, dus geen feedback.'));
   }
 
   function render(container) {

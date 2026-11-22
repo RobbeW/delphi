@@ -245,6 +245,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .flag-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .flag-count { padding: .4rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: .88rem; }
 .flag-count.has-flags { background: var(--warn-bg); border-color: #F0DDA8; color: var(--warn-ink); }
+.flag-count.is-muted, .badge-muted { background: #F0EEF3; color: #514A5E; }
 .signal-table td.name { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .signal-table .cell-value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .signal-table .cell-sub { color: var(--muted); font-size: .76rem; }
@@ -279,7 +280,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .cal-bar .out, .legend .sw.out { background: var(--ctx-outside); }
 .legend .sw.lesson { background: var(--lesson-bg); border: 1px solid var(--line); }
 .cal-solved { position: absolute; top: 3px; right: 4px; color: var(--st-accepted); font-weight: 700; }
-.cal-mark { position: absolute; top: 2px; left: 1.6rem; font-weight: 800; padding: 0 4px; border-radius: 4px; color: #fff; font-size: .7rem; }
+.cal-mark { display: inline-block; margin-left: 3px; vertical-align: 1px; font-weight: 800; padding: 0 3px; border-radius: 4px; color: #fff; font-size: .66rem; line-height: 1.3; }
 .mark-ann { background: var(--mark-ann); }
 .mark-test { background: var(--mark-eval); }
 .legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .78rem; color: var(--muted); margin: .6rem 0 0; }
@@ -288,7 +289,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
 @media (max-width: 760px) {
   .student-grid { grid-template-columns: minmax(0, 1fr); }
-  .cal-day { min-height: 44px; }
+  .cal-day { min-height: 44px; font-size: .68rem; padding: 2px 3px; }
+  .app-title h1 { font-size: .95rem; }
 }
 
 /* ---- Afdrukken: één A4 met de leerlingkaart ---- */
@@ -300,7 +302,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   .signal-cards { grid-template-columns: repeat(5, 1fr); gap: .4rem; margin: .5rem 0; }
   .signal-card .stat-value { font-size: 1.3rem; }
   .student-grid { grid-template-columns: 3fr 2fr; gap: .6rem; }
-  .cal-day { min-height: 38px; }
+  .cal-day { min-height: 46px; }
   .caveat { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -1844,7 +1846,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
   /** Volgorde waarin aandachtspunten tot feedback leiden. */
-  const FLAG_ORDER = ['leadUp', 'spread', 'sessionLength', 'solved'];
+  const FLAG_ORDER = ['leadUp', 'sessionLength', 'spread', 'solved'];
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
 
   function lowerBound(arr, target) {
@@ -2029,7 +2031,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         const inside = insideSeconds(classId, s.date, start, end);
         totalSec += sec;
         insideSec += inside;
-        if (sec - inside > 0) ownMinutes.push((sec - inside) / 60);
+        // Eigen oefenmoment: vooral buiten de les. Een aanloop die net voor de les begint, telt niet mee.
+        if (sec - inside > inside) ownMinutes.push((sec - inside) / 60);
       }
       const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
       const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
@@ -2080,9 +2083,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
       });
 
       const parts = { spread, sessionLength, solved, time, leadUp };
+      // Zonder inzendingen is er niets om feedback op te geven: geen aandachtspunten.
+      const inactive = win.length === 0;
+      if (inactive) for (const k of FLAG_ORDER) if (parts[k]) parts[k].flag = false;
       const flags = FLAG_ORDER.filter((k) => parts[k] && parts[k].flag);
       return Object.assign(parts, {
-        student_id: studentId, class_id: classId, period: p, submissions: win.length,
+        student_id: studentId, class_id: classId, period: p, submissions: win.length, inactive,
         timetableKnown: hasTimetable(classId), flags, days
       });
     }
@@ -2113,7 +2119,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
 /* ---- feedback.js ---- */
 /* Effectief leren programmeren - dashboard voor leraren — feedback.
- * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, spreiding, sessieduur,
+ * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, sessieduur, spreiding,
  * opgelost). Zonder aandachtspunt één bevestigende zin. Elke zin krijgt het getal waarop hij steunt. */
 (function (DD) {
   'use strict';
@@ -2150,7 +2156,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 
   /** signals (DD.analytics) -> [{key, text_nl, evidence_nl}], hoogstens twee. */
   function select(signals) {
-    if (!signals) return [];
+    if (!signals || signals.inactive) return [];
     const keys = signals.flags.length ? signals.flags.slice(0, 2) : ['ok'];
     return keys.map((key) => ({ key, text_nl: TEXT[key], evidence_nl: evidence(key, signals) }));
   }
@@ -2346,6 +2352,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         ' ', engine.displayName(st.student_id))))));
   }
 
+  /** De Planner kent alleen vrije dagen en toetsen binnen zijn eigen periode; de lesmomenten gelden elke week. */
+  function plannerRangeNote(state) {
+    const r = state.plannerRange;
+    const v = state.dataset.validation || {};
+    if (!r || !r.firstDate || v.firstEventMs == null) return null;
+    const dataFirst = U.localDate(v.firstEventMs), dataLast = U.localDate(v.lastEventMs);
+    const text = `Planner-export: ${U.fmtDate(r.firstDate)} – ${U.fmtDate(r.lastDate)}. De lesmomenten gelden elke week; vrije dagen en toetsen buiten die periode zijn niet bekend.`;
+    const short = dataFirst < r.firstDate || dataLast > r.lastDate;
+    return h(short ? 'div' : 'p', { class: short ? 'caveat' : 'muted' }, text,
+      short ? ` De export loopt van ${U.fmtDate(dataFirst)} tot ${U.fmtDate(dataLast)}: exporteer de Planner over die hele periode, of voeg toetsen hieronder toe.` : '');
+  }
+
   function reviewCard(app, state) {
     const { engine, dataset: ds, config } = state;
     const classes = app.activeClasses();
@@ -2363,6 +2381,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     return h('section', { class: 'card' },
       h('h3', null, 'Controleren'),
       h('p', { class: 'muted' }, 'Kijk de klassen en toetsen na en vul per toets de aankondigingsdatum in. Die staat niet in de Planner.'),
+      plannerRangeNote(state),
       classes.length ? blocks : h('div', { class: 'caveat' }, 'Geen klascodes gevonden in de export (labels zoals 3NW2).'),
       outside.length ? h('p', { class: 'muted' }, `Niet in een klas: ${outside.map((st) => engine.displayName(st.student_id) + (st.labels.length ? ` (${st.labels.join(', ')})` : '')).join(', ')}.`) : null,
       classes.length ? h('div', { class: 'toolbar toolbar-end' },
@@ -2425,7 +2444,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     root.append(h('div', { class: 'flag-summary' },
       counts.map(({ k, n }) => h('div', { class: 'flag-count' + (n ? ' has-flags' : '') },
         h('strong', null, String(n)), ' ', DD.ui.signalDef(k).flagLabel.toLowerCase())),
-      h('div', { class: 'flag-count' }, h('strong', null, String(rows.filter((r) => !r.signals.flags.length).length)), ' zonder aandachtspunt')));
+      h('div', { class: 'flag-count' }, h('strong', null, String(rows.filter((r) => !r.signals.inactive && !r.signals.flags.length).length)), ' zonder aandachtspunt'),
+      rows.some((r) => r.signals.inactive)
+        ? h('div', { class: 'flag-count is-muted' }, h('strong', null, String(rows.filter((r) => r.signals.inactive).length)), ' zonder inzendingen') : null));
 
     const flaggedFirst = !!DD.state.ui.flaggedFirst;
     const sorted = rows.slice();
@@ -2447,7 +2468,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
         h('td', { class: 'name' }, r.name),
         sigs.map((d) => h('td', { class: s[d.key] && s[d.key].flag ? 'is-flag' : null },
           h('div', { class: 'cell-value' }, d.value(s)), h('div', { class: 'cell-sub' }, d.sub(s)))),
-        h('td', null, s.flags.length ? s.flags.map(DD.ui.flagBadge) : h('span', { class: 'muted' }, '—')));
+        h('td', null, s.inactive ? h('span', { class: 'badge badge-muted' }, 'Geen inzendingen')
+          : s.flags.length ? s.flags.map(DD.ui.flagBadge) : h('span', { class: 'muted' }, '—')));
       })));
 
     root.append(
@@ -2543,7 +2565,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     const msgs = DD.feedback.select(s);
     return h('section', { class: 'card feedback' },
       h('h3', null, 'Feedback'),
-      msgs.map((m) => h('div', { class: 'feedback-item' }, h('p', null, m.text_nl), h('p', { class: 'muted small' }, m.evidence_nl))));
+      msgs.length ? msgs.map((m) => h('div', { class: 'feedback-item' }, h('p', null, m.text_nl), h('p', { class: 'muted small' }, m.evidence_nl)))
+        : h('p', { class: 'muted' }, 'Geen inzendingen in deze periode, dus geen feedback.'));
   }
 
   function render(container) {
@@ -2789,6 +2812,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     DD.state.config.classes.forEach((c) => codes.push(c.class_code));
     const proposal = DD.planner.fromSheets(planner.sheets, { classCodes: codes });
     if (!proposal.classes.length) throw new Error('Geen lessen of toetsen gevonden voor de klassen in deze export.');
+    // Vrije dagen en toetsen zijn alleen bekend binnen de periode van de Planner-export.
+    DD.state.plannerRange = { fileName: planner.fileName, firstDate: proposal.firstDate, lastDate: proposal.lastDate };
     const res = updateConfig((c) => DD.planner.applyToConfig(c, proposal, DD.planner.defaultSelection(proposal)));
     return res.ok ? res.result : null;
   }
@@ -2855,7 +2880,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
     render();
   }
   function clearStudentData() {
-    Object.assign(DD.state, { dataset: null, engine: null, pendingPlanner: null });
+    Object.assign(DD.state, { dataset: null, engine: null, pendingPlanner: null, plannerRange: null });
     Object.assign(DD.state.ui, { studentId: null, view: 'start' });
     render();
     toast('Alle leerlinggegevens zijn uit het geheugen verwijderd.');

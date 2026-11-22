@@ -16,7 +16,7 @@
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
   /** Volgorde waarin aandachtspunten tot feedback leiden. */
-  const FLAG_ORDER = ['leadUp', 'spread', 'sessionLength', 'solved'];
+  const FLAG_ORDER = ['leadUp', 'sessionLength', 'spread', 'solved'];
   const NO_LESSONS = Object.freeze({ known: false, intervals: [], exceptions: [] });
 
   function lowerBound(arr, target) {
@@ -201,7 +201,8 @@
         const inside = insideSeconds(classId, s.date, start, end);
         totalSec += sec;
         insideSec += inside;
-        if (sec - inside > 0) ownMinutes.push((sec - inside) / 60);
+        // Eigen oefenmoment: vooral buiten de les. Een aanloop die net voor de les begint, telt niet mee.
+        if (sec - inside > inside) ownMinutes.push((sec - inside) / 60);
       }
       const time = { totalMinutes: Math.round(totalSec / 60), outsideMinutes: Math.round((totalSec - insideSec) / 60), totalSeconds: totalSec, outsideSeconds: totalSec - insideSec };
       const longSessions = ownMinutes.filter((m) => m > T.sessionMaxMinutes).length;
@@ -252,9 +253,12 @@
       });
 
       const parts = { spread, sessionLength, solved, time, leadUp };
+      // Zonder inzendingen is er niets om feedback op te geven: geen aandachtspunten.
+      const inactive = win.length === 0;
+      if (inactive) for (const k of FLAG_ORDER) if (parts[k]) parts[k].flag = false;
       const flags = FLAG_ORDER.filter((k) => parts[k] && parts[k].flag);
       return Object.assign(parts, {
-        student_id: studentId, class_id: classId, period: p, submissions: win.length,
+        student_id: studentId, class_id: classId, period: p, submissions: win.length, inactive,
         timetableKnown: hasTimetable(classId), flags, days
       });
     }

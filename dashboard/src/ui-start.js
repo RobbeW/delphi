@@ -98,6 +98,18 @@
         ' ', engine.displayName(st.student_id))))));
   }
 
+  /** De Planner kent alleen vrije dagen en toetsen binnen zijn eigen periode; de lesmomenten gelden elke week. */
+  function plannerRangeNote(state) {
+    const r = state.plannerRange;
+    const v = state.dataset.validation || {};
+    if (!r || !r.firstDate || v.firstEventMs == null) return null;
+    const dataFirst = U.localDate(v.firstEventMs), dataLast = U.localDate(v.lastEventMs);
+    const text = `Planner-export: ${U.fmtDate(r.firstDate)} – ${U.fmtDate(r.lastDate)}. De lesmomenten gelden elke week; vrije dagen en toetsen buiten die periode zijn niet bekend.`;
+    const short = dataFirst < r.firstDate || dataLast > r.lastDate;
+    return h(short ? 'div' : 'p', { class: short ? 'caveat' : 'muted' }, text,
+      short ? ` De export loopt van ${U.fmtDate(dataFirst)} tot ${U.fmtDate(dataLast)}: exporteer de Planner over die hele periode, of voeg toetsen hieronder toe.` : '');
+  }
+
   function reviewCard(app, state) {
     const { engine, dataset: ds, config } = state;
     const classes = app.activeClasses();
@@ -115,6 +127,7 @@
     return h('section', { class: 'card' },
       h('h3', null, 'Controleren'),
       h('p', { class: 'muted' }, 'Kijk de klassen en toetsen na en vul per toets de aankondigingsdatum in. Die staat niet in de Planner.'),
+      plannerRangeNote(state),
       classes.length ? blocks : h('div', { class: 'caveat' }, 'Geen klascodes gevonden in de export (labels zoals 3NW2).'),
       outside.length ? h('p', { class: 'muted' }, `Niet in een klas: ${outside.map((st) => engine.displayName(st.student_id) + (st.labels.length ? ` (${st.labels.join(', ')})` : '')).join(', ')}.`) : null,
       classes.length ? h('div', { class: 'toolbar toolbar-end' },

@@ -1,5 +1,5 @@
 /* Effectief leren programmeren - dashboard voor leraren — feedback.
- * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, spreiding, sessieduur,
+ * Maximaal twee zinnen, één per signaal met een aandachtspunt (volgorde: aanloop, sessieduur, spreiding,
  * opgelost). Zonder aandachtspunt één bevestigende zin. Elke zin krijgt het getal waarop hij steunt. */
 (function (DD) {
   'use strict';
@@ -36,7 +36,7 @@
 
   /** signals (DD.analytics) -> [{key, text_nl, evidence_nl}], hoogstens twee. */
   function select(signals) {
-    if (!signals) return [];
+    if (!signals || signals.inactive) return [];
     const keys = signals.flags.length ? signals.flags.slice(0, 2) : ['ok'];
     return keys.map((key) => ({ key, text_nl: TEXT[key], evidence_nl: evidence(key, signals) }));
   }

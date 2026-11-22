@@ -205,6 +205,8 @@
     DD.state.config.classes.forEach((c) => codes.push(c.class_code));
     const proposal = DD.planner.fromSheets(planner.sheets, { classCodes: codes });
     if (!proposal.classes.length) throw new Error('Geen lessen of toetsen gevonden voor de klassen in deze export.');
+    // Vrije dagen en toetsen zijn alleen bekend binnen de periode van de Planner-export.
+    DD.state.plannerRange = { fileName: planner.fileName, firstDate: proposal.firstDate, lastDate: proposal.lastDate };
     const res = updateConfig((c) => DD.planner.applyToConfig(c, proposal, DD.planner.defaultSelection(proposal)));
     return res.ok ? res.result : null;
   }
@@ -271,7 +273,7 @@
     render();
   }
   function clearStudentData() {
-    Object.assign(DD.state, { dataset: null, engine: null, pendingPlanner: null });
+    Object.assign(DD.state, { dataset: null, engine: null, pendingPlanner: null, plannerRange: null });
     Object.assign(DD.state.ui, { studentId: null, view: 'start' });
     render();
     toast('Alle leerlinggegevens zijn uit het geheugen verwijderd.');

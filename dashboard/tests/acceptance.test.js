@@ -61,8 +61,8 @@ test('fixture: de vijf signalen', () => {
   assert.equal(s.spread.weeks, 2);
   assert.equal(s.spread.longestGap, 6);
   assert.equal(s.spread.flag, true);
-  // 2. sessieduur: drie oefenmomenten met tijd buiten de les (9/11 voor de les, 5/11, 11/11), het langste 12 min
-  assert.equal(s.sessionLength.sessions, 3);
+  // 2. sessieduur: twee eigen oefenmomenten (5/11, 11/11), het langste 12 min; de aanloop voor de les van 9/11 telt niet
+  assert.equal(s.sessionLength.sessions, 2);
   assert.equal(s.sessionLength.longestMinutes, 12);
   assert.equal(s.sessionLength.flag, false);
   // 3. opgelost

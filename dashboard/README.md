@@ -14,7 +14,7 @@ Een leraar laadt twee bestanden en krijgt per klas en per leerling feedback op v
 2. **Smartschool Planner-export** (`.xlsx`). Daaruit komen de lesmomenten per klas, de toetsdatums en de vrije dagen.
 3. **Controletabel**: één scherm waarin de leraar de klassen en toetsen nakijkt, per toets de **aankondigingsdatum** invult (die staat niet in de Planner), zo nodig een toets toevoegt of verwijdert en een leerling uitsluit.
 
-Klassen ontstaan vanzelf uit de exportlabels die op een klascode lijken (beginnen met een cijfer, bijvoorbeeld `3NW2`). De Planner wordt meteen toegepast: lesmomenten, toetsen en vrije dagen. Wie de Planner vóór de ZIP neerzet, ziet hem toegepast zodra de ZIP er is.
+Klassen ontstaan vanzelf uit de exportlabels die op een klascode lijken (beginnen met een cijfer, bijvoorbeeld `3NW2`). De Planner wordt meteen toegepast: lesmomenten, toetsen en vrije dagen. Wie de Planner vóór de ZIP neerzet, ziet hem toegepast zodra de ZIP er is. De lesmomenten gelden elke week; vrije dagen en toetsen zijn alleen bekend binnen de periode van de Planner-export. Start toont die periode en waarschuwt als de export van de inzendingen langer loopt.
 
 Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 
@@ -42,7 +42,7 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 | # | Signaal | Wat het toont | Aandachtspunt als |
 |---|---|---|---|
 | 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag (minstens 5 inzendingen) |
-| 2 | **Sessieduur** | Langste oefenmoment buiten de les, en hoeveel oefenmomenten langer duurden dan 50 minuten. Advies aan leerlingen: 25 tot 50 minuten aan één stuk; langer is blokken. Alleen de tijd buiten de les telt | minstens één oefenmoment buiten de les langer dan 50 minuten |
+| 2 | **Sessieduur** | Langste eigen oefenmoment, en hoeveel eigen oefenmomenten langer duurden dan 50 minuten. Advies aan leerlingen: 25 tot 50 minuten aan één stuk; langer is blokken. Eigen = meer tijd buiten dan tijdens de les; alleen de tijd buiten de les telt | minstens één oefenmoment buiten de les langer dan 50 minuten |
 | 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
 | 4 | **Oefentijd** | Geschatte oefentijd, totaal en buiten de les, in minuten | geen drempel: alleen ter informatie |
 | 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
@@ -51,7 +51,7 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 
 ## Feedback
 
-Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandachtspunt, in de volgorde Aanloop, Spreiding, Sessieduur, Opgelost. Zonder aandachtspunt verschijnt één bevestigende zin. Elke zin noemt het getal waarop hij steunt.
+Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandachtspunt, in de volgorde Aanloop, Sessieduur, Spreiding, Opgelost. Zonder aandachtspunt verschijnt één bevestigende zin. Elke zin noemt het getal waarop hij steunt. Een leerling zonder inzendingen in de periode krijgt geen aandachtspunten en geen feedback; het klasoverzicht toont "Geen inzendingen".
 
 | Signaal | Zin |
 |---|---|

@@ -23,7 +23,9 @@
     root.append(h('div', { class: 'flag-summary' },
       counts.map(({ k, n }) => h('div', { class: 'flag-count' + (n ? ' has-flags' : '') },
         h('strong', null, String(n)), ' ', DD.ui.signalDef(k).flagLabel.toLowerCase())),
-      h('div', { class: 'flag-count' }, h('strong', null, String(rows.filter((r) => !r.signals.flags.length).length)), ' zonder aandachtspunt')));
+      h('div', { class: 'flag-count' }, h('strong', null, String(rows.filter((r) => !r.signals.inactive && !r.signals.flags.length).length)), ' zonder aandachtspunt'),
+      rows.some((r) => r.signals.inactive)
+        ? h('div', { class: 'flag-count is-muted' }, h('strong', null, String(rows.filter((r) => r.signals.inactive).length)), ' zonder inzendingen') : null));
 
     const flaggedFirst = !!DD.state.ui.flaggedFirst;
     const sorted = rows.slice();
@@ -45,7 +47,8 @@
         h('td', { class: 'name' }, r.name),
         sigs.map((d) => h('td', { class: s[d.key] && s[d.key].flag ? 'is-flag' : null },
           h('div', { class: 'cell-value' }, d.value(s)), h('div', { class: 'cell-sub' }, d.sub(s)))),
-        h('td', null, s.flags.length ? s.flags.map(DD.ui.flagBadge) : h('span', { class: 'muted' }, '—')));
+        h('td', null, s.inactive ? h('span', { class: 'badge badge-muted' }, 'Geen inzendingen')
+          : s.flags.length ? s.flags.map(DD.ui.flagBadge) : h('span', { class: 'muted' }, '—')));
       })));
 
     root.append(

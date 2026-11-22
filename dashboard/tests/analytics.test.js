@@ -104,12 +104,19 @@ test('session length: a pause over 30 minutes ends a session; over 50 minutes ou
 });
 
 test('session length counts only time outside the lesson', () => {
-  // les 11:15-12:05: 11:20-12:30 duurt 75 minuten, waarvan 25 buiten de les
+  // les 11:15-12:05: 11:20-12:30 duurt 75 minuten, waarvan 25 buiten de les: vooral les, geen eigen oefenmoment
   const s = signalsOf([['s1', 'E1', MON, '11:20', 'w'], ['s1', 'E1', MON, '11:45', 'w'], ['s1', 'E1', MON, '12:10', 'w'], ['s1', 'E1', MON, '12:30', 'w']], period(MON, MON));
-  assert.equal(s.sessionLength.longestMinutes, 25);
+  assert.equal(s.sessionLength.sessions, 0);
   assert.equal(s.sessionLength.flag, false);
+  // na de les nog een uur verder (tot 13:05): 60 minuten buiten de les, meer dan in de les
+  const after = signalsOf([['s1', 'E1', MON, '11:20', 'w'], ['s1', 'E1', MON, '11:50', 'w'], ['s1', 'E1', MON, '12:15', 'w'], ['s1', 'E1', MON, '12:40', 'w'], ['s1', 'E1', MON, '13:05', 'w']], period(MON, MON));
+  assert.equal(after.sessionLength.longestMinutes, 60);
+  assert.equal(after.sessionLength.flag, true);
   const inside = signalsOf([['s1', 'E1', MON, '11:20', 'w'], ['s1', 'E1', MON, '12:00', 'w']], period(MON, MON));
   assert.equal(inside.sessionLength.sessions, 0, 'een oefenmoment volledig in de les telt niet');
+  const spill = signalsOf([['s1', 'E1', MON, '11:17', 'w'], ['s1', 'E1', MON, '11:40', 'w']], period(MON, MON));
+  assert.equal(spill.sessionLength.sessions, 0, 'de aanloop van 5 minuten net voor de les maakt geen eigen oefenmoment');
+  assert.equal(spill.time.outsideSeconds, 3 * 60);
 });
 
 /* ---------- 3. opgelost ---------- */
@@ -170,6 +177,15 @@ test('period without a test: the last 28 days in the data', () => {
   assert.equal(p.startDate, '2026-10-24');
 });
 
+test('no submissions in the period: no flags and no feedback', () => {
+  const s = signalsOf([['s1', 'E1', '2026-10-01', '19:00', 'w']], period(MON, '2026-11-11'));
+  assert.equal(s.submissions, 0);
+  assert.equal(s.inactive, true);
+  assert.deepEqual(s.flags, []);
+  assert.equal(s.spread.flag, false);
+  assert.deepEqual(DD.feedback.select(s), []);
+});
+
 /* ---------- klas ---------- */
 test('class signals: only mapped, not excluded students, sorted by name', () => {
   const ds = mkDataset([['s2', 'E1', TUE, '19:00', 'w'], ['s1', 'E1', TUE, '19:00', 'w'], ['s3', 'E1', TUE, '19:00', 'w']],
@@ -185,6 +201,7 @@ test('feedback: at most two sentences in priority order, otherwise one confirmat
     leadUp: { lastCount: 6, share: 0.6 }, spread: { outsideDays: 1, reason: 'fewDays' }, sessionLength: { longSessions: 1, sessions: 4, longestMinutes: 80 }, solved: { count: 0 } };
   const msgs = DD.feedback.select(s);
   assert.deepEqual(msgs.map((m) => m.key), ['leadUp', 'spread']);
+  assert.deepEqual(DD.analytics.FLAG_ORDER, ['leadUp', 'sessionLength', 'spread', 'solved']);
   assert.match(msgs[0].evidence_nl, /6 van je 10 inzendingen \(60 %\)/);
   const ok = DD.feedback.select({ flags: [], spread: { outsideDays: 4 }, sessionLength: { sessions: 3, longestMinutes: 40 } });
   assert.deepEqual(ok.map((m) => m.key), ['ok']);
