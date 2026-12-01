@@ -5,7 +5,7 @@
   Staged from robbew/delphi platform.html blob e5f2d6a2b01f18d72188f8719253b0c49f8ae090
 -->
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl-BE">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
   <link rel="shortcut icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
-  <link rel="stylesheet" href="styles.css?v=20260603-2">
+  <link rel="stylesheet" href="styles.css?v=20261201-4">
   <style id="platform-language-toggle-styles">
 .language-toggle {
   display: inline-flex;
@@ -38,7 +38,7 @@
   color: var(--muted, #625b70);
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
 }
 .language-toggle button.is-active {
@@ -47,8 +47,8 @@
   box-shadow: 0 10px 22px rgba(82, 0, 255, 0.20);
 }
 .language-toggle button:focus-visible {
-  outline: 3px solid rgba(61, 255, 208, 0.75);
-  outline-offset: 2px;
+  outline: 3px solid var(--brand-dark, #3700B3);
+  outline-offset: 1px;
 }
 .header-actions .language-toggle,
 .toolbar .language-toggle,
@@ -61,15 +61,15 @@
 </style>
 <style id="platform-header-style">
 :root {
-  --platform-brand: #5200FF;
-  --platform-brand-dark: #3700B3;
-  --platform-aqua: #3DFFD0;
-  --platform-ink: #160033;
-  --platform-text: #1D1930;
-  --platform-muted: #625B70;
-  --platform-bg: #F8F7F3;
-  --platform-surface: #FFFFFF;
-  --platform-line-solid: #E2DDEA;
+  --platform-brand: var(--brand);
+  --platform-brand-dark: var(--brand-dark);
+  --platform-aqua: var(--accent);
+  --platform-ink: var(--ink);
+  --platform-text: var(--text);
+  --platform-muted: var(--muted);
+  --platform-bg: var(--bg);
+  --platform-surface: var(--surface);
+  --platform-line-solid: var(--line);
   --motion-fast: 150ms;
   --motion-medium: 260ms;
   --motion-slow: 520ms;
@@ -103,7 +103,7 @@ body > header:not(.site-header):not(.app-header):not(.topbar) {
   margin: 0 0 5px;
   color: var(--platform-brand);
   font-size: 0.78rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0;
   text-transform: uppercase;
 }
@@ -141,7 +141,7 @@ header .app-actions .btn {
   background: #ffffff;
   color: var(--platform-brand-dark);
   font: inherit;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -182,7 +182,7 @@ header .app-actions #btn-pdf:hover {
 }
 .language-toggle button {
   border-radius: 999px !important;
-  font-weight: 900 !important;
+  font-weight: 800 !important;
 }
 .language-toggle button.is-active {
   background: var(--platform-brand) !important;
@@ -196,7 +196,7 @@ header .app-actions #btn-pdf:hover {
   padding: 9px 14px;
   background: #ffffff;
   color: var(--platform-brand-dark);
-  font-weight: 900;
+  font-weight: 800;
   box-shadow: var(--platform-shadow);
 }
 body > header .tabs {
@@ -215,7 +215,7 @@ body > header .tab {
   padding: 8px 14px;
   background: transparent;
   color: var(--platform-brand-dark);
-  font-weight: 900;
+  font-weight: 800;
 }
 body > header .tab.active {
   background: var(--platform-brand);
@@ -277,7 +277,7 @@ body > header.topbar.learning-header {
 .topbar.learning-header .opdracht strong {
   color: var(--platform-ink);
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .topbar.learning-header .opdracht span,
@@ -317,7 +317,7 @@ body > header.topbar.learning-header {
   background: #ffffff;
   color: var(--platform-brand-dark);
   font: inherit;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
   white-space: nowrap;
   box-shadow: var(--platform-shadow);
@@ -334,13 +334,12 @@ body > header.topbar.learning-header {
   color: var(--platform-brand-dark);
   transform: translateY(-1px);
   box-shadow: 0 14px 30px rgba(82, 0, 255, 0.12);
-  outline: none;
 }
 
 body.dark > header.topbar.learning-header,
 html[data-theme="dark"] body > header.topbar.learning-header,
 html.dark body > header.topbar.learning-header {
-  background: rgba(35, 39, 46, 0.96);
+  background: rgba(26, 17, 48, 0.96);
   border-bottom-color: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
@@ -354,7 +353,7 @@ html.dark .topbar.learning-header .opdracht strong {
 body.dark .topbar.learning-header .opdracht span,
 html[data-theme="dark"] .topbar.learning-header .opdracht span,
 html.dark .topbar.learning-header .opdracht span {
-  color: #cbd2df;
+  color: var(--dark-muted, #B8AED0);
 }
 
 @media (max-width: 900px) {
@@ -408,12 +407,16 @@ html.dark .topbar.learning-header .opdracht span {
   }
 }
 </style>
+  <link rel="stylesheet" href="delphi-launch.css?v=20261201-1">
+  <script src="delphi-launch.js?v=20261201-1"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main-layout">Spring naar de oefening</a>
   <div id="course-loading" class="course-loading" role="status" aria-live="polite" aria-busy="true">
     <div class="course-loading-card">
       <div class="course-loading-mark" aria-hidden="true">Py</div>
       <h2>Delphi wordt geladen</h2>
+      <span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <p id="course-loading-message" class="course-loading-message">We zetten de Python-leeromgeving klaar.</p>
       <div class="course-loading-track" aria-hidden="true">
         <span id="course-loading-bar" class="course-loading-bar"></span>
@@ -485,7 +488,7 @@ html.dark .topbar.learning-header .opdracht span {
     </nav>
   </aside>
 
-  <button id="menu-tab" class="menu-tab" title="Toon menu">Menu</button>
+  <button id="menu-tab" class="menu-tab" title="Toon menu" aria-controls="course-menu" aria-expanded="false">Menu</button>
 
   <main class="main-layout" id="main-layout">
     <section class="editor-pane" id="editor-pane">
@@ -534,10 +537,10 @@ html.dark .topbar.learning-header .opdracht span {
 
   <button class="help-btn" id="help-btn" title="Toon Python cheatsheet">?</button>
 
-  <div class="modal" id="help-modal" aria-hidden="true">
+  <div class="modal" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" aria-hidden="true">
     <div class="modal-box help-box">
       <button class="modal-close" id="close-help" aria-label="Sluit help">x</button>
-      <h2>Python Formularium</h2>
+      <h2 id="help-modal-title">Python Formularium</h2>
 
       <div class="help-grid">
         <section class="help-section">
@@ -976,9 +979,9 @@ print("Aantal jaren:", jaar)</code></pre>
     </div>
   </div>
 
-  <div class="modal" id="ask-modal" aria-hidden="true">
+  <div class="modal" id="ask-modal" role="dialog" aria-modal="true" aria-labelledby="ask-modal-title" aria-hidden="true">
     <div class="modal-box">
-      <h3>Invoer gevraagd</h3>
+      <h3 id="ask-modal-title">Invoer gevraagd</h3>
       <p class="modal-message" id="ask-modal-msg"></p>
       <input id="ask-modal-input" class="modal-input" type="text" autocomplete="off">
       <div class="modal-actions">
@@ -987,7 +990,7 @@ print("Aantal jaren:", jaar)</code></pre>
     </div>
   </div>
 
-  <div class="modal" id="eval-modal" aria-hidden="true">
+  <div class="modal" id="eval-modal" role="dialog" aria-modal="true" aria-labelledby="eval-modal-title" aria-hidden="true">
     <div class="modal-box eval-modal-box">
       <button class="modal-close" id="close-eval-modal" aria-label="Sluit evaluatie">x</button>
       <div class="eval-modal-header">
@@ -1002,10 +1005,10 @@ print("Aantal jaren:", jaar)</code></pre>
     </div>
   </div>
 
-  <div class="modal" id="pdf-modal" aria-hidden="true">
+  <div class="modal" id="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title" aria-hidden="true">
     <div class="modal-box pdf-modal-box">
       <button class="modal-close" id="close-pdf-modal" aria-label="Sluit exportvenster">x</button>
-      <h3>Reeks exporteren naar PDF</h3>
+      <h3 id="pdf-modal-title">Reeks exporteren naar PDF</h3>
       <p class="pdf-modal-intro">Vul onderstaande gegevens in voor de bundel-export.</p>
       <div class="pdf-form-grid">
         <label class="pdf-form-label" for="pdf-first-name">Voornaam</label>
@@ -1042,9 +1045,9 @@ print("Aantal jaren:", jaar)</code></pre>
     </div>
   </div>
 
-  <div class="modal" id="reset-modal" aria-hidden="true">
+  <div class="modal" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title" aria-hidden="true">
     <div class="modal-box reset-modal-box">
-      <h3>Voortgang wissen</h3>
+      <h3 id="reset-modal-title">Voortgang wissen</h3>
       <p class="modal-message">Kies wat je wil wissen.</p>
       <div class="modal-actions reset-modal-actions">
         <button class="brand-btn" id="reset-current" type="button">Alleen huidige oefening</button>
@@ -1062,7 +1065,7 @@ print("Aantal jaren:", jaar)</code></pre>
   <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-  <script src="app.js?v=20261019-1"></script>
+  <script src="app.js?v=20261201-5"></script>
 <script id="platform-language-toggle-script">
 (() => {
   const LANGUAGE_KEY = "aiindeklas:index-language";
@@ -1178,6 +1181,16 @@ print("Aantal jaren:", jaar)</code></pre>
   "Delphi wordt geladen": "Loading Delphi",
   "We zetten de Python-leeromgeving klaar.": "Preparing the Python learning environment.",
   "Catalogus openen...": "Opening catalogue...",
+  "Spring naar de oefening": "Skip to the exercise",
+  "Delphi wordt voorbereid.": "Preparing Delphi.",
+  "Thema en basisinterface laden": "Loading theme and basic interface",
+  "Catalogus laden.": "Loading the catalogue.",
+  "Oefening klaarzetten.": "Preparing the exercise.",
+  "Beschrijving en startercode laden": "Loading description and starter code",
+  "Pythonruntime starten.": "Starting the Python runtime.",
+  "Papyros en input-ondersteuning initialiseren": "Initialising Papyros and input support",
+  "Klaar.": "Ready.",
+  "Veel succes met Python.": "Good luck with Python.",
   "Python Sandbox": "Python Sandbox",
   "Vrij oefenen met Python in de browser.": "Practise Python freely in the browser.",
   "Invoer voor": "Input for",

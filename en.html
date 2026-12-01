@@ -50,7 +50,9 @@
 
     * { box-sizing: border-box; }
 
-    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
 
     body {
       margin: 0;
@@ -79,7 +81,7 @@
       background: var(--delphi-blue);
       color: #fff;
       padding: 10px 14px;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .skip-link:focus { left: 12px; }
@@ -117,7 +119,7 @@
       display: grid;
       place-items: center;
       color: #fff;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: 0;
       background: linear-gradient(135deg, var(--delphi-blue), var(--delphi-blue-dark));
       box-shadow: 0 12px 24px rgba(82, 0, 255, 0.24);
@@ -126,7 +128,7 @@
 
     .brand-title {
       display: block;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: 0;
       line-height: 1.05;
     }
@@ -166,7 +168,7 @@
       background: #fff;
       color: var(--delphi-blue-dark);
       font: inherit;
-      font-weight: 900;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -175,7 +177,6 @@
     .menu-button:focus-visible {
       background: var(--delphi-soft);
       border-color: rgba(82, 0, 255, 0.40);
-      outline: none;
     }
 
     .nav-links a {
@@ -187,7 +188,6 @@
     .nav-links a:focus-visible {
       color: var(--delphi-blue);
       background: var(--delphi-soft);
-      outline: none;
     }
 
     .btn {
@@ -199,7 +199,7 @@
       border-radius: 999px;
       padding: 13px 18px;
       border: 1px solid transparent;
-      font-weight: 900;
+      font-weight: 800;
       cursor: pointer;
       transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
       white-space: nowrap;
@@ -222,7 +222,6 @@
     .btn-primary:hover,
     .btn-primary:focus-visible {
       background: var(--delphi-blue-dark);
-      outline: none;
     }
 
     .btn-secondary {
@@ -235,7 +234,6 @@
     .btn-secondary:focus-visible {
       background: var(--delphi-soft);
       border-color: rgba(82, 0, 255, 0.40);
-      outline: none;
     }
 
     main { overflow: hidden; }
@@ -275,7 +273,7 @@
     .hero-card {
       position: relative;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 28px;
+      border-radius: 16px;
       padding: 24px;
       background:
         radial-gradient(circle at 16% 10%, rgba(61, 255, 208, 0.20), transparent 13rem),
@@ -314,7 +312,7 @@
 
     .stat {
       padding: 16px;
-      border-radius: 18px;
+      border-radius: 16px;
       background: rgba(255, 255, 255, 0.11);
       border: 1px solid rgba(255, 255, 255, 0.16);
     }
@@ -389,7 +387,7 @@
       color: var(--delphi-blue);
       cursor: pointer;
       font-size: 1.12rem;
-      font-weight: 900;
+      font-weight: 800;
       list-style: none;
     }
     .privacy-license-details summary::-webkit-details-marker { display: none; }
@@ -412,7 +410,7 @@
 
     .card {
       border: 1px solid var(--delphi-line);
-      border-radius: 20px;
+      border-radius: 16px;
       background: rgba(255, 255, 255, 0.90);
       padding: 24px;
       box-shadow: var(--card-shadow);
@@ -434,7 +432,7 @@
       margin-top: 34px;
       overflow-x: auto;
       border: 1px solid var(--delphi-line);
-      border-radius: 20px;
+      border-radius: 16px;
       background: rgba(255, 255, 255, 0.92);
       box-shadow: var(--card-shadow);
     }
@@ -461,7 +459,7 @@
     .platform-table thead th {
       background: var(--delphi-soft);
       color: var(--delphi-blue-dark);
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .platform-table thead th:nth-child(2) {
@@ -492,7 +490,7 @@
       margin-inline: auto;
       border-radius: 999px;
       font-size: 1rem;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .mark.yes {
@@ -542,7 +540,7 @@
     .family-tree {
       margin-top: 34px;
       border: 1px solid var(--delphi-line);
-      border-radius: 28px;
+      border-radius: 16px;
       background: rgba(255, 255, 255, 0.88);
       box-shadow: var(--card-shadow);
       padding: 24px;
@@ -557,7 +555,7 @@
       text-decoration: none;
       transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
       border: 1px solid var(--delphi-line);
-      border-radius: 18px;
+      border-radius: 16px;
       background: #fff;
       padding: 18px;
       box-shadow: 0 10px 28px rgba(82, 0, 255, 0.08);
@@ -568,7 +566,7 @@
       margin-bottom: 5px;
       color: var(--delphi-blue-dark);
       font-size: 1.05rem;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: 0;
     }
 
@@ -586,10 +584,9 @@
 
     .tree-node:hover,
     .tree-node:focus-visible {
-      transform: translateY(-2px);
+      transform: translateY(-1px);
       border-color: var(--delphi-blue);
       box-shadow: 0 18px 38px rgba(82, 0, 255, 0.14);
-      outline: none;
     }
 
     .tree-branches {
@@ -613,7 +610,7 @@
     .tree-branch {
       position: relative;
       border: 1.5px dashed rgba(82, 0, 255, 0.28);
-      border-radius: 24px;
+      border-radius: 16px;
       padding: 18px;
       background: linear-gradient(180deg, rgba(247, 243, 255, 0.92), rgba(255, 255, 255, 0.94));
     }
@@ -637,7 +634,7 @@
       background: var(--delphi-gold);
       color: var(--delphi-ink);
       padding: 8px 13px;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .tree-stack { display: grid; gap: 12px; }
@@ -691,7 +688,7 @@
       gap: 14px;
       align-items: start;
       padding: 20px;
-      border-radius: 20px;
+      border-radius: 16px;
       border: 1px solid var(--delphi-line);
       background: #fff;
     }
@@ -704,7 +701,7 @@
       place-items: center;
       background: var(--delphi-blue);
       color: #fff !important;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .steps strong {
@@ -718,7 +715,7 @@
     }
 
     .callout {
-      border-radius: 28px;
+      border-radius: 16px;
       padding: 24px;
       background:
         radial-gradient(circle at 92% 10%, rgba(3, 221, 239, 0.20), transparent 14rem),
@@ -773,7 +770,6 @@
     .site-footer a:hover,
     .site-footer a:focus-visible {
       color: #fff;
-      outline: none;
     }
 
     @media (max-width: 920px) {
@@ -918,12 +914,22 @@
 
     h1, h2, h3, h4, h5, h6, button, label, th, td { letter-spacing: 0; }
 
+    /* Focus: one visible ring on every interactive element; a light ring on the dark footer. */
+    :focus-visible {
+      outline: 3px solid var(--brand-dark);
+      outline-offset: 3px;
+    }
+
+    .site-footer :focus-visible {
+      outline-color: #FFFFFF;
+    }
+
+    /* Reduced motion: same timing, no hover lift (colour changes stay). */
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
+      .btn:hover,
+      .tree-node:hover,
+      .tree-node:focus-visible {
+        transform: none;
       }
     }
   </style>
@@ -948,7 +954,7 @@
   color: var(--muted, var(--delphi-muted, #625b70));
   font: inherit;
   font-size: 0.86rem;
-  font-weight: 900;
+  font-weight: 800;
   cursor: pointer;
 }
 .language-toggle a.is-active {
@@ -957,8 +963,8 @@
   box-shadow: 0 10px 22px rgba(82, 0, 255, 0.20);
 }
 .language-toggle a:focus-visible {
-  outline: 3px solid rgba(61, 255, 208, 0.75);
-  outline-offset: 2px;
+  outline: 3px solid var(--brand-dark, #3700B3);
+  outline-offset: 1px;
 }
 </style>
 <!-- generated:seo-head -->
@@ -984,6 +990,8 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://robbew.github.io/delphi/en.html#webpage","url":"https://robbew.github.io/delphi/en.html","name":"Project Delphi","description":"Project Delphi is a browser learning environment where students write, run and practise Python with automatic feedback.","inLanguage":"en","about":{"@id":"https://robbew.github.io/delphi/#resource"},"mainEntity":{"@id":"https://robbew.github.io/delphi/#resource"}},{"@type":"Person","@id":"https://robbew.github.io/aiindeklas/#robbe-wulgaert","name":"Robbe Wulgaert","url":"https://robbew.github.io/aiindeklas/"},{"@type":["WebApplication","LearningResource"],"@id":"https://robbew.github.io/delphi/#resource","name":"Project Delphi","description":"Project Delphi is a browser learning environment where students write, run and practise Python with automatic feedback.","url":"https://robbew.github.io/delphi/","creator":{"@id":"https://robbew.github.io/aiindeklas/#robbe-wulgaert"},"license":"https://robbew.github.io/delphi/LICENSE","inLanguage":"en","teaches":["Variables, conditions and loops","Testing and improving Python code"],"abstract":"Course content: Exercises organized by chapter; Feedback: Test cases with exercise feedback; Classroom: Board book with syllabus and editor"}]}</script>
 <!-- /generated:seo-head -->
 <style id="seo-facts-styles">.seo-facts dl { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; } .seo-facts dl > div { min-width: 10rem; } .seo-facts dt { font-weight: 700; } .seo-facts dd { margin: 0; } .language-toggle a { text-decoration: none; }</style>
+  <link rel="stylesheet" href="delphi-launch.css?v=20261201-1">
+  <script src="delphi-launch.js?v=20261201-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

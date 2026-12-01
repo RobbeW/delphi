@@ -14,22 +14,21 @@
 
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="shortcut icon" type="image/png" href="favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
       --brand-purple: #5200ff;
       --brand-purple-dark: #3700b3;
       --brand-aqua: #3dffd0;
-      --bg: #f3f5f8;
+      --bg: #F8F7F3;
       --panel: #ffffff;
       --soft: #f7f3ff;
-      --ink: #23272e;
+      --ink: #160033;
       --muted: #625b70;
       --line: #e2ddea;
-      --code-bg: #161820;
+      --code-bg: #160033;
+      --motion-fast: 150ms;
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
       --good: #0a6d57;
       --warn: #8a5c00;
       --bad: #a1142b;
@@ -51,7 +50,7 @@
       min-height: 100vh;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Roboto", Arial, Helvetica, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
       line-height: 1.45;
     }
 
@@ -74,11 +73,11 @@
       top: 12px;
       left: -999px;
       z-index: 100;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--brand-purple);
       color: #fff;
       padding: 10px 14px;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .skip-link:focus {
@@ -124,7 +123,7 @@
       border-radius: 50%;
       background: var(--brand-purple);
       color: #fff;
-      font-weight: 900;
+      font-weight: 800;
       opacity: 0.72;
       box-shadow: var(--shadow);
     }
@@ -149,7 +148,7 @@
       display: block;
       color: #1a224c;
       font-size: 1rem;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .opdracht span {
@@ -180,18 +179,17 @@
       padding: 10px 16px;
       background: #fff;
       color: var(--brand-purple-dark);
-      font-weight: 900;
+      font-weight: 800;
       line-height: 1;
       white-space: nowrap;
       box-shadow: var(--shadow);
-      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease;
+      transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
     }
 
     .brand-btn:hover,
     .brand-btn:focus-visible {
       transform: translateY(-1px);
       border-color: rgba(82, 0, 255, 0.45);
-      outline: none;
       box-shadow: 0 14px 30px rgba(82, 0, 255, 0.12);
     }
 
@@ -224,7 +222,7 @@
       background: #fff;
       color: var(--brand-purple-dark);
       font-size: 0.84rem;
-      font-weight: 900;
+      font-weight: 800;
       box-shadow: var(--shadow);
       white-space: nowrap;
     }
@@ -241,7 +239,7 @@
       min-width: 0;
       min-height: 0;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--panel);
       box-shadow: var(--shadow);
       overflow: hidden;
@@ -259,7 +257,7 @@
 
     .panel-title {
       color: var(--brand-purple);
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .panel-subtitle {
@@ -280,9 +278,9 @@
 
     .section-label {
       margin: 0 0 8px;
-      color: #3f4351;
+      color: var(--muted);
       font-size: 0.84rem;
-      font-weight: 900;
+      font-weight: 800;
       letter-spacing: 0;
     }
 
@@ -312,15 +310,15 @@
       color: var(--brand-purple-dark);
       padding: 6px 10px;
       font-size: 0.82rem;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .note-box {
       border-left: 5px solid var(--brand-purple);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fbfbff;
       padding: 12px;
-      color: #3f4351;
+      color: var(--muted);
       font-weight: 700;
       margin-bottom: 12px;
     }
@@ -344,7 +342,7 @@
       align-items: center;
       gap: 10px;
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fff;
       color: var(--ink);
       padding: 8px 10px;
@@ -365,7 +363,7 @@
       border-radius: 50%;
       background: var(--brand-purple);
       color: #fff;
-      font-weight: 900;
+      font-weight: 800;
       line-height: 1;
     }
 
@@ -390,7 +388,7 @@
 
     .step-card {
       border: 1px solid var(--line);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fff;
       padding: 14px;
       margin-bottom: 12px;
@@ -405,14 +403,14 @@
 
     .step-card p {
       margin: 0;
-      color: #3f4351;
+      color: var(--muted);
       font-weight: 700;
     }
 
     .code-wrap {
       min-height: 104px;
-      border: 1px solid #161820;
-      border-radius: 8px;
+      border: 1px solid var(--code-bg);
+      border-radius: 10px;
       background: var(--code-bg);
       overflow: auto;
       margin-bottom: 12px;
@@ -427,7 +425,7 @@
     }
 
     .code-table tr {
-      transition: background 140ms ease;
+      transition: background var(--motion-fast) var(--ease-standard);
     }
 
     .code-table tr.is-active {
@@ -483,6 +481,18 @@
 
     .modal.open {
       display: flex;
+      animation: modal-fade 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .modal.open .modal-box {
+      animation: modal-rise 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modal-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .modal.open .modal-box { animation-name: modal-fade; }
     }
 
     .modal-box {
@@ -491,7 +501,7 @@
       overflow: auto;
       position: relative;
       border: 1px solid rgba(82, 0, 255, 0.16);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fff;
       color: var(--ink);
       box-shadow: 0 22px 70px rgba(35, 39, 46, 0.22);
@@ -513,7 +523,7 @@
       background: #f2f0fd;
       color: var(--brand-purple-dark);
       font-size: 1.3rem;
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .modal-box h2 {
@@ -525,7 +535,7 @@
 
     .modal-box p {
       margin: 0 0 12px;
-      color: #3f4351;
+      color: var(--muted);
       font-weight: 700;
     }
 
@@ -540,7 +550,7 @@
       margin: 0;
       max-height: 420px;
       overflow: auto;
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--code-bg);
       color: #fff;
       padding: 12px 14px;
@@ -560,7 +570,7 @@
     .kv-table td,
     .trace-table th,
     .trace-table td {
-      border-bottom: 1px solid #e6eaf3;
+      border-bottom: 1px solid var(--line);
       padding: 7px 8px;
       text-align: left;
       vertical-align: top;
@@ -576,7 +586,7 @@
 
     .kv-table td:first-child {
       color: var(--brand-purple-dark);
-      font-weight: 900;
+      font-weight: 800;
       white-space: nowrap;
     }
 
@@ -592,7 +602,7 @@
       display: grid;
       gap: 8px;
       border: 1px solid rgba(82, 0, 255, 0.14);
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fbfbff;
       padding: 12px;
       margin-bottom: 14px;
@@ -600,20 +610,20 @@
 
     .indicator-title {
       color: var(--brand-purple-dark);
-      font-weight: 900;
+      font-weight: 800;
     }
 
     .indicator-row {
-      color: #3f4351;
+      color: var(--muted);
       font-weight: 700;
     }
 
     .output-box {
       min-height: 110px;
       margin: 0 0 14px;
-      border-radius: 8px;
-      border: 1px solid #161820;
-      background: #161820;
+      border-radius: 10px;
+      border: 1px solid var(--code-bg);
+      background: var(--code-bg);
       color: #fff;
       padding: 12px;
       white-space: pre-wrap;
@@ -624,8 +634,8 @@
 
     .trace-wrap {
       overflow: auto;
-      border: 1px solid #e6eaf3;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
       background: #fbfcff;
       margin-bottom: 14px;
     }
@@ -641,8 +651,8 @@
     }
 
     .mistake {
-      border: 1px solid #e6eaf3;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
       background: #fff;
       padding: 10px;
     }
@@ -654,7 +664,7 @@
     }
 
     .mistake span {
-      color: #3f4351;
+      color: var(--muted);
       font-weight: 700;
     }
 
@@ -669,8 +679,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      border: 1px solid #e6eaf3;
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
       background: #fbfcff;
       padding: 8px 10px;
       font-size: 0.9rem;
@@ -749,6 +759,23 @@
 
       .opdracht span {
         white-space: normal;
+      }
+    }
+
+    /* Brand & motion audit 2026-12 (brand_motion.md): one visible focus ring, reduced motion without lifts. */
+    :focus-visible {
+      outline: 3px solid var(--brand-purple-dark);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .brand-btn:hover,
+      .brand-btn:focus-visible {
+        transform: none;
+      }
+      .exercise-btn,
+      .brand-btn {
+        transition-property: background-color, color, border-color, box-shadow, opacity;
       }
     }
   </style>
@@ -880,7 +907,7 @@
     </aside>
   </main>
 
-  <div class="modal" id="step-modal" aria-hidden="true" role="dialog" aria-labelledby="step-modal-title">
+  <div class="modal" id="step-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="step-modal-title">
     <div class="modal-box">
       <button class="modal-close" id="close-step-modal" type="button" aria-label="Sluit stapkaart">x</button>
       <h2 id="step-modal-title">Stapkaart</h2>
@@ -909,7 +936,7 @@
     </div>
   </div>
 
-  <div class="modal" id="solution-modal" aria-hidden="true" role="dialog" aria-labelledby="solution-modal-title">
+  <div class="modal" id="solution-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="solution-modal-title">
     <div class="modal-box wide">
       <button class="modal-close" id="close-solution-modal" type="button" aria-label="Sluit sleutel">x</button>
       <h2 id="solution-modal-title">Volledige oplossingssleutel</h2>
@@ -7157,14 +7184,39 @@
       }
     }
 
+    // Dialogs: focus moves into the dialog, the rest of the page is inert while it is open,
+    // and focus returns to the control that opened it.
+    const modalReturn = new Map();
+
     function openModal(modal) {
+      if (!modal) return;
       modal.classList.add("open");
       modal.setAttribute("aria-hidden", "false");
+      if (modalReturn.has(modal)) return;
+      const opener = document.activeElement;
+      const inerted = [];
+      Array.prototype.forEach.call(document.body.children, (node) => {
+        if (node !== modal && node.tagName !== "SCRIPT" && !node.inert) {
+          node.inert = true;
+          inerted.push(node);
+        }
+      });
+      modalReturn.set(modal, { opener, inerted });
+      const target = modal.querySelector(".modal-close, button, [href]");
+      if (target) target.focus({ preventScroll: true });
     }
 
     function closeModal(modal) {
+      if (!modal) return;
       modal.classList.remove("open");
       modal.setAttribute("aria-hidden", "true");
+      const entry = modalReturn.get(modal);
+      if (!entry) return;
+      modalReturn.delete(modal);
+      entry.inerted.forEach((node) => { node.inert = false; });
+      if (entry.opener && document.contains(entry.opener) && entry.opener.getClientRects().length > 0) {
+        entry.opener.focus({ preventScroll: true });
+      }
     }
 
     function closeAllModals() {

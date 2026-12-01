@@ -1,7 +1,8 @@
 /* Beweging: merkteken, intro, import-overlay, schuivende navigatie en het onthullen van een scherm
    (kaarten, getallen, kalender, tabelrijen, aandachtspunten, feedback).
-   Web Animations API, alleen transform/opacity. Alles is een no-op bij prefers-reduced-motion, in een verborgen
-   tabblad of zonder DOM; de eindtoestand is altijd de normale toestand van het element. */
+   Web Animations API, alleen transform/opacity. Bij prefers-reduced-motion blijft de timing gelijk en wordt elke
+   beweging een gewone fade. In een verborgen tabblad of zonder DOM is alles een no-op; de eindtoestand is altijd
+   de normale toestand van het element. */
 (function (DD) {
   'use strict';
 
@@ -10,16 +11,22 @@
   const EASE_STANDARD = 'cubic-bezier(0.2, 0, 0, 1)';
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  function hidden() {
+    return typeof document === 'undefined' || document.hidden;
+  }
   function reduced() {
-    if (typeof document === 'undefined' || document.hidden) return true;
+    if (hidden()) return true;
     if (typeof globalThis.matchMedia !== 'function') return false;
     return !!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
-  const can = (n) => !reduced() && n && typeof n.animate === 'function';
+  const can = (n) => !hidden() && n && typeof n.animate === 'function';
+  /** Bij reduced motion: dezelfde timing, maar alleen een fade. */
+  const FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+  const motionOr = (keyframes) => (reduced() ? FADE_IN : keyframes);
 
   function enter(node, { delay = 0, y = 8, duration = MEDIUM } = {}) {
     if (!can(node)) return null;
-    return node.animate([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'translateY(0)' }],
+    return node.animate(motionOr([{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'translateY(0)' }]),
       { duration, delay, easing: EASE_OUT, fill: 'backwards' });
   }
   function stagger(nodes, step = 40, opts = {}) {
@@ -28,7 +35,7 @@
   function popIn(nodes, { step = 20, delay = 0, max = 30 } = {}) {
     [...nodes].forEach((n, i) => {
       if (!can(n)) return;
-      n.animate([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }],
+      n.animate(motionOr([{ transform: 'scale(0.6)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }]),
         { duration: MEDIUM, delay: delay + Math.min(i, max) * step, easing: EASE_OUT, fill: 'backwards' });
     });
   }
@@ -37,7 +44,7 @@
       if (!can(n)) return;
       n.style.transformOrigin = axis === 'x' ? '0% 50%' : '50% 100%';
       const k = axis === 'x' ? 'scaleX' : 'scaleY';
-      n.animate([{ transform: `${k}(0)` }, { transform: `${k}(1)` }],
+      n.animate(motionOr([{ transform: `${k}(0)` }, { transform: `${k}(1)` }]),
         { duration: SLOW, delay: delay + Math.min(i, 40) * step, easing: EASE_OUT, fill: 'backwards' });
     });
   }
@@ -74,7 +81,7 @@
   function revealView(main, signature) {
     if (!main || signature === lastSignature) return;
     lastSignature = signature;
-    if (reduced()) return;
+    if (hidden()) return;
     enter(main, { y: 10, duration: MEDIUM });
     // Kaarten en signaalkaarten na elkaar
     const cards = [...main.querySelectorAll('.card')].filter((c) => !c.parentElement.closest('.card'));
@@ -93,14 +100,14 @@
     popIn(main.querySelectorAll('.cal-mark, .cal-solved'), { step: 30, delay: 650 });
     // Feedback schuift van links in, met de merkkleur als rand
     [...main.querySelectorAll('.feedback-item')].forEach((n, i) => {
-      if (can(n)) n.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'translateX(0)' }],
+      if (can(n)) n.animate(motionOr([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'translateX(0)' }]),
         { duration: MEDIUM, delay: 400 + i * 120, easing: EASE_OUT, fill: 'backwards' });
     });
   }
 
   /** Kleine bevestiging op een element (bv. een opgeslagen aankondigingsdatum). */
   function pulse(node) {
-    if (!can(node)) return;
+    if (!can(node) || reduced()) return;
     node.animate([{ boxShadow: '0 0 0 0 rgba(82, 0, 255, .45)' }, { boxShadow: '0 0 0 8px rgba(82, 0, 255, 0)' }], { duration: SLOW, easing: EASE_OUT });
   }
 
@@ -113,7 +120,10 @@
       h('svg:rect', { width: 64, height: 64, rx: 14, fill: '#5200FF' }),
       h('svg:path', { d: 'M13 46 H51', stroke: '#C9B8FF', 'stroke-opacity': 0.4, 'stroke-width': 2 }),
       line, dot);
-    if (animated && !reduced()) {
+    if (animated && !hidden() && reduced()) {
+      if (line.animate) line.animate(FADE_IN, { duration: 620, delay: 150, easing: EASE_STANDARD, fill: 'backwards' });
+      if (dot.animate) dot.animate(FADE_IN, { duration: 420, delay: 700, easing: EASE_OUT, fill: 'backwards' });
+    } else if (animated && !hidden()) {
       requestAnimationFrame(() => {
         if (line.getTotalLength && line.animate) {
           const len = line.getTotalLength();
@@ -133,7 +143,7 @@
 
   /* ---------- Intro bij openen (één keer, overslaanbaar met een toets, klik of bestand) ---------- */
   function launchIntro() {
-    if (reduced()) return;
+    if (hidden()) return;
     const h = DD.util.h;
     const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren');
     const sub = h('p', { class: 'intro__sub' }, 'dashboard voor leraren');
@@ -141,7 +151,7 @@
       h('div', { class: 'intro__content' }, brandMark(112, true), title, sub));
     document.body.appendChild(root);
     title.focus({ preventScroll: true });
-    [title, sub].forEach((n, i) => n.animate && n.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+    [title, sub].forEach((n, i) => n.animate && n.animate(motionOr([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }]),
       { duration: 300, delay: 400 + i * 150, easing: EASE_OUT, fill: 'backwards' }));
     const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
     let closed = false;
@@ -176,7 +186,7 @@
       root = h('div', { class: 'splash', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Export inlezen' }, h('span', { class: 'splash__accent', 'aria-hidden': 'true' }), card);
       document.body.appendChild(root);
       titleEl.focus({ preventScroll: true });
-      if (can(card)) card.animate([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: MEDIUM, easing: EASE_OUT, fill: 'backwards' });
+      if (can(card)) card.animate(motionOr([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }]), { duration: MEDIUM, easing: EASE_OUT, fill: 'backwards' });
       set(0.05);
     }
     function set(ratio, text) {
@@ -199,7 +209,7 @@
       set(1, text || 'Klaar');
       row.replaceChild(DD.util.h('span', { class: 'splash__check', 'aria-hidden': 'true' }, '✓'), row.firstChild);
       await wait(Math.max(300, 800 - (Date.now() - openedAt)));
-      if (!reduced() && root) { root.dataset.leaving = 'true'; await wait(FAST + 20); }
+      if (!hidden() && root) { root.dataset.leaving = 'true'; await wait(FAST + 20); }
       close();
     }
     function close() { if (root) root.remove(); root = null; }
@@ -218,8 +228,18 @@
     const c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
     const next = { x: a.left - c.left + container.scrollLeft, y: a.top - c.top, w: a.width, h: a.height };
     const paint = (p) => { ind.style.width = `${p.w}px`; ind.style.height = `${p.h}px`; ind.style.transform = `translate(${p.x}px, ${p.y}px)`; };
-    ind.style.opacity = '1';
     ind.style.transition = 'none';
+    if (lastIndicator && reduced() && (lastIndicator.x !== next.x || lastIndicator.y !== next.y)) {
+      // Reduced motion: no slide; the pill fades in at the new item in the same time.
+      ind.style.opacity = '0';
+      paint(next);
+      void ind.offsetWidth;
+      ind.style.transition = '';
+      ind.style.opacity = '1';
+      lastIndicator = next;
+      return;
+    }
+    ind.style.opacity = '1';
     if (lastIndicator && !reduced()) { paint(lastIndicator); void ind.offsetWidth; ind.style.transition = ''; }
     paint(next);
     void ind.offsetWidth;

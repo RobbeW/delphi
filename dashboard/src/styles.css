@@ -236,8 +236,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   main { padding: .75rem; }
   .stat-value { font-size: 1.5rem; }
 }
+/* Reduced motion: same timing, fades only. */
+@keyframes dd-pulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .method-note[open] > :not(summary), details[open]:not(.method-note) > :not(summary), .splash__check, .toast { animation-name: dd-fade; }
+  .splash__loader span { animation-name: dd-pulse; }
+  .slide-indicator { transition: opacity var(--motion-medium) var(--ease-standard); }
+  .method-note > summary::before { transition: none; }
   .btn:hover:not(:disabled), .drop-zone.is-dragging { transform: none; }
 }
 @media print {

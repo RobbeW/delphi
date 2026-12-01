@@ -226,7 +226,7 @@ function setLoadingStatus(message, detail = "", progress = null) {
   }
   if (ui.courseLoadingBar && Number.isFinite(progress)) {
     const clamped = Math.max(6, Math.min(100, progress));
-    ui.courseLoadingBar.style.width = `${clamped}%`;
+    ui.courseLoadingBar.style.transform = `scaleX(${clamped / 100})`;
   }
 }
 
@@ -921,6 +921,22 @@ function enhanceRenderedAssignmentMedia(container, basePath) {
     }
   });
 
+  // Dodona convention: a description lists media/x.png and media/x_dark.png.
+  // Mark the pair so CSS shows only the image that fits the current theme.
+  const images = Array.from(container.querySelectorAll("img"));
+  images.forEach((img) => {
+    const match = (img.getAttribute("src") || "").match(/^(.*)_dark(\.[a-z0-9]+)(\?.*)?$/i);
+    if (!match) {
+      return;
+    }
+    const lightSrc = `${match[1]}${match[2]}${match[3] || ""}`;
+    const light = images.find((other) => other !== img && other.getAttribute("src") === lightSrc);
+    if (light) {
+      img.classList.add("media-dark-variant");
+      light.classList.add("media-light-variant");
+    }
+  });
+
   container.querySelectorAll("iframe").forEach((iframe) => {
     const src = iframe.getAttribute("src") || "";
     const embed = getYouTubeEmbedUrl(src);
@@ -1135,8 +1151,8 @@ function renderTheoryTour(container, exercise, tour) {
     const width = Math.min(window.innerWidth - left - 8, rect.width + margin * 2);
     const height = Math.min(window.innerHeight - top - 8, rect.height + margin * 2);
 
-    highlight.style.left = `${left}px`;
-    highlight.style.top = `${top}px`;
+    // Position with transform so only transform animates; the size follows without animation.
+    highlight.style.transform = `translate(${left}px, ${top}px)`;
     highlight.style.width = `${Math.max(48, width)}px`;
     highlight.style.height = `${Math.max(36, height)}px`;
 
@@ -1152,8 +1168,7 @@ function renderTheoryTour(container, exercise, tour) {
         : Math.max(12, Math.min(top, window.innerHeight - 220));
 
     callout.style.width = `${calloutWidth}px`;
-    callout.style.left = `${preferredLeft}px`;
-    callout.style.top = `${preferredTop}px`;
+    callout.style.transform = `translate(${preferredLeft}px, ${preferredTop}px)`;
   }
 
   function renderStep() {
@@ -1788,8 +1803,23 @@ async function loadCurrentExerciseIntoEditor() {
   updateMetrics();
 }
 
+// Reveal (brand_motion.md): the new exercise fades in and rises 8 px in 260 ms. Latest wins:
+// only the newest selection plays it, and restarting the class drops an earlier run.
+let activateSelectionToken = 0;
+
+function revealAssignment() {
+  const pane = ui.assignmentMarkdown;
+  if (!pane || document.visibilityState === "hidden") {
+    return;
+  }
+  pane.classList.remove("delphi-reveal");
+  void pane.offsetWidth;
+  pane.classList.add("delphi-reveal");
+}
+
 async function activateSelection({ chapterIdx, subchapterIdx, exerciseIdx }) {
   stopWorkTimer();
+  const revealToken = ++activateSelectionToken;
 
   const catalog = getCatalog();
   const safeChapterIdx = Math.min(
@@ -1818,6 +1848,9 @@ async function activateSelection({ chapterIdx, subchapterIdx, exerciseIdx }) {
     loadCurrentExerciseIntoEditor(),
   ]);
   refreshRuntimeInputStatus();
+  if (revealToken === activateSelectionToken) {
+    revealAssignment();
+  }
 
   startWorkTimer();
   updateMetrics();
@@ -1868,10 +1901,17 @@ async function switchExercise(exerciseIdx) {
 
 function openMenu() {
   ui.courseMenu.classList.add("open");
+  ui.menuTab?.setAttribute("aria-expanded", "true");
+  ui.closeMenu?.focus({ preventScroll: true });
 }
 
 function closeMenu() {
+  const hadFocus = ui.courseMenu.contains(document.activeElement);
   ui.courseMenu.classList.remove("open");
+  ui.menuTab?.setAttribute("aria-expanded", "false");
+  if (hadFocus && ui.menuTab && ui.menuTab.getClientRects().length > 0) {
+    ui.menuTab.focus({ preventScroll: true });
+  }
 }
 
 function moveFocusOutsideModal(modalElement) {
@@ -1910,13 +1950,58 @@ function moveFocusOutsideModal(modalElement) {
   }
 }
 
+// Dialogs: focus moves into the dialog, the rest of the page is inert while it is open,
+// and focus returns to the control that opened it.
+const activeModals = new Map();
+
+function activateModal(modal, focusTarget = null) {
+  if (!modal || activeModals.has(modal)) {
+    return;
+  }
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const inerted = [];
+  Array.prototype.forEach.call(document.body.children, (node) => {
+    if (node !== modal && node.tagName !== "SCRIPT" && !node.inert) {
+      node.inert = true;
+      inerted.push(node);
+    }
+  });
+  activeModals.set(modal, { opener, inerted });
+  const target =
+    focusTarget ||
+    modal.querySelector(".modal-close") ||
+    modal.querySelector("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+  if (target) {
+    target.focus({ preventScroll: true });
+  }
+}
+
+function deactivateModal(modal) {
+  const entry = activeModals.get(modal);
+  if (!entry) {
+    moveFocusOutsideModal(modal);
+    return;
+  }
+  activeModals.delete(modal);
+  entry.inerted.forEach((node) => {
+    node.inert = false;
+  });
+  const { opener } = entry;
+  if (opener && document.contains(opener) && opener.getClientRects().length > 0 && !opener.disabled) {
+    opener.focus({ preventScroll: true });
+  } else {
+    moveFocusOutsideModal(modal);
+  }
+}
+
 function openHelp() {
   ui.helpModal.classList.add("open");
   ui.helpModal.setAttribute("aria-hidden", "false");
+  activateModal(ui.helpModal);
 }
 
 function closeHelp() {
-  moveFocusOutsideModal(ui.helpModal);
+  deactivateModal(ui.helpModal);
   ui.helpModal.classList.remove("open");
   ui.helpModal.setAttribute("aria-hidden", "true");
 }
@@ -1925,7 +2010,7 @@ function closeEvaluationModal() {
   if (!ui.evalModal) {
     return;
   }
-  moveFocusOutsideModal(ui.evalModal);
+  deactivateModal(ui.evalModal);
   ui.evalModal.classList.remove("open");
   ui.evalModal.setAttribute("aria-hidden", "true");
 }
@@ -1934,7 +2019,7 @@ function closePdfModal() {
   if (!ui.pdfModal) {
     return;
   }
-  moveFocusOutsideModal(ui.pdfModal);
+  deactivateModal(ui.pdfModal);
   ui.pdfModal.classList.remove("open");
   ui.pdfModal.setAttribute("aria-hidden", "true");
 }
@@ -1946,17 +2031,14 @@ function openPdfModal() {
   }
   ui.pdfModal.classList.add("open");
   ui.pdfModal.setAttribute("aria-hidden", "false");
-
-  if (ui.pdfFirstName) {
-    ui.pdfFirstName.focus();
-  }
+  activateModal(ui.pdfModal, ui.pdfFirstName);
 }
 
 function closeResetModal() {
   if (!ui.resetModal) {
     return;
   }
-  moveFocusOutsideModal(ui.resetModal);
+  deactivateModal(ui.resetModal);
   ui.resetModal.classList.remove("open");
   ui.resetModal.setAttribute("aria-hidden", "true");
 }
@@ -1968,9 +2050,7 @@ function openResetModal() {
   }
   ui.resetModal.classList.add("open");
   ui.resetModal.setAttribute("aria-hidden", "false");
-  if (ui.resetCurrent) {
-    ui.resetCurrent.focus();
-  }
+  activateModal(ui.resetModal, ui.resetCurrent);
 }
 
 function createEvaluationKv(label, value) {
@@ -2315,6 +2395,7 @@ function showEvaluationModal(evalResult, exerciseTitle = "") {
 
   ui.evalModal.classList.add("open");
   ui.evalModal.setAttribute("aria-hidden", "false");
+  activateModal(ui.evalModal);
 }
 
 function askModal(message) {
@@ -2323,10 +2404,10 @@ function askModal(message) {
     ui.askModalInput.value = "";
     ui.askModal.classList.add("open");
     ui.askModal.setAttribute("aria-hidden", "false");
-    ui.askModalInput.focus();
+    activateModal(ui.askModal, ui.askModalInput);
 
     const cleanup = (value) => {
-      moveFocusOutsideModal(ui.askModal);
+      deactivateModal(ui.askModal);
       ui.askModal.classList.remove("open");
       ui.askModal.setAttribute("aria-hidden", "true");
       ui.askModalOk.removeEventListener("click", onOk);
@@ -5113,14 +5194,40 @@ function initializeEditor() {
     lineNumbers: true,
     tabSize: 4,
     indentUnit: 4,
-    autofocus: true,
+    // No autofocus: keyboard users start at the skip link and the header. Tab still indents
+    // inside the editor; Escape followed by Tab or Shift+Tab leaves it, so there is no keyboard trap.
+    extraKeys: {
+      Esc: (cm) => {
+        allowTabToLeaveEditor(cm, true);
+        return window.CodeMirror.Pass;
+      },
+    },
   });
+  state.editor.on("keydown", (cm, event) => {
+    if (!["Escape", "Tab", "Shift"].includes(event.key)) {
+      allowTabToLeaveEditor(cm, false);
+    }
+  });
+  state.editor.on("blur", (cm) => allowTabToLeaveEditor(cm, false));
 
   state.editor.on("change", () => {
     localStorage.setItem(toScopedStorageKey(STORAGE.code), state.editor.getValue());
     startWorkTimer();
     updateMetrics();
   });
+}
+
+// After Escape, Tab and Shift+Tab are left to the browser (a keymap value of false), so focus moves on.
+const LEAVE_EDITOR_KEYMAP = { Tab: false, "Shift-Tab": false };
+
+function allowTabToLeaveEditor(cm, allow) {
+  if (allow && !cm.state.delphiLeaveKeymap) {
+    cm.addKeyMap(LEAVE_EDITOR_KEYMAP);
+    cm.state.delphiLeaveKeymap = true;
+  } else if (!allow && cm.state.delphiLeaveKeymap) {
+    cm.removeKeyMap(LEAVE_EDITOR_KEYMAP);
+    cm.state.delphiLeaveKeymap = false;
+  }
 }
 
 function setupSplitter() {

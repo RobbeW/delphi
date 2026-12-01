@@ -1,0 +1,104 @@
+/* Project Delphi - launch mark: Python, the serpent of Delphi.
+   Three coil segments pop in head to tail, then an aqua eye. Pattern and timing: brand_motion.md (Motion patterns).
+   Only transform and opacity animate. Reduced motion keeps the timing with fades only. */
+
+html.delphi-launch-pending::after,
+.delphi-launch {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 33%, rgba(61, 255, 208, 0.16), transparent 64%),
+    var(--brand, #5200FF);
+}
+
+/* Covers the page from the first paint until the launch mounts, so no content flashes. */
+html.delphi-launch-pending::after {
+  content: "";
+  z-index: 4000;
+}
+
+.delphi-launch {
+  z-index: 4001;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  color: #FFFFFF;
+  transition: opacity 240ms var(--ease-standard, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.delphi-launch.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.delphi-launch__content {
+  display: grid;
+  justify-items: center;
+  gap: 0.85rem;
+  text-align: center;
+}
+
+.delphi-launch__mark {
+  display: block;
+  width: 6rem;
+  height: 6rem;
+  overflow: visible;
+}
+
+.delphi-launch__mark > * {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: delphi-launch-pop 400ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.delphi-launch__mark > :nth-child(2) { animation-delay: 130ms; }
+.delphi-launch__mark > :nth-child(3) { animation-delay: 260ms; }
+.delphi-launch__mark > :nth-child(4) { animation-delay: 390ms; }
+
+.delphi-launch__coil {
+  fill: none;
+  stroke: #FFFFFF;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.delphi-launch__eye {
+  fill: var(--accent, #3DFFD0);
+}
+
+.delphi-launch__title {
+  margin: 0;
+  color: #FFFFFF;
+  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: clamp(1.85rem, 6vw, 2.6rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  animation: delphi-launch-rise 520ms 340ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes delphi-launch-pop {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes delphi-launch-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes delphi-launch-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Same timing and sequence, fades only. */
+@media (prefers-reduced-motion: reduce) {
+  .delphi-launch__mark > * {
+    animation-name: delphi-launch-fade;
+  }
+  .delphi-launch__title {
+    animation-name: delphi-launch-fade;
+  }
+}
