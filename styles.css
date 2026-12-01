@@ -2347,6 +2347,43 @@ body.dark .media-light-variant {
   display: none;
 }
 
+/* Sliding indicator behind the active exercise and the active language. */
+.has-slide-indicator {
+  position: relative;
+}
+
+.has-slide-indicator > :not(.slide-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+.slide-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--brand);
+  box-shadow: 0 10px 22px rgba(82, 0, 255, 0.2);
+  pointer-events: none;
+  transition: transform var(--motion-medium) var(--ease-standard), width var(--motion-medium) var(--ease-standard), height var(--motion-medium) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+
+.has-slide-indicator > .exercise-btn.current,
+.has-slide-indicator > .exercise-btn.current.is-success,
+.has-slide-indicator > .exercise-btn.current.is-fail,
+.language-toggle.has-slide-indicator button.is-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The pill marks the current exercise, so the button itself neither grows nor lifts. */
+.has-slide-indicator > .exercise-btn.current,
+.has-slide-indicator > .exercise-btn.current:hover,
+.has-slide-indicator > .exercise-btn.current:focus-visible {
+  transform: none;
+}
+
 /* Dialogs: the backdrop fades in (150 ms) and the box rises 8 px (260 ms). */
 .modal.open {
   animation: delphi-fade var(--motion-fast) var(--ease-standard);
@@ -2357,6 +2394,7 @@ body.dark .media-light-variant {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .slide-indicator { transition: opacity var(--motion-medium) var(--ease-standard); }
   .delphi-reveal,
   .modal.open .modal-box { animation-name: delphi-fade; }
   .loading-dots i { animation-name: delphi-opacity-pulse; }

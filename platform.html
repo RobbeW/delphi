@@ -16,7 +16,7 @@
   <link rel="shortcut icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.min.css">
-  <link rel="stylesheet" href="styles.css?v=20261201-4">
+  <link rel="stylesheet" href="styles.css?v=20261201-6">
   <style id="platform-language-toggle-styles">
 .language-toggle {
   display: inline-flex;
@@ -1065,7 +1065,7 @@ print("Aantal jaren:", jaar)</code></pre>
   <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-  <script src="app.js?v=20261201-5"></script>
+  <script src="app.js?v=20261201-6"></script>
 <script id="platform-language-toggle-script">
 (() => {
   const LANGUAGE_KEY = "aiindeklas:index-language";
@@ -1477,6 +1477,9 @@ print("Aantal jaren:", jaar)</code></pre>
       button.classList.toggle("is-active", isActive);
       button.setAttribute("aria-pressed", String(isActive));
     });
+    if (typeof slideIndicator === "function") {
+      document.querySelectorAll(".language-toggle").forEach((toggle) => slideIndicator(toggle, ".is-active"));
+    }
   }
   function setLanguage(language) {
     currentLanguage = language === "en" ? "en" : "nl";

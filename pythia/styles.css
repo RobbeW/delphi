@@ -550,3 +550,36 @@ a:focus-visible {
     transform: none;
   }
 }
+
+/* Sliding indicator behind the active step. */
+.has-step-indicator {
+  position: relative;
+}
+
+.has-step-indicator > :not(.step-indicator) {
+  position: relative;
+  z-index: 1;
+}
+
+.step-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 11px;
+  background: linear-gradient(100deg, #5200FF 0%, #6d2eff 100%);
+  pointer-events: none;
+  transition: transform var(--motion-medium) var(--ease-standard), width var(--motion-medium) var(--ease-standard), height var(--motion-medium) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+
+.has-step-indicator .step-btn.active,
+.has-step-indicator .step-btn.active:hover {
+  background: transparent;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-indicator {
+    transition: opacity var(--motion-medium) var(--ease-standard);
+  }
+}

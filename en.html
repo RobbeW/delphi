@@ -914,6 +914,16 @@
 
     h1, h2, h3, h4, h5, h6, button, label, th, td { letter-spacing: 0; }
 
+    /* The mobile menu fades in when it opens (fade only, so reduced motion needs no change). */
+    .nav-links.is-open {
+      animation: menu-fade var(--motion-fast) var(--ease-standard);
+    }
+
+    @keyframes menu-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     /* Focus: one visible ring on every interactive element; a light ring on the dark footer. */
     :focus-visible {
       outline: 3px solid var(--brand-dark);

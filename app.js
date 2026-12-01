@@ -1549,7 +1549,85 @@ function renderProgress() {
     });
     ui.exerciseProgress.appendChild(button);
   });
+  slideIndicator(ui.exerciseProgress, ".exercise-btn.current");
 }
+
+// Sliding indicator (brand_motion.md): the pill behind the active item slides to the newly
+// active item in 260 ms. It survives re-renders, is re-measured without animation on resize,
+// and fades in at the new item under reduced motion.
+const slideIndicators = new Map();
+
+function slideIndicator(container, activeSelector, { animate = true } = {}) {
+  if (!container || typeof container.getBoundingClientRect !== "function") {
+    return;
+  }
+  const entry = slideIndicators.get(container) || { node: null, last: null, selector: activeSelector };
+  entry.selector = activeSelector;
+  if (!entry.node) {
+    entry.node = document.createElement("span");
+    entry.node.className = "slide-indicator";
+    entry.node.setAttribute("aria-hidden", "true");
+  }
+  slideIndicators.set(container, entry);
+  const pill = entry.node;
+  if (pill.parentElement !== container) {
+    container.prepend(pill);
+  }
+  container.classList.add("has-slide-indicator");
+
+  const active = container.querySelector(activeSelector);
+  const box = container.getBoundingClientRect();
+  const rect = active ? active.getBoundingClientRect() : null;
+  if (!active || !rect.width) {
+    pill.style.opacity = "0";
+    entry.last = null;
+    return;
+  }
+  const next = {
+    x: rect.left - box.left - container.clientLeft + container.scrollLeft,
+    y: rect.top - box.top - container.clientTop + container.scrollTop,
+    w: rect.width,
+    h: rect.height,
+  };
+  const paint = (p) => {
+    pill.style.width = `${p.w}px`;
+    pill.style.height = `${p.h}px`;
+    pill.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  };
+  const last = entry.last;
+  const moved = last && (last.x !== next.x || last.y !== next.y || last.w !== next.w);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canAnimate = animate && moved && document.visibilityState === "visible";
+
+  pill.style.transition = "none";
+  if (canAnimate && !reduce) {
+    paint(last);
+    pill.style.opacity = "1";
+    void pill.offsetWidth;
+    pill.style.transition = "";
+    paint(next);
+  } else if (canAnimate && reduce) {
+    pill.style.opacity = "0";
+    paint(next);
+    void pill.offsetWidth;
+    pill.style.transition = "";
+    pill.style.opacity = "1";
+  } else {
+    paint(next);
+    pill.style.opacity = "1";
+    void pill.offsetWidth;
+    pill.style.transition = "";
+  }
+  entry.last = next;
+}
+
+window.addEventListener("resize", () => {
+  slideIndicators.forEach((entry, container) => {
+    if (container.isConnected) {
+      slideIndicator(container, entry.selector, { animate: false });
+    }
+  });
+});
 
 function renderChapterMenu() {
   const catalog = getCatalog();

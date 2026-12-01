@@ -340,6 +340,56 @@ function setStatus(message, tone = "ok") {
   ui.status.className = `status ${tone}`;
 }
 
+// Sliding indicator (brand_motion.md): the pill behind the active step slides to the new step
+// in 260 ms, is re-measured without animation on resize, and fades in under reduced motion.
+let stepIndicator = null;
+let lastStepBox = null;
+
+function slideStepIndicator(animate = true) {
+  const list = document.getElementById("stepper");
+  const host = list && list.parentElement;
+  const active = list && list.querySelector(".step-btn.active");
+  if (!host || !active) return;
+  if (!stepIndicator) {
+    stepIndicator = document.createElement("span");
+    stepIndicator.className = "step-indicator";
+    stepIndicator.setAttribute("aria-hidden", "true");
+    host.prepend(stepIndicator);
+    host.classList.add("has-step-indicator");
+  }
+  const box = host.getBoundingClientRect();
+  const rect = active.getBoundingClientRect();
+  const next = { x: rect.left - box.left - host.clientLeft, y: rect.top - box.top - host.clientTop, w: rect.width, h: rect.height };
+  const paint = (p) => {
+    stepIndicator.style.width = `${p.w}px`;
+    stepIndicator.style.height = `${p.h}px`;
+    stepIndicator.style.transform = `translate(${p.x}px, ${p.y}px)`;
+  };
+  const moved = lastStepBox && (lastStepBox.x !== next.x || lastStepBox.y !== next.y);
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canAnimate = animate && moved && document.visibilityState === "visible";
+  stepIndicator.style.transition = "none";
+  if (canAnimate && !reduce) {
+    paint(lastStepBox);
+    void stepIndicator.offsetWidth;
+    stepIndicator.style.transition = "";
+    paint(next);
+  } else if (canAnimate && reduce) {
+    stepIndicator.style.opacity = "0";
+    paint(next);
+    void stepIndicator.offsetWidth;
+    stepIndicator.style.transition = "";
+    stepIndicator.style.opacity = "1";
+  } else {
+    paint(next);
+    void stepIndicator.offsetWidth;
+    stepIndicator.style.transition = "";
+  }
+  lastStepBox = next;
+}
+
+window.addEventListener("resize", () => slideStepIndicator(false));
+
 function render() {
   const bundle = buildBundle();
   const stepFile = getStepFileForPreview(bundle, state.activeStep);
@@ -347,6 +397,7 @@ function render() {
   ui.stepButtons.forEach((button, index) => {
     button.classList.toggle("active", index === state.activeStep);
   });
+  slideStepIndicator();
 
   ui.stepPanes.forEach((pane, index) => {
     pane.classList.toggle("active", index === state.activeStep);

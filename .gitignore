@@ -18,3 +18,6 @@
 /.claude/agents/reviewer.md
 /.venv/
 # END AI IN DE KLAS LOCAL HARNESS
+
+# macOS folder metadata
+.DS_Store
