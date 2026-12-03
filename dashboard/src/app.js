@@ -327,10 +327,12 @@
 
   if (typeof document !== 'undefined') {
     const start = () => {
+      // De intro eerst, zodat de pagina erachter inert is voordat ze gevuld wordt. Het logo in de kop bouwt zich
+      // alleen op als er geen intro speelt.
+      const launched = DD.motion ? DD.motion.launchIntro() : false;
       const logo = document.getElementById('app-logo');
-      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(36, true));
+      if (logo && DD.motion) logo.replaceChildren(DD.motion.brandMark(36, !launched));
       render();
-      if (DD.motion) DD.motion.launchIntro();
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();

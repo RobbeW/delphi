@@ -6,6 +6,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob: data:; child-src blob:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Effectief leren programmeren - dashboard voor leraren</title>
+<script>
+/* Intro: één keer per tabbladsessie, nooit in een verborgen tabblad. Verbergt de pagina tot motion.js de intro toont
+   (vangnet: na 3 s altijd zichtbaar). */
+(function () {
+  try {
+    if (document.visibilityState === 'hidden' || sessionStorage.getItem('dd-launch-shown') === '1') return;
+    sessionStorage.setItem('dd-launch-shown', '1');
+  } catch (e) { return; }
+  var root = document.documentElement;
+  root.classList.add('dd-launch-pending');
+  setTimeout(function () { root.classList.remove('dd-launch-pending'); }, 3000);
+})();
+</script>
 <style>
 /*__CSS__*/
 </style>

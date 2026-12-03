@@ -104,7 +104,7 @@ Het bouwscript voegt `src/styles.css`, `src/css/*.css` en de JavaScript-modules 
 | Bestand | Inhoud |
 |---|---|
 | `util.js` | Tijdzone (Europe/Brussels), opmaak in het Nederlands, veilige DOM-hulp |
-| `motion.js` | Merkteken, intro, import-overlay, schuivende navigatie en het onthullen van een scherm. Staat stil bij "beweging verminderen" |
+| `motion.js` | Merkteken (oefenkalender), intro, import-overlay, schuivende navigatie en het onthullen van een scherm. Bij "beweging verminderen" dezelfde timing, alleen fades |
 | `csv.js`, `zip.js`, `xlsx.js` | Lezen van CSV, ZIP en Excel, met limieten tegen zip-bommen en padtraversie |
 | `importer.js` | `info.csv` naar inzendingen, leerlingen en klaskoppeling |
 | `calendar.js` | Lesmomenten, vrije dagen, toetsperiode, vaste parameters (`PARAMS`) |

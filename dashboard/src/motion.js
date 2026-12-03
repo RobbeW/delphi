@@ -30,7 +30,8 @@
       { duration, delay, easing: EASE_OUT, fill: 'backwards' });
   }
   function stagger(nodes, step = 40, opts = {}) {
-    [...nodes].forEach((n, i) => enter(n, { ...opts, delay: (opts.delay || 0) + Math.min(i, 12) * step }));
+    const max = opts.max || 12;
+    [...nodes].forEach((n, i) => enter(n, { ...opts, delay: (opts.delay || 0) + Math.min(i, max) * step }));
   }
   function popIn(nodes, { step = 20, delay = 0, max = 30 } = {}) {
     [...nodes].forEach((n, i) => {
@@ -39,13 +40,13 @@
         { duration: MEDIUM, delay: delay + Math.min(i, max) * step, easing: EASE_OUT, fill: 'backwards' });
     });
   }
-  function grow(nodes, { step = 12, delay = 0, axis = 'x' } = {}) {
+  function grow(nodes, { step = 12, delay = 0, axis = 'x', duration = SLOW } = {}) {
     [...nodes].forEach((n, i) => {
       if (!can(n)) return;
       n.style.transformOrigin = axis === 'x' ? '0% 50%' : '50% 100%';
       const k = axis === 'x' ? 'scaleX' : 'scaleY';
       n.animate(motionOr([{ transform: `${k}(0)` }, { transform: `${k}(1)` }]),
-        { duration: SLOW, delay: delay + Math.min(i, 40) * step, easing: EASE_OUT, fill: 'backwards' });
+        { duration, delay: delay + Math.min(i, 40) * step, easing: EASE_OUT, fill: 'backwards' });
     });
   }
 
@@ -76,32 +77,33 @@
     setTimeout(() => { if (visible.isConnected) node.textContent = finalText; }, duration + 400);
   }
 
-  /** Na elke render; speelt alleen bij een echte inhoudswissel (ander scherm, klas, leerling, toets of export). */
+  /** Na elke render; speelt alleen bij een echte inhoudswissel (ander scherm, klas, leerling, toets of export).
+      Het scherm rijst 8 px in 260 ms; de onderdelen volgen kort na elkaar en alles staat binnen ongeveer 600 ms. */
   let lastSignature = null;
   function revealView(main, signature) {
     if (!main || signature === lastSignature) return;
     lastSignature = signature;
     if (hidden()) return;
-    enter(main, { y: 10, duration: MEDIUM });
+    enter(main, { y: 8, duration: MEDIUM });
     // Kaarten en signaalkaarten na elkaar
     const cards = [...main.querySelectorAll('.card')].filter((c) => !c.parentElement.closest('.card'));
-    stagger(cards, 45, { delay: 60 });
+    stagger(cards, 20, { delay: 40 });
     // Getallen tellen op
     main.querySelectorAll('.stat-value').forEach((el) => countUp(el));
     [...main.querySelectorAll('.signal-table .cell-value')].slice(0, 120).forEach((el) => countUp(el, { duration: MEDIUM * 2 }));
     // Aandachtspunten: tellers en badges springen op
-    popIn(main.querySelectorAll('.flag-count'), { step: 50, delay: 120 });
-    popIn(main.querySelectorAll('.signal-card .badge, .signal-table .badge'), { step: 15, delay: 300, max: 40 });
+    popIn(main.querySelectorAll('.flag-count'), { step: 40, delay: 80 });
+    popIn(main.querySelectorAll('.signal-card .badge, .signal-table .badge'), { step: 6, delay: 160, max: 20 });
     // Tabelrijen schuiven één voor één in
-    stagger([...main.querySelectorAll('.signal-table tbody tr')].slice(0, 30), 25, { delay: 120, y: 6 });
+    stagger([...main.querySelectorAll('.signal-table tbody tr')].slice(0, 30), 18, { delay: 60, y: 6 });
     // Kalender: dagen verschijnen, balkjes groeien, A en T springen op
-    popIn(main.querySelectorAll('.cal-day:not(.is-blank)'), { step: 12, delay: 150, max: 40 });
-    grow(main.querySelectorAll('.cal-bar'), { delay: 450 });
-    popIn(main.querySelectorAll('.cal-mark, .cal-solved'), { step: 30, delay: 650 });
+    popIn(main.querySelectorAll('.cal-day:not(.is-blank)'), { step: 6, delay: 60, max: 40 });
+    grow(main.querySelectorAll('.cal-bar'), { delay: 200, step: 3, duration: MEDIUM });
+    popIn(main.querySelectorAll('.cal-mark, .cal-solved'), { step: 8, delay: 280, max: 8 });
     // Feedback schuift van links in, met de merkkleur als rand
     [...main.querySelectorAll('.feedback-item')].forEach((n, i) => {
       if (can(n)) n.animate(motionOr([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'translateX(0)' }]),
-        { duration: MEDIUM, delay: 400 + i * 120, easing: EASE_OUT, fill: 'backwards' });
+        { duration: MEDIUM, delay: 200 + i * 100, easing: EASE_OUT, fill: 'backwards' });
     });
   }
 
@@ -111,60 +113,89 @@
     node.animate([{ boxShadow: '0 0 0 0 rgba(82, 0, 255, .45)' }, { boxShadow: '0 0 0 8px rgba(82, 0, 255, 0)' }], { duration: SLOW, easing: EASE_OUT });
   }
 
-  /* ---------- Merkteken: paarse tegel, stijgende lijn, eindpunt ---------- */
+  /* ---------- Merkteken: oefenkalender ----------
+     Een kalenderkaart met paarse kop, drie gespreide oefendagen en een amberkleurige toetsdag.
+     Opbouw: kaart, oefendag, oefendag, oefendag, toetsdag (400 ms elk, 130 ms na elkaar).
+     Kleuren via klassen, zodat ze uit de tokens in styles.css komen. */
+  const CAL_COLS = [9.5, 21.5, 33.5, 45.5], CAL_ROWS = [27, 41];
+  const CAL_PRACTICE = [[0, 0], [0, 2], [1, 1]], CAL_TEST = [1, 3];
+  const POP = [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }];
+  const POP_CARD = [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }];
+
   function brandMark(size = 40, animated = false) {
     const h = DD.util.h;
-    const line = h('svg:path', { d: 'M13 42 L24 34 L33 38 L45 22', fill: 'none', stroke: '#C9B8FF', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-    const dot = h('svg:circle', { cx: 47, cy: 19, r: 6, fill: '#FFFFFF' });
+    const cell = (r, c, cls) => h('svg:rect', { class: cls, x: CAL_COLS[c], y: CAL_ROWS[r], width: 9, height: 9, rx: 2.5 });
+    const empty = [];
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+      if (!CAL_PRACTICE.some(([pr, pc]) => pr === r && pc === c) && !(CAL_TEST[0] === r && CAL_TEST[1] === c)) empty.push(cell(r, c, 'bm-day'));
+    }
+    const card = h('svg:g', { class: 'bm-cardgroup' },
+      h('svg:rect', { class: 'bm-card', x: 5, y: 7, width: 54, height: 50, rx: 10 }),
+      h('svg:path', { class: 'bm-head', d: 'M5 17 A10 10 0 0 1 15 7 H49 A10 10 0 0 1 59 17 V20 H5 Z' }),
+      empty);
+    const practice = CAL_PRACTICE.map(([r, c]) => cell(r, c, 'bm-practice'));
+    const test = cell(CAL_TEST[0], CAL_TEST[1], 'bm-test');
     const svg = h('svg:svg', { class: 'brand-mark', width: size, height: size, viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
-      h('svg:rect', { width: 64, height: 64, rx: 14, fill: '#5200FF' }),
-      h('svg:path', { d: 'M13 46 H51', stroke: '#C9B8FF', 'stroke-opacity': 0.4, 'stroke-width': 2 }),
-      line, dot);
-    if (animated && !hidden() && reduced()) {
-      if (line.animate) line.animate(FADE_IN, { duration: 620, delay: 150, easing: EASE_STANDARD, fill: 'backwards' });
-      if (dot.animate) dot.animate(FADE_IN, { duration: 420, delay: 700, easing: EASE_OUT, fill: 'backwards' });
-    } else if (animated && !hidden()) {
-      requestAnimationFrame(() => {
-        if (line.getTotalLength && line.animate) {
-          const len = line.getTotalLength();
-          line.animate([{ strokeDasharray: `${len}`, strokeDashoffset: `${len}` }, { strokeDasharray: `${len}`, strokeDashoffset: '0' }],
-            { duration: 620, delay: 150, easing: EASE_STANDARD, fill: 'backwards' });
-        }
-        if (dot.animate) {
-          dot.style.transformBox = 'fill-box';
-          dot.style.transformOrigin = 'center';
-          dot.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 1 }],
-            { duration: 420, delay: 700, easing: EASE_OUT, fill: 'backwards' });
-        }
+      card, practice, test);
+    if (animated && !hidden()) {
+      [card, ...practice, test].forEach((n, i) => {
+        if (typeof n.animate !== 'function') return;
+        n.style.transformBox = 'fill-box';
+        n.style.transformOrigin = 'center';
+        n.animate(motionOr(i === 0 ? POP_CARD : POP), { duration: 400, delay: 120 + i * 130, easing: EASE_OUT, fill: 'backwards' });
       });
     }
     return svg;
   }
 
-  /* ---------- Intro bij openen (één keer, overslaanbaar met een toets, klik of bestand) ---------- */
+  /* ---------- Intro bij openen ----------
+     Eén keer per tabbladsessie: het script in <head> (index.template.html) zet de vlag in sessionStorage en de klasse
+     dd-launch-pending, die de pagina verbergt tot de intro er staat. Nooit in een verborgen tabblad. Een toets,
+     klik, scroll of sleep sluit de intro meteen. De pagina erachter is inert zolang de intro staat; laden, opslaan
+     en invoer lopen gewoon door. */
+  const LAUNCH_PENDING = 'dd-launch-pending', LAUNCH_HOLD = 1350, LAUNCH_FADE = 240;
+  const LAUNCH_SKIP = ['keydown', 'pointerdown', 'wheel', 'dragenter', 'drop'];
+  let closeIntro = null;
+
+  /** Geeft true terug als de intro getoond wordt. */
   function launchIntro() {
-    if (hidden()) return;
+    if (typeof document === 'undefined') return false;
+    const html = document.documentElement;
+    if (!html.classList.contains(LAUNCH_PENDING)) return false;
+    if (hidden() || !document.body) { html.classList.remove(LAUNCH_PENDING); return false; }
     const h = DD.util.h;
-    const title = h('h1', { class: 'intro__title', tabindex: '-1' }, 'Effectief leren programmeren');
-    const sub = h('p', { class: 'intro__sub' }, 'dashboard voor leraren');
-    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren - dashboard voor leraren' },
-      h('div', { class: 'intro__content' }, brandMark(112, true), title, sub));
+    const title = h('p', { class: 'intro__title' }, 'Effectief leren programmeren');
+    const root = h('div', { class: 'intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Effectief leren programmeren' },
+      h('div', { class: 'intro__content' }, brandMark(112, true), title));
+    const inerted = [...document.body.children].filter((n) => n.tagName !== 'SCRIPT' && !n.inert);
+    inerted.forEach((n) => { n.inert = true; });
     document.body.appendChild(root);
-    title.focus({ preventScroll: true });
-    [title, sub].forEach((n, i) => n.animate && n.animate(motionOr([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }]),
-      { duration: 300, delay: 400 + i * 150, easing: EASE_OUT, fill: 'backwards' }));
-    const events = ['keydown', 'pointerdown', 'dragenter', 'drop'];
+    html.classList.remove(LAUNCH_PENDING);
+    if (title.animate) title.animate(motionOr([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }]),
+      { duration: SLOW, delay: 340, easing: EASE_OUT, fill: 'backwards' });
+
     let closed = false;
-    const close = () => {
+    const onSkip = () => close(false);
+    const onVisibility = () => { if (document.hidden) close(true); };
+    const timer = setTimeout(onSkip, LAUNCH_HOLD);
+    function close(immediate) {
       if (closed) return;
       closed = true;
-      events.forEach((e) => document.removeEventListener(e, close, true));
+      closeIntro = null;
+      clearTimeout(timer);
+      LAUNCH_SKIP.forEach((e) => globalThis.removeEventListener(e, onSkip, true));
+      document.removeEventListener('visibilitychange', onVisibility);
+      // De pagina is meteen weer bruikbaar; de fade houdt niets tegen. De focus blijft waar de gebruiker hem zette.
+      inerted.forEach((n) => { n.inert = false; });
       root.style.pointerEvents = 'none';
-      if (root.animate) root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: EASE_STANDARD, fill: 'forwards' });
-      setTimeout(() => { root.remove(); const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true }); }, 280);
-    };
-    events.forEach((e) => document.addEventListener(e, close, true));
-    setTimeout(close, 1800);
+      if (immediate || typeof root.animate !== 'function') { root.remove(); return; }
+      root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: LAUNCH_FADE, easing: EASE_STANDARD, fill: 'forwards' });
+      setTimeout(() => root.remove(), LAUNCH_FADE + 40);
+    }
+    closeIntro = close;
+    LAUNCH_SKIP.forEach((e) => globalThis.addEventListener(e, onSkip, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', onVisibility);
+    return true;
   }
 
   /* ---------- Import-overlay met voortgangsbalk en stippenlader ---------- */
@@ -173,8 +204,7 @@
     function open(title) {
       close();
       if (typeof document === 'undefined') return;
-      const intro = document.querySelector('.intro');
-      if (intro) intro.remove();
+      if (closeIntro) closeIntro(true);
       const h = DD.util.h;
       openedAt = Date.now();
       fill = h('span', { class: 'splash__fill' });
@@ -185,6 +215,8 @@
         h('div', { class: 'splash__bar', role: 'progressbar', 'aria-label': 'Voortgang', 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill), row);
       root = h('div', { class: 'splash', role: 'dialog', 'aria-modal': 'true', 'aria-label': title || 'Export inlezen' }, h('span', { class: 'splash__accent', 'aria-hidden': 'true' }), card);
       document.body.appendChild(root);
+      const main = document.getElementById('main');
+      if (main) main.setAttribute('aria-busy', 'true');
       titleEl.focus({ preventScroll: true });
       if (can(card)) card.animate(motionOr([{ opacity: 0, transform: 'scale(0.98)' }, { opacity: 1, transform: 'scale(1)' }]), { duration: MEDIUM, easing: EASE_OUT, fill: 'backwards' });
       set(0.05);
@@ -212,7 +244,12 @@
       if (!hidden() && root) { root.dataset.leaving = 'true'; await wait(FAST + 20); }
       close();
     }
-    function close() { if (root) root.remove(); root = null; }
+    function close() {
+      if (root) root.remove();
+      root = null;
+      const main = typeof document !== 'undefined' && document.getElementById('main');
+      if (main) main.removeAttribute('aria-busy');
+    }
     return { open, set, update, finish, close };
   })();
 
