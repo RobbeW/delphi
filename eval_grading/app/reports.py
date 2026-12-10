@@ -19,7 +19,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 import reportlab
 from . import core
 
-LAYOUT='selection-feedback-v4'
+LAYOUT='exam-feedback-v5'
 LABELS={'functioneel':'Functioneel','leesbaarheid':'Leesbaarheid','programmeerconcepten':'Programmeerconcepten','wiskundeconcepten':'Wiskundeconcepten'}
 FONT=Path(reportlab.__file__).parent/'fonts'
 pdfmetrics.registerFont(TTFont('Vera',str(FONT/'Vera.ttf')))
@@ -48,16 +48,16 @@ def table(rows,widths):
     t.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),PALE),('LINEBELOW',(0,0),(-1,0),.7,PURPLE),('LINEBELOW',(0,1),(-1,-1),.35,RULE),('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),7),('RIGHTPADDING',(0,0),(-1,-1),7),('TOPPADDING',(0,0),(-1,-1),7),('BOTTOMPADDING',(0,0),(-1,-1),7)]))
     return t
 
-def build_pdf(student,destination,final=False):
+def build_pdf(student,destination,final=False,title='De Selectie'):
     if final and not core.is_approved(student): raise ValueError('Deze revisie is niet goedgekeurd')
     destination=Path(destination);destination.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     fd,tmp=tempfile.mkstemp(dir=destination.parent,prefix='.report-',suffix='.pdf');os.close(fd)
     try:
-        doc=SimpleDocTemplate(tmp,pagesize=(210*mm,297*mm),rightMargin=18*mm,leftMargin=18*mm,topMargin=30*mm,bottomMargin=20*mm,title='De Selectie - punten en feedback',author='Python in de Klas')
+        doc=SimpleDocTemplate(tmp,pagesize=(210*mm,297*mm),rightMargin=18*mm,leftMargin=18*mm,topMargin=30*mm,bottomMargin=20*mm,title=title+' - punten en feedback',author='Python in de Klas')
         total=core.totals(student)
         value=(fmt(total['range'][0])+' - '+fmt(total['range'][1])) if total['pending'] else fmt(total['earned'])
         status='Definitieve beoordeling' if final else 'Voorlopige beoordeling'
-        story=[p('De Selectie','TitleV'),p(student['name']+' · '+student['class_name']),p(status,'MutedV'),Spacer(1,5*mm),p(value+' / 27','ScoreV')]
+        story=[p(title,'TitleV'),p(student['name']+' · '+student['class_name']),p(status,'MutedV'),Spacer(1,5*mm),p(value+' / '+fmt(total['maximum']),'ScoreV')]
         if total['pending']: story.append(p('Dit scorebereik bevat nog open beoordelingen. Je leerkracht vult die aan voor de definitieve score.','MutedV'))
         story.append(p('Jouw punten per oefening','HeadV'))
         rows=[[p('Oefening','SmallV'),p('Score','SmallV')]]+[[p(e['title']),p(score(e['criteria']))] for e in student['exercises']]
@@ -85,7 +85,7 @@ def build_pdf(student,destination,final=False):
         def decoration(canvas,doc):
             canvas.setFillColor(PURPLE);canvas.rect(0,294*mm,210*mm,3*mm,fill=1,stroke=0)
             canvas.setFont('VeraBold',9);canvas.setFillColor(INK);canvas.drawString(18*mm,282*mm,'PYTHON IN DE KLAS')
-            canvas.setFont('Vera',8);canvas.setFillColor(MUTED);canvas.drawRightString(192*mm,282*mm,'Evaluatie - De Selectie')
+            canvas.setFont('Vera',8);canvas.setFillColor(MUTED);canvas.drawRightString(192*mm,282*mm,'Evaluatie - '+title)
             canvas.setStrokeColor(RULE);canvas.line(18*mm,15*mm,192*mm,15*mm)
             canvas.setFont('Vera',7.5);canvas.drawString(18*mm,10*mm,status+' · Robbe Wulgaert · AI in de Klas');canvas.drawRightString(192*mm,10*mm,str(doc.page))
         doc.build(story,onFirstPage=decoration,onLaterPages=decoration)
@@ -101,7 +101,7 @@ def slug(text):
 def _render_locked(workspace,state,student,final):
     if final and not core.is_approved(student):raise ValueError('Deze revisie is niet goedgekeurd')
     dest=workspace/('final' if final else 'drafts')/slug(student['class_name'])/(slug(student['name'])+'-'+student['id'][:8])/'feedback.pdf'
-    build_pdf(student,dest,final)
+    build_pdf(student,dest,final,core.exam_of(state)['title'])
     core.atomic(dest.parent/'manifest.json',{'student_id':student['id'],'revision':student['revision'],'final':final,'layout':LAYOUT,
                                           'binding':state['binding'],'pdf_sha256':core.digest(dest.read_bytes())})
     return dest.read_bytes()
@@ -125,11 +125,12 @@ def safe_csv(value):return "'"+value if value.lstrip().startswith(('=','+','-','
 
 def teacher_csv(workspace):
     state=core.load(workspace);out=io.StringIO(newline='');writer=csv.writer(out)
-    headers=['Naam','Klas','Score','Maximum','Revisie']+[e[1]+' - '+LABELS[k] for e in core.EXERCISES for k in LABELS]
+    exercises=[e for e in core.exam_of(state)['exercises']] if 'binding' in state else []
+    headers=['Naam','Klas','Score','Maximum','Revisie']+[e['title']+' - '+LABELS[k] for e in exercises for k in LABELS]
     writer.writerow(headers)
     for s in state['students']:
         if core.is_approved(s):
-            t=core.totals(s);writer.writerow([safe_csv(s['name']),safe_csv(s['class_name']),t['earned'],t['maximum'],s['revision']]+[s['exercises'][i]['criteria'][k]['points'] for i in range(6) for k in LABELS])
+            t=core.totals(s);writer.writerow([safe_csv(s['name']),safe_csv(s['class_name']),t['earned'],t['maximum'],s['revision']]+[e['criteria'][k]['points'] for e in s['exercises'] for k in LABELS])
     return out.getvalue().encode('utf-8-sig')
 
 def class_zip(workspace,class_name):

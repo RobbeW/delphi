@@ -1,6 +1,38 @@
+# Toetsen nakijken
+
+Een lokale nakijkstudio voor Python-toetsen uit Dodona. Je krijgt per leerling één PDF met de totaalscore, het overzicht van de oefeningen en per oefening vier rubriekscores, een motivatie en gerichte feedback. De toepassing verstuurt niets.
+
+Elke toets heeft een eigen configuratie in `app/exams/` met de oefeningen, de maxima, het exportformaat en de scorevoorstellen. Kies de toets met `--exam` vóór het commando; zonder `--exam` geldt `selectie-2026`. Een werkmap die vóór 10 december 2026 met een oudere versie is voorbereid, wordt geweigerd omdat de beoordelingslogica gewijzigd is. Bewaar zo'n werkmap als archief en bereid zo nodig een nieuwe werkmap voor.
+
+| Toets | `--exam` | Invoer onder `2026-2027/` | Werkmap | Totaal |
+|---|---|---|---|---:|
+| Echte Evaluatie - De Selectie (3NW) | `selectie-2026` | rechtstreeks in de map | `private/selection-2026/` | 27 |
+| Kerstexamen J3 (3NW) | `kerstexamen-j3-2026` | `kerstexamen-j3/` | `private/kerstexamen-j3-2026/` | 26 |
+
+## Kerstexamen J3 (december 2026)
+
+Oefeningen 16-21 uit `content/02-Hoofdstuk 2 - Selectie/7-Evaluatie/`: Kratten water, Creatieve leerlingen, Busnummers openbaar vervoer, Deelbaar door negen (eenvoudig en uitdagend) en XXXXXL BONUS. Rubric bevestigd op 10 december 2026:
+
+| Oefeningen | Functioneel | Leesbaarheid | Programmeerconcepten | Wiskundeconcepten | Totaal |
+|---|---:|---:|---:|---:|---:|
+| Eerste vier, elk | 1 | 1 | 1 | 1 | 4 |
+| Deelbaar door negen - uitdagend, XXXXXL BONUS | 1 | 1 | 2 | 1 | 5 |
+| Hele toets | 6 | 6 | 8 | 6 | 26 |
+
+XXXXXL BONUS telt mee voor de 26 punten. Werking volgt de Dodona-status. Alle zes testbestanden zijn door de leerkracht bevestigd als de versies die Dodona gebruikte. Toegelaten niveaus: werking 0 of het maximum, de andere criteria 0, de helft of het maximum.
+
+Zet de Dodona-export (de ZIP met `info.csv` en de scoresheet-CSV) in `eval_grading/2026-2027/kerstexamen-j3/` en dubbelklik op **Start nakijken kerstexamen.command**, of:
+
+```sh
+python3 -m eval_grading.app --exam kerstexamen-j3-2026 prepare
+python3 -m eval_grading.app --exam kerstexamen-j3-2026 serve --open
+```
+
+Deze export heeft geen kolommen `Status <oefening>`: de status komt uit het manifest in de ZIP, en de kolom `<oefening> Max` moet overeenkomen met de rubric. Inzendingen van een account zonder klaslabel dat niet in de scoresheet staat (zoals een testrun van de leerkracht), worden genegeerd en apart geteld. De voorstellen passen de verduidelijking van 16 november toe: een naam of alleen invoer levert geen punten voor leesbaarheid of programmeren op, en ontbrekende uitvoer verhindert volle punten. Een voorwaarde achter `else` laat programmeerconcepten open met een bovengrens van de helft.
+
 # Selectie nakijken
 
-Een lokale nakijkstudio voor **Echte Evaluatie - De Selectie (3NW)**. Je krijgt per leerling één PDF met een totaalscore op 27, het overzicht van zes oefeningen en per oefening vier rubriekscores, een motivatie en gerichte feedback. De toepassing verstuurt niets.
+De onderstaande uitleg gaat over **Echte Evaluatie - De Selectie (3NW)**, met een totaalscore op 27.
 
 ## Openen
 

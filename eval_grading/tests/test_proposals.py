@@ -1,15 +1,16 @@
 import unittest
 from pathlib import Path
 from eval_grading.app import core
-from eval_grading.app.rubric import EXERCISES, NORMAL, MOBIT
+from eval_grading.app.rubric import EXERCISES
+from eval_grading.app.exams import selectie_2026
 
 CONTENT=Path(__file__).resolve().parents[2]/'content'/'02-Hoofdstuk 2 - Selectie'/'7-Evaluatie'
 
 class ProposalCalibration(unittest.TestCase):
     def proposal(self,slug,code,status='wrong'):
-        _,title,folder,topic=next(e for e in EXERCISES if e[0]==slug)
-        tests,_=core.tests_for(CONTENT,folder)
-        return core.proposal(code,status,title,topic,MOBIT if slug=='mobit' else NORMAL,tests,slug=='taille-heup')
+        exercise=next(e for e in selectie_2026.EXAM['exercises'] if e['id']==slug)
+        tests,_=core.tests_for(CONTENT,exercise['folder'])
+        return core.proposal(code,status,exercise,tests,slug=='taille-heup',selectie_2026.enrich)
 
     def test_all_reference_solutions(self):
         for slug,_,folder,_ in EXERCISES:
