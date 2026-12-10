@@ -30,6 +30,8 @@ python3 -m eval_grading.app --exam kerstexamen-j3-2026 serve --open
 
 Deze export heeft geen kolommen `Status <oefening>`: de status komt uit het manifest in de ZIP, en de kolom `<oefening> Max` moet overeenkomen met de rubric. Inzendingen van een account zonder klaslabel dat niet in de scoresheet staat (zoals een testrun van de leerkracht), worden genegeerd en apart geteld. De voorstellen passen de verduidelijking van 16 november toe: een naam of alleen invoer levert geen punten voor leesbaarheid of programmeren op, en ontbrekende uitvoer verhindert volle punten. Een voorwaarde achter `else` laat programmeerconcepten open met een bovengrens van de helft.
 
+**Syntaxfouten via Claude.** Inzendingen die door een syntax- of inspringfout niet starten, kan de lokale interpreter niet controleren. Op verzoek van de leerkracht zijn die voor leesbaarheid, programmeerconcepten en wiskundeconcepten voorgesteld door Claude (Claude Code-subagents, december 2026), met dezelfde rubric. De leerlingcode is daarvoor zonder namen, enkel met een anonieme sleutel, aan Claude voorgelegd en niet uitgevoerd. Werking blijft 0 volgens de Dodona-status. Een programma dat niet start krijgt nooit volle punten voor programmeerconcepten. Deze voorstellen zijn als gewone, niet-goedgekeurde revisie bewaard met als naam `Claude (AI-voorstel syntaxfout)`; geen enkel criterium is als nagekeken aangevinkt. Een korte toelichting per inzending voor de leerkracht staat in `private/kerstexamen-j3-2026/ai-syntax-notes.json`. Lees deze inzendingen dus zelf na voordat je goedkeurt.
+
 # Selectie nakijken
 
 De onderstaande uitleg gaat over **Echte Evaluatie - De Selectie (3NW)**, met een totaalscore op 27.
