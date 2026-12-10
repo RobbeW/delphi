@@ -53,6 +53,16 @@ class PanelPipeline(unittest.TestCase):
         keys=json.loads((self.out/'keymap.json').read_text()); panel.export(self.ws)
         self.assertEqual(json.loads((self.out/'keymap.json').read_text()),keys)
 
+    def test_packets_scrub_learner_output_from_test_evidence(self):
+        state = core.load(self.ws)
+        exercise = state['students'][0]['exercises'][0]
+        exercise['diagnostics']['math_probes']['first_failure'] = {'actual': 'eMmA.PeEtErS emma@example.test'}
+        core.atomic(self.ws/'baseline.json', state)
+        core.atomic(self.ws/'state.json', state)
+        panel.export(self.ws)
+        tests = self.packet('kratten-water')['submissions'][0]['local_pipeline']['math_probes']
+        self.assertEqual(tests['first_failure']['actual'], '[naam] [email]')
+
     def test_apply_validates_and_stores_unapproved(self):
         k1=self.packet('kratten-water')['submissions'][0]['key']; k2=self.packet('deelbaar-uitdagend')['submissions'][0]['key']
         self.write_round({'kratten-water':[self.verdict(k1)],'deelbaar-uitdagend':[self.verdict(k2,(0.5,2,1))]})

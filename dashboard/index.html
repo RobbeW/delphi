@@ -360,16 +360,25 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
   .app-title h1 { font-size: .95rem; }
 }
 
-/* ---- Afdrukken: één A4 met de leerlingkaart ---- */
+/* ---- Afdrukken: één A4 per leerling ---- */
+@media screen { .print-cards { display: none; } }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
   .no-print, .skip-link { display: none !important; }
+  body.printing-cards { display: block; min-height: 0; }
+  .printing-cards > :not(.print-cards) { display: none !important; }
+  .print-cards .student-card { break-after: page; overflow-wrap: anywhere; }
+  .print-cards .student-card:last-child { break-after: auto; }
   main { padding: 0; width: 100%; }
   .card { box-shadow: none; break-inside: avoid; padding: .6rem .7rem; margin-bottom: .6rem; }
   .signal-cards { grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .5rem 0; }
   .signal-card .stat-value { font-size: 1.3rem; }
   .student-grid { grid-template-columns: 3fr 2fr; gap: .6rem; }
   .cal-day { min-height: 46px; }
+  .print-cards .cal-day { min-height: 37px; padding: 2px 3px; line-height: 1.2; }
+  .print-cards .cal-count { font-size: .82rem; }
+  .print-cards .cal-bar { bottom: 3px; height: 4px; }
+  .print-cards .cal-solved { top: 2px; right: 3px; }
   .caveat { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -2810,10 +2819,11 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     if (!g) return;
     const { engine, classId, period } = g;
     const cls = (DD.state.config.classes || []).find((c) => c.class_id === classId) || {};
+    const className = cls.display_name || cls.class_code || '';
     const rows = engine.classSignals(classId, period);
     const sigs = DD.ui.SIGNALS.filter((d) => d.key !== 'leadUp' || period.evaluation);
 
-    root.append(h('h2', null, `Klas ${cls.display_name || cls.class_code || ''}`), h('p', { class: 'muted' }, DD.ui.periodText(period)));
+    root.append(h('h2', null, `Klas ${className}`), h('p', { class: 'muted' }, DD.ui.periodText(period)));
     root.append(...DD.ui.periodCaveats(engine, classId, period));
 
     /* Hoeveel leerlingen per aandachtspunt */
@@ -2853,7 +2863,11 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     root.append(
       h('div', { class: 'toolbar' }, h('label', { class: 'check' },
         h('input', { type: 'checkbox', checked: flaggedFirst, onChange: (e) => DD.app.setState({ flaggedFirst: e.target.checked }) }),
-        ' Leerlingen met aandachtspunten eerst')),
+        ' Leerlingen met aandachtspunten eerst'),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn btn-primary', disabled: !rows.length,
+          onClick: () => DD.views.student.printCards(engine, classId, className, period, rows.map((r) => r.student_id)) },
+        'Klas-PDF afdrukken')),
       rows.length ? h('div', { class: 'table-wrap' }, table) : DD.ui.emptyState('Geen leerlingen in deze klas.'),
       h('p', { class: 'muted small' }, 'Klik op een leerling voor de details en de afdrukbare kaart. ' + DD.ui.TIME_NOTE),
       methodNote());
@@ -2877,8 +2891,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- ui-student.js ---- */
-/* Leerling: de vijf signalen, een oefenkalender met aankondiging en toets, en hoogstens twee feedbackzinnen.
- * Afdrukken gebruikt de printstijl en past op één A4. */
+/* Dezelfde leerlingkaart op het scherm en op papier, afzonderlijk of per klas. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -2895,9 +2908,10 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     }));
   }
 
-  /** Kalender: één rij per week (ma–zo), alleen de dagen van de periode. */
-  function calendar(s, p) {
-    const days = s.days;
+  /** Lange periodes tonen op papier de laatste acht weken. De signalen blijven over de hele periode gaan. */
+  function calendar(s, p, forPrint) {
+    const shortened = forPrint && s.days.length > 56;
+    const days = shortened ? s.days.slice(-56) : s.days;
     if (!days.length) return null;
     const first = days[0].date;
     const lead = U.isoWeekday(first) - 1;
@@ -2929,6 +2943,8 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     }
     return h('section', { class: 'card' },
       h('h3', null, 'Oefenkalender'),
+      shortened ? h('p', { class: 'muted small' },
+        `Laatste acht weken: ${U.fmtDate(first)} t/m ${U.fmtDate(days[days.length - 1].date)}. De signalen gelden voor de hele periode.`) : null,
       h('div', { class: 'cal-head', 'aria-hidden': 'true' }, ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((x) => h('span', null, x))),
       h('div', { class: 'cal-grid' }, cells),
       h('p', { class: 'legend' },
@@ -2947,6 +2963,43 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
         : h('p', { class: 'muted' }, 'Geen inzendingen in deze periode, dus geen feedback.'));
   }
 
+  function studentCard(engine, classId, className, period, studentId, forPrint = false) {
+    const s = engine.signals(studentId, period);
+    return h('article', { class: 'student-card' },
+      h('header', { class: 'student-head' },
+        h('h2', null, engine.displayName(studentId)),
+        h('p', { class: 'muted' }, `Klas ${className} · ${DD.ui.periodText(period)}`)),
+      ...DD.ui.periodCaveats(engine, classId, period),
+      signalCards(s),
+      h('div', { class: 'student-grid' }, calendar(s, period, forPrint), feedbackCard(s)),
+      h('p', { class: 'muted small' }, `${s.submissions} inzendingen in deze periode. ${DD.ui.TIME_NOTE}`));
+  }
+
+  function printCards(engine, classId, className, period, studentIds, label = className) {
+    if (!studentIds.length || document.body.classList.contains('printing-cards')) return;
+    const pages = h('div', { class: 'print-cards' },
+      studentIds.map((id) => studentCard(engine, classId, className, period, id, true)));
+    const title = document.title;
+    const selection = period.evaluation ? period.evaluation.title : 'Recente oefenperiode';
+    function cleanup() {
+      globalThis.removeEventListener('afterprint', cleanup);
+      pages.remove();
+      document.body.classList.remove('printing-cards');
+      document.title = title;
+    }
+
+    document.body.appendChild(pages);
+    document.body.classList.add('printing-cards');
+    document.title = `Feedback - ${label} - ${selection}`;
+    globalThis.addEventListener('afterprint', cleanup, { once: true });
+    try {
+      globalThis.print();
+    } catch (error) {
+      cleanup();
+      DD.app.toast('Afdrukken is niet gelukt. Probeer het opnieuw.', 'error');
+    }
+  }
+
   function render(container) {
     const root = h('div', { class: 'v-student' });
     container.appendChild(root);
@@ -2957,8 +3010,8 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     if (!ids.length) { root.append(DD.ui.emptyState('Geen leerlingen in deze klas.')); return; }
     const sid = ids.includes(DD.state.ui.studentId) ? DD.state.ui.studentId : ids[0];
     const i = ids.indexOf(sid);
-    const s = engine.signals(sid, period);
     const cls = (DD.state.config.classes || []).find((c) => c.class_id === classId) || {};
+    const className = cls.display_name || cls.class_code || '';
     const go = (id) => DD.app.setState({ studentId: id });
 
     root.append(
@@ -2968,18 +3021,13 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
           ids.map((id) => h('option', { value: id, selected: id === sid }, engine.displayName(id)))),
         h('button', { type: 'button', class: 'btn', disabled: i >= ids.length - 1, onClick: () => go(ids[i + 1]), 'aria-label': 'Volgende leerling' }, '→'),
         h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'btn btn-primary', onClick: () => globalThis.print() }, 'Afdrukken')),
-      h('header', { class: 'student-head' },
-        h('h2', null, engine.displayName(sid)),
-        h('p', { class: 'muted' }, `Klas ${cls.display_name || cls.class_code || ''} · ${DD.ui.periodText(period)}`)),
-      ...DD.ui.periodCaveats(engine, classId, period),
-      signalCards(s),
-      h('div', { class: 'student-grid' }, calendar(s, period), feedbackCard(s)),
-      h('p', { class: 'muted small' }, `${s.submissions} inzendingen in deze periode. ${DD.ui.TIME_NOTE}`));
+        h('button', { type: 'button', class: 'btn btn-primary',
+          onClick: () => printCards(engine, classId, className, period, [sid], engine.displayName(sid)) }, 'Afdrukken')),
+      studentCard(engine, classId, className, period, sid));
   }
 
   DD.views = DD.views || {};
-  DD.views.student = { render };
+  DD.views.student = { render, printCards };
 })(globalThis.DD = globalThis.DD || {});
 
 /* ---- app.js ---- */

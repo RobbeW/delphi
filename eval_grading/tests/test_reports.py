@@ -15,7 +15,29 @@ class ReportsTest(unittest.TestCase):
             text=' '.join(page.extract_text() for page in PdfReader(path).pages)
             self.assertIn('Voorlopige beoordeling',text); self.assertIn('Open',text); self.assertIn('0 - 27 / 27',text); self.assertIn('Oefening 5',text)
             self.assertNotIn('Oefenen',text)
+            self.assertNotIn('AI in de Klas',text)
             with self.assertRaises(ValueError): reports.build_pdf(s,path,True)
+    def test_final_pdf_omits_review_labels_but_retains_scores(self):
+        from pypdf import PdfReader
+        student = sample()
+        student.update(revision=1, approved_revision=1, attested=True, history=[{
+            'revision': 1, 'actor': 'Robbe Wulgaert', 'approved': True,
+            'reason': 'Persoonlijke controle en goedkeuring door de leerkracht, vastgelegd door Codex'
+        }])
+        for exercise in student['exercises']:
+            for criterion in exercise['criteria'].values():
+                criterion.update(points=criterion['max'], checked=True)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'feedback.pdf'
+            reports.build_pdf(student, path, final=True)
+            pages = [page.extract_text() for page in PdfReader(path).pages]
+            self.assertIn('27 / 27', pages[0])
+            self.assertIn('Oefening 5', pages[-1])
+            for page in pages:
+                self.assertIn('Robbe Wulgaert', page)
+                self.assertNotIn('Definitieve beoordeling', page)
+                self.assertNotIn('Nagekeken door', page)
+                self.assertNotIn('AI in de Klas', page)
     def test_exports_exclude_unapproved(self):
         s=sample()
         with patch.object(reports.core,'load',return_value={'students':[s]}):

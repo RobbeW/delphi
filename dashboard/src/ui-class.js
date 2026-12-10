@@ -11,10 +11,11 @@
     if (!g) return;
     const { engine, classId, period } = g;
     const cls = (DD.state.config.classes || []).find((c) => c.class_id === classId) || {};
+    const className = cls.display_name || cls.class_code || '';
     const rows = engine.classSignals(classId, period);
     const sigs = DD.ui.SIGNALS.filter((d) => d.key !== 'leadUp' || period.evaluation);
 
-    root.append(h('h2', null, `Klas ${cls.display_name || cls.class_code || ''}`), h('p', { class: 'muted' }, DD.ui.periodText(period)));
+    root.append(h('h2', null, `Klas ${className}`), h('p', { class: 'muted' }, DD.ui.periodText(period)));
     root.append(...DD.ui.periodCaveats(engine, classId, period));
 
     /* Hoeveel leerlingen per aandachtspunt */
@@ -54,7 +55,11 @@
     root.append(
       h('div', { class: 'toolbar' }, h('label', { class: 'check' },
         h('input', { type: 'checkbox', checked: flaggedFirst, onChange: (e) => DD.app.setState({ flaggedFirst: e.target.checked }) }),
-        ' Leerlingen met aandachtspunten eerst')),
+        ' Leerlingen met aandachtspunten eerst'),
+        h('span', { class: 'spacer' }),
+        h('button', { type: 'button', class: 'btn btn-primary', disabled: !rows.length,
+          onClick: () => DD.views.student.printCards(engine, classId, className, period, rows.map((r) => r.student_id)) },
+        'Klas-PDF afdrukken')),
       rows.length ? h('div', { class: 'table-wrap' }, table) : DD.ui.emptyState('Geen leerlingen in deze klas.'),
       h('p', { class: 'muted small' }, 'Klik op een leerling voor de details en de afdrukbare kaart. ' + DD.ui.TIME_NOTE),
       methodNote());

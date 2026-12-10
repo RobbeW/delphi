@@ -26,6 +26,7 @@ ACTOR = 'Claude-panel (Director)'
 REASON = 'Panelvoorstel: drie beoordelaars en een Director; nog na te kijken door de leerkracht'
 PARTICLES = {'van', 'de', 'der', 'den', 'ten', 'ter', 'te', 'le', 'la', 'du', 'da', 'di', 'vanden', 'vander', 'von', 'el', 'al', 'het'}
 RUBRIC = Path(__file__).parents[1] / 'panel' / 'RUBRIEK.md'
+EMAIL = re.compile(r'[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}')
 
 
 def atomic_text(path, text):
@@ -40,16 +41,6 @@ def folder(workspace):
     return Path(workspace) / 'panel'
 
 
-def scrub(code, names):
-    """Replace learners' first and last names (as written in the roster) with [naam]."""
-    count = 0
-    for token in sorted(names, key=len, reverse=True):
-        pattern = re.compile(r'(?<!\w)(' + re.escape(token) + '|' + re.escape(token.upper()) + r')(?!\w)')
-        code, n = pattern.subn('[naam]', code)
-        count += n
-    return code, count
-
-
 def name_tokens(state):
     tokens = set()
     for s in state['students']:
@@ -57,6 +48,32 @@ def name_tokens(state):
             if len(part) >= 3 and part.lower() not in PARTICLES:
                 tokens.add(part)
     return tokens
+
+
+def submission_scrubber(state):
+    """Filter known names and usernames, and email addresses, from learner text."""
+    names = name_tokens(state)
+    roster = core.rows(Path(state['binding']['scoresheet_path']).read_bytes())
+    for row in roster:
+        username = (row.get('username') or '').strip()
+        if username and not username.isdecimal():
+            names.add(username)
+    alternation = '|'.join(re.escape(token) for token in sorted(names, key=lambda s: (-len(s), s)))
+    pattern = re.compile(r'(?<!\w)(?:' + alternation + r')(?!\w)', re.IGNORECASE) if names else None
+
+    def scrub(code):
+        code = EMAIL.sub('[email]', code)
+        return pattern.subn('[naam]', code) if pattern else (code, 0)
+
+    return scrub
+
+
+def scrub_evidence(value, scrub):
+    if isinstance(value, dict):
+        return {key: scrub_evidence(item, scrub) for key, item in value.items()}
+    if isinstance(value, list):
+        return [scrub_evidence(item, scrub) for item in value]
+    return scrub(value)[0] if isinstance(value, str) else value
 
 
 def _keymap(path):
@@ -74,7 +91,7 @@ def export(workspace, content_root=None):
     keymap_path = out / 'keymap.json'
     keymap = _keymap(keymap_path)                      # key -> "student_id:exercise_id"
     reverse = {v: k for k, v in keymap.items()}
-    tokens = name_tokens(state)
+    scrub = submission_scrubber(state)
     rubric = RUBRIC.read_text(encoding='utf-8')
     summary = {'packets': 0, 'submissions': 0, 'names_scrubbed': 0}
     for spec in exam['exercises']:
@@ -90,7 +107,7 @@ def export(workspace, content_root=None):
                 key = secrets.token_hex(5)
                 while key in keymap: key = secrets.token_hex(5)
                 keymap[key] = ref; reverse[ref] = key
-            code, n = scrub(e['source']['code'], tokens)
+            code, n = scrub(e['source']['code'])
             summary['names_scrubbed'] += n
             d = e['diagnostics']
             probes = d.get('math_probes') or {}
@@ -101,12 +118,12 @@ def export(workspace, content_root=None):
                 'syntax_error_line': d.get('syntax_error_line'),
                 'conditional_else_lines': d.get('conditional_else_lines', []),
                 'code': code,
-                'local_pipeline': {
+                'local_pipeline': scrub_evidence({
                     'proposal': {k: {'points': c['points'], 'rationale': c['rationale']} for k, c in e['criteria'].items()},
                     'tests': d.get('local_tests'),
                     'math_probes': {k: probes.get(k) for k in ('tested', 'passed', 'partial', 'unsupported', 'first_failure')} if probes else None,
                     'structure': d.get('structural_review'),
-                },
+                }, scrub),
             })
         target = out / 'packets' / (spec['id'] + '.json')
         if not submissions:                                # nothing submitted for this exercise: no packet, no agents
@@ -131,10 +148,62 @@ def status(workspace):
     return {'packets': packets, **{'grades-' + l: row('grades/' + l) for l in LEVELS}, 'final': row('final')}
 
 
-def _load_list(path):
+def load_keyed_rows(path):
     data = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(data, list): raise ValueError(f'{path.name}: verwacht een JSON-lijst')
-    return {r['key']: r for r in data}
+    if not isinstance(data, list):
+        raise ValueError(f'{path.name}: verwacht een JSON-lijst')
+    records = {}
+    for row in data:
+        if not isinstance(row, dict) or not isinstance(row.get('key'), str) or not row['key']:
+            raise ValueError(f'{path.name}: ongeldige inzendingssleutel')
+        if row['key'] in records:
+            raise ValueError(f'{path.name}: dubbele inzendingssleutel')
+        records[row['key']] = row
+    return records
+
+
+def audit(workspace):
+    """Require exact coverage before using panel agreement as review evidence."""
+    out = folder(workspace)
+    state = core.load(workspace)
+    exam = core.exam_of(state)
+    maxima = {e['id']: dict(zip(exam['dimensions'], e['maxima'])) for e in exam['exercises']}
+    keymap = _keymap(out / 'keymap.json')
+    expected = {(s['id'], e['id']) for s in state['students'] for e in s['exercises']
+                if e['source']['state'] == 'submitted'}
+    seen = set()
+    for path in sorted((out / 'packets').glob('*.json')):
+        packet = json.loads(path.read_text(encoding='utf-8'))
+        eid = path.stem
+        if eid not in maxima or packet.get('exam') != exam['id'] or packet.get('exercise_id') != eid:
+            raise ValueError(f'{eid}: pakket hoort bij een andere toets of oefening')
+        keys = [s['key'] for s in packet['submissions']]
+        if len(keys) != len(set(keys)) or not keys:
+            raise ValueError(f'{eid}: leeg pakket of dubbele inzendingssleutel')
+        for key in keys:
+            sid, _, exercise_id = keymap.get(key, '').partition(':')
+            pair = (sid, exercise_id)
+            if exercise_id != eid or pair not in expected or pair in seen:
+                raise ValueError(f'{eid}: pakket en privé-sleutelkaart komen niet overeen')
+            seen.add(pair)
+        for book in (*(out / 'grades' / level / path.name for level in LEVELS), out / 'final' / path.name):
+            if not book.is_file():
+                raise ValueError(f'{eid}: beoordeling ontbreekt in {book.parent.name}')
+            rows = load_keyed_rows(book)
+            if rows.keys() != set(keys):
+                raise ValueError(f'{eid}: onvolledige of extra inzendingen in {book.parent.name}')
+            for row in rows.values():
+                for criterion in GRADED:
+                    grade = row.get(criterion)
+                    points = grade.get('points') if isinstance(grade, dict) else None
+                    if type(points) not in (int, float) or points not in exams.levels(maxima[eid][criterion], criterion):
+                        raise ValueError(f'{eid}: ongeldig puntniveau in {book.parent.name} voor {criterion}')
+    if seen != expected:
+        raise ValueError(f'Panelpakketten ontbreken voor {len(expected - seen)} inzending(en)')
+    _, notes, problems = validate(workspace)
+    if problems:
+        raise ValueError('Paneluitspraak ongeldig: ' + '; '.join(problems[:5]))
+    return notes
 
 
 def validate(workspace):
@@ -151,8 +220,8 @@ def validate(workspace):
         final_path = out / 'final' / (eid + '.json')
         if not final_path.exists():
             problems.append(f'{eid}: geen Director-uitspraak'); continue
-        final = _load_list(final_path)
-        grades = {l: _load_list(out / 'grades' / l / (eid + '.json')) if (out / 'grades' / l / (eid + '.json')).exists() else {} for l in LEVELS}
+        final = load_keyed_rows(final_path)
+        grades = {l: load_keyed_rows(out / 'grades' / l / (eid + '.json')) if (out / 'grades' / l / (eid + '.json')).exists() else {} for l in LEVELS}
         for sub in packet['submissions']:
             key = sub['key']; v = final.get(key)
             if v is None: problems.append(f'{eid} {key}: ontbreekt bij de Director'); continue

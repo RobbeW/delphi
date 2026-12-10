@@ -1,5 +1,4 @@
-/* Leerling: de vijf signalen, een oefenkalender met aankondiging en toets, en hoogstens twee feedbackzinnen.
- * Afdrukken gebruikt de printstijl en past op één A4. */
+/* Dezelfde leerlingkaart op het scherm en op papier, afzonderlijk of per klas. */
 (function (DD) {
   'use strict';
   const U = DD.util;
@@ -16,9 +15,10 @@
     }));
   }
 
-  /** Kalender: één rij per week (ma–zo), alleen de dagen van de periode. */
-  function calendar(s, p) {
-    const days = s.days;
+  /** Lange periodes tonen op papier de laatste acht weken. De signalen blijven over de hele periode gaan. */
+  function calendar(s, p, forPrint) {
+    const shortened = forPrint && s.days.length > 56;
+    const days = shortened ? s.days.slice(-56) : s.days;
     if (!days.length) return null;
     const first = days[0].date;
     const lead = U.isoWeekday(first) - 1;
@@ -50,6 +50,8 @@
     }
     return h('section', { class: 'card' },
       h('h3', null, 'Oefenkalender'),
+      shortened ? h('p', { class: 'muted small' },
+        `Laatste acht weken: ${U.fmtDate(first)} t/m ${U.fmtDate(days[days.length - 1].date)}. De signalen gelden voor de hele periode.`) : null,
       h('div', { class: 'cal-head', 'aria-hidden': 'true' }, ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((x) => h('span', null, x))),
       h('div', { class: 'cal-grid' }, cells),
       h('p', { class: 'legend' },
@@ -68,6 +70,43 @@
         : h('p', { class: 'muted' }, 'Geen inzendingen in deze periode, dus geen feedback.'));
   }
 
+  function studentCard(engine, classId, className, period, studentId, forPrint = false) {
+    const s = engine.signals(studentId, period);
+    return h('article', { class: 'student-card' },
+      h('header', { class: 'student-head' },
+        h('h2', null, engine.displayName(studentId)),
+        h('p', { class: 'muted' }, `Klas ${className} · ${DD.ui.periodText(period)}`)),
+      ...DD.ui.periodCaveats(engine, classId, period),
+      signalCards(s),
+      h('div', { class: 'student-grid' }, calendar(s, period, forPrint), feedbackCard(s)),
+      h('p', { class: 'muted small' }, `${s.submissions} inzendingen in deze periode. ${DD.ui.TIME_NOTE}`));
+  }
+
+  function printCards(engine, classId, className, period, studentIds, label = className) {
+    if (!studentIds.length || document.body.classList.contains('printing-cards')) return;
+    const pages = h('div', { class: 'print-cards' },
+      studentIds.map((id) => studentCard(engine, classId, className, period, id, true)));
+    const title = document.title;
+    const selection = period.evaluation ? period.evaluation.title : 'Recente oefenperiode';
+    function cleanup() {
+      globalThis.removeEventListener('afterprint', cleanup);
+      pages.remove();
+      document.body.classList.remove('printing-cards');
+      document.title = title;
+    }
+
+    document.body.appendChild(pages);
+    document.body.classList.add('printing-cards');
+    document.title = `Feedback - ${label} - ${selection}`;
+    globalThis.addEventListener('afterprint', cleanup, { once: true });
+    try {
+      globalThis.print();
+    } catch (error) {
+      cleanup();
+      DD.app.toast('Afdrukken is niet gelukt. Probeer het opnieuw.', 'error');
+    }
+  }
+
   function render(container) {
     const root = h('div', { class: 'v-student' });
     container.appendChild(root);
@@ -78,8 +117,8 @@
     if (!ids.length) { root.append(DD.ui.emptyState('Geen leerlingen in deze klas.')); return; }
     const sid = ids.includes(DD.state.ui.studentId) ? DD.state.ui.studentId : ids[0];
     const i = ids.indexOf(sid);
-    const s = engine.signals(sid, period);
     const cls = (DD.state.config.classes || []).find((c) => c.class_id === classId) || {};
+    const className = cls.display_name || cls.class_code || '';
     const go = (id) => DD.app.setState({ studentId: id });
 
     root.append(
@@ -89,16 +128,11 @@
           ids.map((id) => h('option', { value: id, selected: id === sid }, engine.displayName(id)))),
         h('button', { type: 'button', class: 'btn', disabled: i >= ids.length - 1, onClick: () => go(ids[i + 1]), 'aria-label': 'Volgende leerling' }, '→'),
         h('span', { class: 'spacer' }),
-        h('button', { type: 'button', class: 'btn btn-primary', onClick: () => globalThis.print() }, 'Afdrukken')),
-      h('header', { class: 'student-head' },
-        h('h2', null, engine.displayName(sid)),
-        h('p', { class: 'muted' }, `Klas ${cls.display_name || cls.class_code || ''} · ${DD.ui.periodText(period)}`)),
-      ...DD.ui.periodCaveats(engine, classId, period),
-      signalCards(s),
-      h('div', { class: 'student-grid' }, calendar(s, period), feedbackCard(s)),
-      h('p', { class: 'muted small' }, `${s.submissions} inzendingen in deze periode. ${DD.ui.TIME_NOTE}`));
+        h('button', { type: 'button', class: 'btn btn-primary',
+          onClick: () => printCards(engine, classId, className, period, [sid], engine.displayName(sid)) }, 'Afdrukken')),
+      studentCard(engine, classId, className, period, sid));
   }
 
   DD.views = DD.views || {};
-  DD.views.student = { render };
+  DD.views.student = { render, printCards };
 })(globalThis.DD = globalThis.DD || {});

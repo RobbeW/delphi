@@ -19,7 +19,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 import reportlab
 from . import core
 
-LAYOUT='exam-feedback-v5'
+LAYOUT='exam-feedback-v7'
 LABELS={'functioneel':'Functioneel','leesbaarheid':'Leesbaarheid','programmeerconcepten':'Programmeerconcepten','wiskundeconcepten':'Wiskundeconcepten'}
 FONT=Path(reportlab.__file__).parent/'fonts'
 pdfmetrics.registerFont(TTFont('Vera',str(FONT/'Vera.ttf')))
@@ -56,8 +56,10 @@ def build_pdf(student,destination,final=False,title='De Selectie'):
         doc=SimpleDocTemplate(tmp,pagesize=(210*mm,297*mm),rightMargin=18*mm,leftMargin=18*mm,topMargin=30*mm,bottomMargin=20*mm,title=title+' - punten en feedback',author='Python in de Klas')
         total=core.totals(student)
         value=(fmt(total['range'][0])+' - '+fmt(total['range'][1])) if total['pending'] else fmt(total['earned'])
-        status='Definitieve beoordeling' if final else 'Voorlopige beoordeling'
-        story=[p(title,'TitleV'),p(student['name']+' · '+student['class_name']),p(status,'MutedV'),Spacer(1,5*mm),p(value+' / '+fmt(total['maximum']),'ScoreV')]
+        story=[p(title,'TitleV'),p(student['name']+' · '+student['class_name'])]
+        if not final:
+            story.append(p('Voorlopige beoordeling','MutedV'))
+        story.extend([Spacer(1,5*mm),p(value+' / '+fmt(total['maximum']),'ScoreV')])
         if total['pending']: story.append(p('Dit scorebereik bevat nog open beoordelingen. Je leerkracht vult die aan voor de definitieve score.','MutedV'))
         story.append(p('Jouw punten per oefening','HeadV'))
         rows=[[p('Oefening','SmallV'),p('Score','SmallV')]]+[[p(e['title']),p(score(e['criteria']))] for e in student['exercises']]
@@ -87,7 +89,8 @@ def build_pdf(student,destination,final=False,title='De Selectie'):
             canvas.setFont('VeraBold',9);canvas.setFillColor(INK);canvas.drawString(18*mm,282*mm,'PYTHON IN DE KLAS')
             canvas.setFont('Vera',8);canvas.setFillColor(MUTED);canvas.drawRightString(192*mm,282*mm,'Evaluatie - '+title)
             canvas.setStrokeColor(RULE);canvas.line(18*mm,15*mm,192*mm,15*mm)
-            canvas.setFont('Vera',7.5);canvas.drawString(18*mm,10*mm,status+' · Robbe Wulgaert · AI in de Klas');canvas.drawRightString(192*mm,10*mm,str(doc.page))
+            footer='Robbe Wulgaert' if final else 'Voorlopige beoordeling · Robbe Wulgaert'
+            canvas.setFont('Vera',7.5);canvas.drawString(18*mm,10*mm,footer);canvas.drawRightString(192*mm,10*mm,str(doc.page))
         doc.build(story,onFirstPage=decoration,onLaterPages=decoration)
         os.replace(tmp,destination)
     finally:

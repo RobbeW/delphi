@@ -23,7 +23,7 @@ Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 | Scherm | Inhoud |
 |---|---|
 | Start | ZIP en Planner neerzetten, controletabel |
-| Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden. Bovenaan: hoeveel leerlingen per aandachtspunt |
+| Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden. **Klas-PDF afdrukken** bundelt de leerlingkaarten |
 | Leerling | De vijf signalen (oefentijd in twee kaarten: in en buiten de les), een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
 
 ## Begrippen
@@ -72,7 +72,8 @@ Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandach
 1. Open `dashboard/index.html` rechtstreeks in een browser. Dat werkt zonder internet (`file://`).
 2. Zet de ZIP-export en de Planner-export neer op het startscherm, of begin met de bestanden in `dashboard/demo/`.
 3. Kijk de controletabel na en vul de aankondigingsdatums in.
-4. Open **Klas** voor het overzicht en klik op een leerling. Op **Leerling** maakt **Afdrukken** een kaart van één A4.
+4. Kies op **Klas** de klas en de toets of recente periode. Klik op **Klas-PDF afdrukken** en kies **Opslaan als PDF** in het afdrukvenster. De bundel bevat één A4 per leerling die meetelt, ook als die in de gekozen periode niets indiende.
+5. Voor een afzonderlijke kaart open je een leerling en klik je op **Afdrukken**. Op papier toont de oefenkalender bij lange periodes de laatste acht weken. De signalen en feedback gaan over de hele gekozen periode.
 
 `index.html` is een gegenereerd bestand. Het bouwen gebeurt met het commando hieronder.
 
@@ -81,7 +82,7 @@ Per leerling verschijnen maximaal twee zinnen, één per signaal met een aandach
 - Bestanden worden lokaal in de browser verwerkt. Er wordt niets verstuurd: de pagina bevat geen netwerkaanroepen, externe scripts, lettertypes of afbeeldingen.
 - Leerlinggegevens blijven in het geheugen van het tabblad en verdwijnen wanneer je het sluit.
 - Alleen klassen, lesmomenten, vrije dagen en toetsen (met aankondigingsdatums) kunnen in de browser bewaard worden, en alleen als je dat aanvinkt. Ze bevatten geen leerlinggegevens. Uitgesloten leerlingen worden nooit bewaard.
-- Een afgedrukte leerlingkaart bevat alleen de gegevens van die leerling. Bewaar en verdeel ze volgens het schoolbeleid.
+- Een afgedrukte kaart bevat alleen de gegevens van die leerling. Een klas-PDF bevat de kaarten van de hele geselecteerde klas. Bewaar en verdeel ze volgens het schoolbeleid.
 - Echte exports horen niet in de repository: `.gitignore` sluit `*.zip` en `*.xlsx` uit, behalve de demobestanden.
 
 ## Bouwen en testen

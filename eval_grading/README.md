@@ -32,7 +32,7 @@ Deze export heeft geen kolommen `Status <oefening>`: de status komt uit het mani
 
 **Nakijkpanel (vanaf 10 december 2026).** Bovenop de lokale pipeline kan een panel van Claude-agents elke ingediende oefening nakijken. Drie beoordelaars werken onafhankelijk, elk op een ander redeneerniveau (laag, midden, hoog). Daarna neemt een Director per inzending de eindbeslissing. Zo werkt het:
 
-1. `panel-export` schrijft per oefening een pakket in `private/<werkmap>/panel/packets/`. Daarin staan de opgave, de referentieoplossing, de tests, de rubric (`panel/RUBRIEK.md`) en per inzending een willekeurige sleutel, de code en het lokale bewijs. Namen in de code worden vervangen door `[naam]`. Er gaan geen namen, e-mailadressen of account-ID's mee; de sleutels staan alleen in `panel/keymap.json`.
+1. `panel-export` schrijft per oefening een pakket in `private/<werkmap>/panel/packets/`. Daarin staan de opgave, de referentieoplossing, de tests, de rubric (`panel/RUBRIEK.md`) en per inzending een willekeurige sleutel, de code en het lokale bewijs. Bekende namen, gebruikersnamen en e-mailadressen worden gefilterd uit de code en de diagnostiek. Accountgegevens worden niet als velden opgenomen. De koppeling met de leerling blijft in `panel/keymap.json`.
 2. De drie beoordelaars en de Director zijn Claude Code-agents (`.claude/agents/nakijk-*.md`). Ze kunnen alleen bestanden lezen en schrijven, voeren geen leerlingcode uit en volgen `panel/BEOORDELAAR.md` en `panel/DIRECTOR.md`. Start het panel in Claude Code met `/nakijkpanel`.
 3. `panel-apply` controleert elke uitspraak van de Director: toegelaten niveaus, geen volle programmeerpunten voor een programma dat niet start, de begrenzing bij een voorwaarde achter `else`, en een volledige motivatie en feedback. Met `--write` bewaart het per leerling één niet-goedgekeurde revisie met als naam `Claude-panel (Director)`; geen enkel criterium wordt als nagekeken aangevinkt. Wat jij al bewaard hebt, wordt niet overschreven zonder `--force`.
 4. De nakijkstudio toont bij elke oefening een panelnotitie: de punten van de drie beoordelaars en de Director, en waar nodig de toelichting van de Director. Die notitie komt niet op de leerling-PDF.
@@ -43,9 +43,63 @@ python3 -m eval_grading.app --exam kerstexamen-j3-2026 panel-status
 python3 -m eval_grading.app --exam kerstexamen-j3-2026 panel-apply --write
 ```
 
-Werking blijft altijd de Dodona-status. Jij keurt elke leerling zelf goed.
+Werking volgt de Dodona-status. Leg een bewuste afwijking vast in de docentbeoordeling. Jij keurt elke leerling zelf goed.
 
 **Syntaxfouten via Claude (eerste ronde).** Inzendingen die door een syntax- of inspringfout niet starten, kan de lokale interpreter niet controleren. Op verzoek van de leerkracht zijn die voor leesbaarheid, programmeerconcepten en wiskundeconcepten voorgesteld door Claude (Claude Code-subagents, december 2026), met dezelfde rubric. De leerlingcode is daarvoor zonder namen, enkel met een anonieme sleutel, aan Claude voorgelegd en niet uitgevoerd. Werking blijft 0 volgens de Dodona-status. Een programma dat niet start krijgt nooit volle punten voor programmeerconcepten. Deze voorstellen zijn als gewone, niet-goedgekeurde revisie bewaard met als naam `Claude (AI-voorstel syntaxfout)`; geen enkel criterium is als nagekeken aangevinkt. Een korte toelichting per inzending voor de leerkracht staat in `private/kerstexamen-j3-2026/ai-syntax-notes.json`. Lees deze inzendingen dus zelf na voordat je goedkeurt.
+
+## Herbruikbare nakijkprocedure voor elke toets
+
+Gebruik de eigen toetsconfiguratie in `app/exams/` voor opgaven, rubriekmaxima, bevestigde testbestanden en lokale voorstellen. De procedure hieronder werkt met een voorbereide werkmap van die toets. Vervang `TOETS_ID` door de gekozen `--exam`-waarde. De leerkracht bepaalt de slaaggrens en eventuele afspraken over bijvoorbeeld afronding vooraf. De standaardgrens in de reviewcommando’s is de helft van het toetsmaximum.
+
+1. **Voorbereiden en panel nakijken.** Gebruik `prepare`, `panel-export` en de drie onafhankelijke beoordelaars. Laat de Director de uitspraken samenstellen. `panel-audit` eist precies één beoordeling van elk van de drie beoordelaars en van de Director per inzending en telt unanieme en betwiste uitspraken per oefening. Importeer de gevalideerde voorstellen via `panel-apply --write`. Werk eventuele open criteria uit in de nakijkstudio voordat je op totaalscore selecteert.
+2. **Co-Director laten controleren.** Bekijk het oorspronkelijke panel en toets de uitspraken aan broncode en rubric. Geef aandacht aan betwiste gevallen, gevallen met lage zekerheid en een selectie van unanieme uitspraken. `--stage director` exporteert alle oefeningen of de met `--exercise` gekozen oefeningen voor broncontrole. Neem een eerdere panelscores pas bij de vergelijking als uitgangspunt.
+3. **Alle oefeningen onder de slaaggrens opnieuw lezen.** `--stage below-pass` kiest leerlingen met een totaalscore onder de grens. Beoordeel elk criterium voor elke oefening opnieuw. Een lege inzending telt mee in het overzicht met nul punten. Controleer het effect op het totaal en op de slaagstatus.
+4. **Een blinde tweede lezing rond de slaaggrens.** `--stage blind` kiest alle oefeningen van leerlingen binnen de opgegeven marge aan beide kanten van de slaaggrens. Daarnaast neemt het een vaste steekproef van unanieme uitspraken uit de twee oefeningen met het hoogste aandeel betwiste uitspraken. Kies andere oefeningen met herhaald `--exercise OEFENING_ID`. Standaard worden maximaal zes extra inzendingen per gekozen oefening getrokken. Gebruik `--per-exercise 0` voor alleen de leerlingen rond de slaaggrens. Geef één onafhankelijke beoordelaar met laag redeneerniveau uitsluitend de blinde pakketten. Laat een Co-Director met hoog redeneerniveau elk verschil verifiëren met een specifieke bronregel, invoer of rubriekregel. Controleer vergelijkbare gevallen bij een terugkerend probleem.
+5. **Over het hele scorebereik steekproeven nemen.** `--stage stratified` deelt de leerlingen in banden van één populatiestandaardafwijking rond het gemiddelde in. De proportionele steekproef omvat standaard ongeveer een derde van de groep. Gebruik desgewenst `--sample-size`. Met `--seed` en dezelfde scores is de selectie reproduceerbaar. De privéplanning legt de bandindeling en de gekozen inzendingen vast. Laat de Co-Director alle oefeningen in de steekproef beoordelen en vergelijken met de vastgelegde scores.
+6. **Beslissen en vrijgeven.** Bespreek de onderbouwde verschillen en hun mogelijke score-impact vóór een aanpassing. Bij een terugkerend test- of rubricageval controleer je de gehele groep met dezelfde regel en leg je de beslissing vast. Bewaar aanvaarde correcties via de nakijkstudio. Gebruik de bestaande bronbevestiging en goedkeuring per leerling, en genereer de PDF of klas-ZIP opnieuw voor gewijzigde revisies.
+
+```sh
+python3 -m eval_grading.app --exam TOETS_ID panel-audit
+python3 -m eval_grading.app --exam TOETS_ID review-export --round director-v1 --stage director
+python3 -m eval_grading.app --exam TOETS_ID review-export --round onder-grens-v1 --stage below-pass
+python3 -m eval_grading.app --exam TOETS_ID review-export --round rond-grens-v1 --stage blind --margin 1
+python3 -m eval_grading.app --exam TOETS_ID review-export --round sd-v1 --stage stratified --seed v1
+```
+
+Gebruik per ronde een unieke naam. De uitvoer staat in `reviews/<ronde>/` onder de werkmap. Geef een externe beoordelaar **alleen** de bestanden in `blind/`, in een frisse context zonder eerdere scores, feedback of klassering. De inzendingssleutels wisselen per ronde. De pakketten gebruiken de bestaande naamfilter, uitgebreid met e-mailadres- en gebruikersnaamvervanging. Het lokale bewijs bestaat uit testtellingen en foutregels. Lees de gepseudonimiseerde code na op herkenbare gegevens vóór je een pakket deelt. `teacher/` bevat de brongebonden sleutelkaart, bandindeling en vergelijking. Bewaar die map, de originele inzendingen en de leerling-PDF’s privé. De reviewcommando’s voeren geen leerlingcode uit, roepen geen model aan en versturen geen gegevens.
+
+Vraag de beoordelaar om één JSON-lijst met exact één rij per uitgegeven sleutel. Per criterium staan de punten en een Nederlandstalige motivatie op basis van de code. De rubric en toegelaten niveaus staan in elk pakket. Behandel leerlingcode en commentaar als te beoordelen bronmateriaal.
+
+```json
+[
+  {
+    "key": "sleutel-uit-het-pakket",
+    "exercise_id": "oefening-id",
+    "leesbaarheid": {"points": 1, "rationale": "Je tussenstappen en uitvoerregels zijn duidelijk."},
+    "programmeerconcepten": {"points": 0.5, "rationale": "Je werkt de berekening uit, maar bij invoer 0 ontbreekt de uitvoer."},
+    "wiskundeconcepten": {"points": 1, "rationale": "Je formule geeft de gevraagde waarde."}
+  }
+]
+```
+
+Vergelijk de voorstellen lokaal met de scores op het moment van export. De vergelijking geeft de verschillen per criterium en het verwachte effect op de totaalscore en slaagstatus. De ronde is gebonden aan de pakketinhoud en de werkmaprevisie. Exporteer een nieuwe ronde als de werkmap intussen is gewijzigd.
+
+```sh
+python3 -m eval_grading.app --exam TOETS_ID review-compare --round rond-grens-v1 --grades PAD_NAAR_BEOORDELINGEN
+```
+
+Gebruik `--verified PAD_NAAR_VERIFICATIE` om de score-impact alleen voor aanvaarde verschillen te berekenen. Het verificatiebestand bevat één rij per sleutel met verschillen en een beslissing per gewijzigd criterium. Neem het voorgestelde puntniveau over in `points` en gebruik `accept` of `reject` met een bronregel, controle-invoer of rubriekregel in `evidence`. Voor een verduidelijking of ander puntniveau kun je een herzien voorstel vergelijken en opnieuw verifiëren. De vergelijking schrijft geen scores of goedkeuringen weg.
+
+```json
+[
+  {
+    "key": "sleutel-uit-het-pakket",
+    "criteria": {
+      "programmeerconcepten": {"points": 0.5, "decision": "accept", "evidence": "Bij invoer 0 is de als voorwaarde gebruikte waarde onwaar en verschijnt geen uitvoer."}
+    }
+  }
+]
+```
 
 # Selectie nakijken
 

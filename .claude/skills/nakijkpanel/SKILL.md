@@ -16,7 +16,7 @@ Use the Python that has ReportLab, as in `eval_grading/Start nakijken.command`. 
    - if those agent types are not listed in this session, use `general-purpose` with effort `low`, `medium` and `high`, and tell it to read and follow `eval_grading/panel/BEOORDELAAR.md` with its level named;
    - the graders are independent: never give one grader another's output.
 3. **Director:** when all three grade files of an exercise exist, start `nakijk-director` with the same message. It writes `panel/final/<exercise>.json`. Without the agent type, use `general-purpose` with `eval_grading/panel/DIRECTOR.md`.
-4. **Check:** `python3 -m eval_grading.app --exam <id> panel-status` shows what exists.
+4. **Check:** `python3 -m eval_grading.app --exam <id> panel-status` shows what exists. Run `panel-audit` to verify one complete ballot from each grader and one verdict from the Director for every submitted exercise.
 5. **Validate:** run `python3 -m eval_grading.app --exam <id> panel-apply`. Fix problems by asking the Director again for the keys concerned. Never edit verdicts yourself.
 6. **Store:** run `panel-apply --write`. This saves one unapproved revision per student as `Claude-panel (Director)`, with no criterion marked as checked, and writes `panel/notes.json`. The review studio shows those notes per exercise. Students the teacher already saved are refused unless the teacher explicitly asks for `--force`.
 
@@ -26,3 +26,5 @@ Report to the teacher:
 - which submissions the Director flagged.
 
 Never approve anything on the teacher's behalf.
+
+For Co-Director review, full review below the pass mark, blind review near the pass mark, and the standard-deviation sample, use the reusable procedure in `eval_grading/README.md`. Share only the `blind/` packets of the relevant review round with a blind grader. The comparison and key map stay in `teacher/`.

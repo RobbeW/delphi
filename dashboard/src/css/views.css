@@ -78,16 +78,25 @@
   .app-title h1 { font-size: .95rem; }
 }
 
-/* ---- Afdrukken: één A4 met de leerlingkaart ---- */
+/* ---- Afdrukken: één A4 per leerling ---- */
+@media screen { .print-cards { display: none; } }
 @media print {
   @page { size: A4 portrait; margin: 12mm; }
   .no-print, .skip-link { display: none !important; }
+  body.printing-cards { display: block; min-height: 0; }
+  .printing-cards > :not(.print-cards) { display: none !important; }
+  .print-cards .student-card { break-after: page; overflow-wrap: anywhere; }
+  .print-cards .student-card:last-child { break-after: auto; }
   main { padding: 0; width: 100%; }
   .card { box-shadow: none; break-inside: avoid; padding: .6rem .7rem; margin-bottom: .6rem; }
   .signal-cards { grid-template-columns: repeat(3, 1fr); gap: .4rem; margin: .5rem 0; }
   .signal-card .stat-value { font-size: 1.3rem; }
   .student-grid { grid-template-columns: 3fr 2fr; gap: .6rem; }
   .cal-day { min-height: 46px; }
+  .print-cards .cal-day { min-height: 37px; padding: 2px 3px; line-height: 1.2; }
+  .print-cards .cal-count { font-size: .82rem; }
+  .print-cards .cal-bar { bottom: 3px; height: 4px; }
+  .print-cards .cal-solved { top: 2px; right: 3px; }
   .caveat { break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

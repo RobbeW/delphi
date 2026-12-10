@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import webbrowser
 import json
-from . import core, reports, exams, panel
+from . import core, reports, exams, panel, review
 
 ROOT=Path(__file__).resolve().parents[2]; YEAR=ROOT/'eval_grading'/'2026-2027'; PRIVATE=ROOT/'eval_grading'/'private'
 def discover(exam,pattern):
@@ -23,11 +23,40 @@ def main():
     sub.add_parser('panel-export',help='anonieme pakketten voor de drie beoordelaars en de Director')
     sub.add_parser('panel-status',help='welke pakketten, beoordelingen en uitspraken er zijn')
     pa=sub.add_parser('panel-apply',help='Director-uitspraken controleren en (met --write) bewaren'); pa.add_argument('--write',action='store_true'); pa.add_argument('--force',action='store_true')
+    sub.add_parser('panel-audit', help='controleer de dekking en tel unanieme en betwiste paneluitspraken')
+    rx = sub.add_parser('review-export', help='schrijf een blinde Co-Director-ronde in de private werkmap')
+    rx.add_argument('--round', required=True, help='unieke rondenaam')
+    rx.add_argument('--stage', required=True, choices=review.STAGES)
+    rx.add_argument('--pass-mark', type=float, help='slaaggrens op de schaal van de toets, standaard de helft')
+    rx.add_argument('--margin', type=float, default=1, help='marge rond de slaaggrens voor de blinde ronde')
+    rx.add_argument('--seed', default='v1', help='vaste keuze voor reproduceerbare steekproeven')
+    rx.add_argument('--sample-size', type=int, help='aantal leerlingen voor de SD-steekproef')
+    rx.add_argument('--exercise', action='append', default=[], help='oefening-ID voor Director-controle of blinde steekproef')
+    rx.add_argument('--per-exercise', type=int, default=6, help='maximum aantal extra unanieme inzendingen per oefening')
+    rc = sub.add_parser('review-compare', help='vergelijk voorstellen en rapporteer de score-impact')
+    rc.add_argument('--round', required=True)
+    rc.add_argument('--grades', required=True, type=Path, help='JSON met de onafhankelijke beoordelingen')
+    rc.add_argument('--verified', type=Path, help='JSON met een beslissing en bewijs voor elk verschil')
     a=parser.parse_args(); exam=exams.spec(a.exam); workspace=a.workspace or PRIVATE/exam['workspace']
     if a.command=='prepare':
         state=core.intake(a.archive or discover(exam,'*.zip'),a.scoresheet or discover(exam,'*.csv'),workspace,a.content_root or ROOT/exam['content_root'],a.include_unlabelled,a.exam); print('Voorbereid:',state['intake'])
     elif a.command=='panel-export': print('Panel:',panel.export(workspace),'→',panel.folder(workspace))
     elif a.command=='panel-status': print(json.dumps(panel.status(workspace),indent=1,ensure_ascii=False))
+    elif a.command in ('panel-audit', 'review-export', 'review-compare'):
+        try:
+            if a.command == 'panel-audit':
+                result = review.panel_counts(panel.audit(workspace))
+            elif a.command == 'review-export':
+                result = review.export(workspace, a.round, a.stage, pass_mark=a.pass_mark, margin=a.margin,
+                                       seed=a.seed, sample_size=a.sample_size, exercises=a.exercise,
+                                       per_exercise=a.per_exercise)
+                print('Blinde pakketten:', review.round_folder(workspace, a.round) / 'blind')
+            else:
+                result = review.compare(workspace, a.round, a.grades, a.verified)
+                print('Vergelijking voor de leerkracht:', review.round_folder(workspace, a.round) / 'teacher' / 'comparison.json')
+        except (ValueError, OSError) as exc:
+            parser.exit(1, f'{exc}\n')
+        print(json.dumps(result, indent=1, ensure_ascii=False))
     elif a.command=='panel-apply':
         result=panel.apply(workspace,a.write,a.force)
         for problem in result['problems']: print('PROBLEEM:',problem)
