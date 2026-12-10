@@ -1,7 +1,8 @@
 import argparse
 from pathlib import Path
 import webbrowser
-from . import core, reports, exams
+import json
+from . import core, reports, exams, panel
 
 ROOT=Path(__file__).resolve().parents[2]; YEAR=ROOT/'eval_grading'/'2026-2027'; PRIVATE=ROOT/'eval_grading'/'private'
 def discover(exam,pattern):
@@ -19,9 +20,19 @@ def main():
     serve=sub.add_parser('serve'); serve.add_argument('--port',type=int,default=0); serve.add_argument('--open',action='store_true')
     sub.add_parser('drafts'); release=sub.add_parser('release'); release.add_argument('--class-name',required=True); release.add_argument('--output',type=Path,required=True)
     csv=sub.add_parser('teacher-csv'); csv.add_argument('--output',type=Path,required=True)
+    sub.add_parser('panel-export',help='anonieme pakketten voor de drie beoordelaars en de Director')
+    sub.add_parser('panel-status',help='welke pakketten, beoordelingen en uitspraken er zijn')
+    pa=sub.add_parser('panel-apply',help='Director-uitspraken controleren en (met --write) bewaren'); pa.add_argument('--write',action='store_true'); pa.add_argument('--force',action='store_true')
     a=parser.parse_args(); exam=exams.spec(a.exam); workspace=a.workspace or PRIVATE/exam['workspace']
     if a.command=='prepare':
         state=core.intake(a.archive or discover(exam,'*.zip'),a.scoresheet or discover(exam,'*.csv'),workspace,a.content_root or ROOT/exam['content_root'],a.include_unlabelled,a.exam); print('Voorbereid:',state['intake'])
+    elif a.command=='panel-export': print('Panel:',panel.export(workspace),'→',panel.folder(workspace))
+    elif a.command=='panel-status': print(json.dumps(panel.status(workspace),indent=1,ensure_ascii=False))
+    elif a.command=='panel-apply':
+        result=panel.apply(workspace,a.write,a.force)
+        for problem in result['problems']: print('PROBLEEM:',problem)
+        print(f"{result['verdicts']} uitspraken voor {result['students']} leerlingen; "+('bewaard als niet-goedgekeurde revisie.' if result['written'] else 'niets bewaard.' if result['problems'] else 'geldig; voeg --write toe om te bewaren.'))
+        if result['problems']: raise SystemExit(1)
     elif a.command=='drafts': print('Voorlopige rapporten:',reports.drafts(workspace))
     elif a.command=='serve':
         from .server import make_server

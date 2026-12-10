@@ -30,7 +30,22 @@ python3 -m eval_grading.app --exam kerstexamen-j3-2026 serve --open
 
 Deze export heeft geen kolommen `Status <oefening>`: de status komt uit het manifest in de ZIP, en de kolom `<oefening> Max` moet overeenkomen met de rubric. Inzendingen van een account zonder klaslabel dat niet in de scoresheet staat (zoals een testrun van de leerkracht), worden genegeerd en apart geteld. De voorstellen passen de verduidelijking van 16 november toe: een naam of alleen invoer levert geen punten voor leesbaarheid of programmeren op, en ontbrekende uitvoer verhindert volle punten. Een voorwaarde achter `else` laat programmeerconcepten open met een bovengrens van de helft.
 
-**Syntaxfouten via Claude.** Inzendingen die door een syntax- of inspringfout niet starten, kan de lokale interpreter niet controleren. Op verzoek van de leerkracht zijn die voor leesbaarheid, programmeerconcepten en wiskundeconcepten voorgesteld door Claude (Claude Code-subagents, december 2026), met dezelfde rubric. De leerlingcode is daarvoor zonder namen, enkel met een anonieme sleutel, aan Claude voorgelegd en niet uitgevoerd. Werking blijft 0 volgens de Dodona-status. Een programma dat niet start krijgt nooit volle punten voor programmeerconcepten. Deze voorstellen zijn als gewone, niet-goedgekeurde revisie bewaard met als naam `Claude (AI-voorstel syntaxfout)`; geen enkel criterium is als nagekeken aangevinkt. Een korte toelichting per inzending voor de leerkracht staat in `private/kerstexamen-j3-2026/ai-syntax-notes.json`. Lees deze inzendingen dus zelf na voordat je goedkeurt.
+**Nakijkpanel (vanaf 10 december 2026).** Bovenop de lokale pipeline kan een panel van Claude-agents elke ingediende oefening nakijken. Drie beoordelaars werken onafhankelijk, elk op een ander redeneerniveau (laag, midden, hoog). Daarna neemt een Director per inzending de eindbeslissing. Zo werkt het:
+
+1. `panel-export` schrijft per oefening een pakket in `private/<werkmap>/panel/packets/`. Daarin staan de opgave, de referentieoplossing, de tests, de rubric (`panel/RUBRIEK.md`) en per inzending een willekeurige sleutel, de code en het lokale bewijs. Namen in de code worden vervangen door `[naam]`. Er gaan geen namen, e-mailadressen of account-ID's mee; de sleutels staan alleen in `panel/keymap.json`.
+2. De drie beoordelaars en de Director zijn Claude Code-agents (`.claude/agents/nakijk-*.md`). Ze kunnen alleen bestanden lezen en schrijven, voeren geen leerlingcode uit en volgen `panel/BEOORDELAAR.md` en `panel/DIRECTOR.md`. Start het panel in Claude Code met `/nakijkpanel`.
+3. `panel-apply` controleert elke uitspraak van de Director: toegelaten niveaus, geen volle programmeerpunten voor een programma dat niet start, de begrenzing bij een voorwaarde achter `else`, en een volledige motivatie en feedback. Met `--write` bewaart het per leerling één niet-goedgekeurde revisie met als naam `Claude-panel (Director)`; geen enkel criterium wordt als nagekeken aangevinkt. Wat jij al bewaard hebt, wordt niet overschreven zonder `--force`.
+4. De nakijkstudio toont bij elke oefening een panelnotitie: de punten van de drie beoordelaars en de Director, en waar nodig de toelichting van de Director. Die notitie komt niet op de leerling-PDF.
+
+```sh
+python3 -m eval_grading.app --exam kerstexamen-j3-2026 panel-export
+python3 -m eval_grading.app --exam kerstexamen-j3-2026 panel-status
+python3 -m eval_grading.app --exam kerstexamen-j3-2026 panel-apply --write
+```
+
+Werking blijft altijd de Dodona-status. Jij keurt elke leerling zelf goed.
+
+**Syntaxfouten via Claude (eerste ronde).** Inzendingen die door een syntax- of inspringfout niet starten, kan de lokale interpreter niet controleren. Op verzoek van de leerkracht zijn die voor leesbaarheid, programmeerconcepten en wiskundeconcepten voorgesteld door Claude (Claude Code-subagents, december 2026), met dezelfde rubric. De leerlingcode is daarvoor zonder namen, enkel met een anonieme sleutel, aan Claude voorgelegd en niet uitgevoerd. Werking blijft 0 volgens de Dodona-status. Een programma dat niet start krijgt nooit volle punten voor programmeerconcepten. Deze voorstellen zijn als gewone, niet-goedgekeurde revisie bewaard met als naam `Claude (AI-voorstel syntaxfout)`; geen enkel criterium is als nagekeken aangevinkt. Een korte toelichting per inzending voor de leerkracht staat in `private/kerstexamen-j3-2026/ai-syntax-notes.json`. Lees deze inzendingen dus zelf na voordat je goedkeurt.
 
 # Selectie nakijken
 

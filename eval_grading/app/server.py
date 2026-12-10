@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import secrets
 from urllib.parse import urlsplit, parse_qs
-from . import core, reports
+from . import core, reports, panel
 from . import exams
 
 WEB=Path(__file__).parent/'web'
@@ -31,7 +31,7 @@ def make_server(workspace,port=0):
                     return self.send(200,data,ctype)
                 if not self.valid(): return self.send(403,b'Forbidden','text/plain')
                 if path=='/api/state':
-                    state=core.load(workspace); exam=core.exam_of(state); return self.send(200,json.dumps({'students':state['students'],'intake':state['intake'],'exam':exams.public(exam),'descriptors':{e['id']:e['descriptor'] for e in exam['exercises'] if e.get('descriptor')}},ensure_ascii=False).encode())
+                    state=core.load(workspace); exam=core.exam_of(state); return self.send(200,json.dumps({'students':state['students'],'intake':state['intake'],'exam':exams.public(exam),'panel':panel.notes_for(workspace),'descriptors':{e['id']:e['descriptor'] for e in exam['exercises'] if e.get('descriptor')}},ensure_ascii=False).encode())
                 if path in ('/api/draft','/api/final'):
                     sid=parse_qs(urlsplit(self.path).query).get('id',[''])[0]; data=reports.render(workspace,sid,path.endswith('final')); return self.send(200,data,'application/pdf','feedback.pdf')
                 if path=='/api/teacher-csv': return self.send(200,reports.teacher_csv(workspace),'text/csv; charset=utf-8','beoordelingen.csv')
