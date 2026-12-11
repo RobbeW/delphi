@@ -271,6 +271,9 @@
         };
       });
 
+      // Totaal zoals op de oefenkalender: per dag elke opgeloste oefening, ook herhaalde.
+      solved.total = days.reduce((t, d) => t + d.solved, 0);
+
       const parts = { spread, sessionLength, solved, time, leadUp };
       // Zonder inzendingen is er niets om feedback op te geven: geen aandachtspunten.
       const inactive = win.length === 0;

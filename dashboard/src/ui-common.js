@@ -25,9 +25,9 @@
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet herhaald',
-      help: 'Nieuwe oefeningen: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
-      value: (s) => String(s.solved.count),
-      sub: (s) => `nieuwe oefeningen · ${s.solved.repeated} herhaald`
+      help: 'Opgeloste oefeningen, per dag geteld zoals op de oefenkalender: een oefening die op een andere dag opnieuw opgelost wordt, telt opnieuw. Nieuw: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
+      value: (s) => String(s.solved.total),
+      sub: (s) => `${s.solved.count} nieuw · ${s.solved.repeated} herhaald`
     },
     {
       key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',

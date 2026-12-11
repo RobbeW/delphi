@@ -144,6 +144,7 @@ test('calendar: every exercise solved that day counts, also when it was solved b
   const byDate = Object.fromEntries(s.days.map((d) => [d.date, d.solved]));
   assert.equal(byDate[TUE], 2, 'E0 (al eerder opgelost) en E1; E0 twee keer correct telt één keer; E2 niet correct');
   assert.equal(byDate['2026-10-29'], 1, 'E1 opnieuw opgelost op een latere dag');
+  assert.equal(s.solved.total, 3, 'het totaal op de kaart is de som van de kalender');
   assert.deepEqual(s.solved.solvedIds, ['E1'], 'het signaal Opgelost blijft: voor het eerst opgelost');
 });
 

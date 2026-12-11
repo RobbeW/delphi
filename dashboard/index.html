@@ -2503,6 +2503,9 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
         };
       });
 
+      // Totaal zoals op de oefenkalender: per dag elke opgeloste oefening, ook herhaalde.
+      solved.total = days.reduce((t, d) => t + d.solved, 0);
+
       const parts = { spread, sessionLength, solved, time, leadUp };
       // Zonder inzendingen is er niets om feedback op te geven: geen aandachtspunten.
       const inactive = win.length === 0;
@@ -2613,9 +2616,9 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     },
     {
       key: 'solved', title: 'Opgelost', flagLabel: 'Niet herhaald',
-      help: 'Nieuwe oefeningen: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
-      value: (s) => String(s.solved.count),
-      sub: (s) => `nieuwe oefeningen · ${s.solved.repeated} herhaald`
+      help: 'Opgeloste oefeningen, per dag geteld zoals op de oefenkalender: een oefening die op een andere dag opnieuw opgelost wordt, telt opnieuw. Nieuw: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
+      value: (s) => String(s.solved.total),
+      sub: (s) => `${s.solved.count} nieuw · ${s.solved.repeated} herhaald`
     },
     {
       key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',
@@ -2946,7 +2949,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       h('ul', null,
         h('li', null, `Spreiding: dagen met een inzending buiten de lesmomenten. Aandachtspunt bij minder dan ${T.spreadMinDays} zulke dagen in een periode van minstens ${T.spreadMinWindowDays} dagen, of als ${pct(T.spreadTopDayShare)} van alle inzendingen op één dag valt.`),
         h('li', null, `Sessieduur: een oefenmoment is een reeks inzendingen op één dag zonder pauze langer dan ${P.cluster_gap_minutes} minuten. Het telt de tijd buiten de les, van ${P.pre_first_submission_allowance_minutes} minuten voor de eerste tot de laatste inzending. Aandachtspunt als een oefenmoment langer duurt dan ${T.sessionMaxMinutes} minuten (advies: 25 tot ${T.sessionMaxMinutes} minuten aan één stuk). Een kortere pauze zonder inzending is niet zichtbaar.`),
-        h('li', null, `Opgelost: nieuwe oefeningen, voor het eerst correct in de periode. Herhaald: in de periode op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend, of al vóór de periode opgelost en in de periode opnieuw ingediend. Aandachtspunt als niets herhaald is bij minstens ${T.solvedMinForReturn} nieuwe oefeningen. De oefenkalender telt per dag elke opgeloste oefening, ook herhaalde.`),
+        h('li', null, `Opgelost: opgeloste oefeningen, per dag geteld zoals op de oefenkalender (een oefening die op een andere dag opnieuw opgelost wordt, telt opnieuw). Nieuw: voor het eerst correct in de periode. Herhaald: in de periode op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend, of al vóór de periode opgelost en in de periode opnieuw ingediend. Aandachtspunt als niets herhaald is bij minstens ${T.solvedMinForReturn} nieuwe oefeningen.`),
         h('li', null, `Oefentijd: per oefenmoment de tijd tussen de eerste en de laatste inzending, plus ${P.pre_first_submission_allowance_minutes} minuten.`),
         h('li', null, `Aanloop: aandeel inzendingen in de laatste ${T.leadUpLastDays} dagen voor de toets. Aandachtspunt vanaf ${pct(T.leadUpMaxShare)} (minstens ${T.minSubmissions} inzendingen).`)));
   }
