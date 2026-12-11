@@ -30,7 +30,8 @@
 
     const flaggedFirst = !!DD.state.ui.flaggedFirst;
     const sorted = rows.slice();
-    if (flaggedFirst) sorted.sort((a, b) => b.signals.flags.length - a.signals.flags.length || a.name.localeCompare(b.name, 'nl'));
+    // De rijen staan al op familienaam; de sortering is stabiel, dus binnen elke groep blijft die volgorde.
+    if (flaggedFirst) sorted.sort((a, b) => b.signals.flags.length - a.signals.flags.length);
     const open = (id) => DD.app.navigate('student', { studentId: id });
 
     const table = h('table', { class: 'table signal-table' },

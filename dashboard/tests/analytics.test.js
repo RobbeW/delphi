@@ -217,6 +217,20 @@ test('class signals: only mapped, not excluded students, sorted by name', () => 
   assert.deepEqual(rows.map((r) => r.student_id), ['s1', 's2']);
 });
 
+test('class signals: sorted by last name, then first name; without a last name by full name', () => {
+  const ds = mkDataset(['s1', 's2', 's3', 's4', 's5'].map((s) => [s, 'E1', TUE, '19:00', 'w']));
+  const name = (id, first, last) => Object.assign(ds.students[id], { first_name: first, last_name: last, name: [first, last].filter(Boolean).join(' ') });
+  name('s1', 'Anna', 'Wouters');
+  name('s2', 'Zoë', 'Claes');
+  name('s3', 'Bram', 'Van den Berghe');
+  name('s4', 'Adam', 'Claes');
+  ds.students.s5.name = 'Jules Martens'; // geen aparte familienaam
+  const engine = DD.analytics.createEngine(ds, mkConfig());
+  const ids = engine.studentIds('c1');
+  assert.deepEqual(ids, ['s4', 's2', 's5', 's3', 's1']);
+  assert.deepEqual(ids.map(engine.displayName), ['Claes Adam', 'Claes Zoë', 'Jules Martens', 'Van den Berghe Bram', 'Wouters Anna']);
+});
+
 /* ---------- feedback ---------- */
 test('feedback: at most two sentences in priority order, otherwise one confirmation', () => {
   const s = { flags: ['leadUp', 'spread', 'sessionLength'], submissions: 10,

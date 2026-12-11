@@ -25,9 +25,23 @@
     return lo;
   }
 
+  /** Naam zoals op een klaslijst: familienaam eerst ("Wouters Anna"). Zonder familienaam de volledige naam. */
   function displayName(st) {
     if (!st) return '';
-    return String(st.name || [st.first_name, st.last_name].filter(Boolean).join(' ') || st.username || st.student_id || '');
+    const last = String(st.last_name || '').trim(), first = String(st.first_name || '').trim();
+    if (last) return [last, first].filter(Boolean).join(' ');
+    return String(st.name || first || st.username || st.student_id || '');
+  }
+
+  /** Volgorde van leerlingen: familienaam, dan voornaam. Zonder familienaam telt de volledige naam.
+   * Een familienaam als "Van den Berghe" staat bij de V, zoals in Smartschool. */
+  const collator = new Intl.Collator('nl', { sensitivity: 'base', numeric: true });
+  function compareStudents(a, b) {
+    const key = (st) => [String((st && st.last_name) || '').trim() || displayName(st), String((st && st.first_name) || '').trim(), displayName(st)];
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < ka.length; i++) { const c = collator.compare(ka[i], kb[i]); if (c) return c; }
+    const ia = String((a && a.student_id) || ''), ib = String((b && b.student_id) || '');
+    return ia < ib ? -1 : ia > ib ? 1 : 0;
   }
 
   function createEngine(dataset, config, options) {
@@ -61,7 +75,7 @@
     function studentIds(classId) {
       if (cache.ids.has(classId)) return cache.ids.get(classId);
       const ids = Object.keys(students).filter((id) => classOf(id) === classId && !students[id].excluded);
-      ids.sort((a, b) => displayName(students[a]).localeCompare(displayName(students[b]), 'nl') || (a < b ? -1 : 1));
+      ids.sort((a, b) => compareStudents(students[a], students[b]));
       cache.ids.set(classId, ids);
       return ids;
     }
@@ -289,5 +303,5 @@
     };
   }
 
-  DD.analytics = { createEngine, THRESHOLDS, FLAG_ORDER };
+  DD.analytics = { createEngine, compareStudents, THRESHOLDS, FLAG_ORDER };
 })(globalThis.DD = globalThis.DD || {});

@@ -94,7 +94,7 @@
 
   function studentsDetails(app, engine, ds, classId) {
     const all = Object.values(ds.students).filter((st) => st.mapped_status === 'mapped' && st.class_ids[0] === classId)
-      .sort((a, b) => engine.displayName(a.student_id).localeCompare(engine.displayName(b.student_id), 'nl'));
+      .sort(DD.analytics.compareStudents);
     const excluded = all.filter((st) => st.excluded).length;
     return h('details', { class: 'students' },
       h('summary', null, `${all.length - excluded} leerlingen tellen mee` + (excluded ? ` (${excluded} uitgesloten)` : '')),
