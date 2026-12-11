@@ -41,9 +41,7 @@
   --warn-line: #F0DDA8;
   --danger: #B3261E;
   --ok: #3700B3;
-  --shadow: 0 4px 14px rgba(22, 0, 51, 0.08);
-  --shadow-soft: 0 2px 10px rgba(22, 0, 51, 0.05);
-  --shadow-lift: 0 10px 24px rgba(82, 0, 255, 0.22);
+  --shadow: 0 4px 14px rgba(22, 0, 51, 0.08); /* alleen zwevende elementen: import-overlay en meldingen */
   --radius: 12px;
   --radius-small: 10px;
   --ctx-inside: #5200FF;
@@ -121,7 +119,7 @@ main:focus { outline: none; }
 /* ---- Bouwstenen ---- */
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 1rem 1.1rem; box-shadow: var(--shadow-soft); margin-bottom: 1rem; min-width: 0;
+  padding: 1rem 1.1rem; margin-bottom: 1rem; min-width: 0;
 }
 .card > h3:first-child, .card > h2:first-child { margin-top: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; margin-bottom: 1rem; }
@@ -141,7 +139,8 @@ main:focus { outline: none; }
   background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); border-left: 4px solid var(--mark-ann);
   padding: .5rem .75rem; border-radius: var(--radius-small); font-size: .86rem; margin: .4rem 0 .9rem;
 }
-.badge { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .55rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: var(--brand-tint); color: var(--ink); white-space: nowrap; }
+/* Statuslabel (aandachtspunt): een klein inline label met 6 px hoeken, geen pil; pillen zijn voor knoppen. */
+.badge { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .5rem; border-radius: 6px; font-size: .76rem; font-weight: 700; background: var(--brand-tint); color: var(--ink); white-space: nowrap; }
 .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; margin-bottom: 1rem; }
@@ -149,12 +148,12 @@ main:focus { outline: none; }
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 38px;
   padding: .5rem .9rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   cursor: pointer; font-weight: 700; white-space: nowrap; text-decoration: none;
-  transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+  transition: transform var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
-.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--brand-soft); box-shadow: var(--shadow-soft); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--brand-soft); }
 .btn:active:not(:disabled) { transform: translateY(0); }
-.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: var(--shadow-lift); }
-.btn-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); box-shadow: var(--shadow-lift); }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); }
 .btn-danger { color: var(--danger); border-color: #EBC3C0; }
 .btn-danger:hover:not(:disabled) { background: #FDF1F0; border-color: var(--danger); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -197,7 +196,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 }
 .drop-zone:hover { border-color: var(--brand); background: var(--brand-tint); }
 .drop-zone.is-dragging { transform: scale(1.01); border-color: var(--brand); background: var(--brand-tint); }
-.drop-zone-icon { display: inline-grid; width: 60px; height: 60px; place-items: center; border-radius: 14px; background: var(--brand); color: #fff; font-size: 1.6rem; box-shadow: var(--shadow-lift); }
+.drop-zone-icon { display: inline-grid; width: 60px; height: 60px; place-items: center; border-radius: 14px; background: var(--brand); color: #fff; font-size: 1.6rem; }
 .drop-zone-title { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
 .drop-zone-help { max-width: 36ch; color: var(--muted); font-size: .88rem; }
 
@@ -208,9 +207,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .app-nav ul.has-indicator button[aria-current="page"] { background: transparent; }
 .slide-indicator {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
-  border-radius: 10px; background: var(--brand); box-shadow: var(--shadow-lift);
+  border-radius: 10px; background: var(--brand);
   transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out), height var(--motion-medium) var(--ease-out), opacity var(--motion-fast);
 }
+/* Huidig item: vlakke vulling plus een rechte witte balk, ingesprongen van de hoeken (geen schaduw). De balk
+   schuift mee met de pil; zonder pil (geen JS-meting) staat hij op de knop zelf. */
+.slide-indicator::after,
+.app-nav ul:not(.has-indicator) button[aria-current="page"]::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; background: #fff;
+}
+.app-nav ul:not(.has-indicator) button[aria-current="page"] { position: relative; }
 /* Import-overlay */
 .splash {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
@@ -237,7 +243,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .brand-mark .bm-card { fill: var(--surface); stroke: var(--brand); stroke-width: 3; }
 .brand-mark .bm-head, .brand-mark .bm-practice { fill: var(--brand); }
 .brand-mark .bm-day { fill: var(--lesson-bg); }
-.brand-mark .bm-test { fill: var(--mark-ann); }
+.brand-mark .bm-test { fill: var(--surface); stroke: var(--mark-eval); stroke-width: 1.5; }
+.brand-mark .bm-dot { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
 
 /* Intro bij openen: geen ondertitel. Tot de intro er staat, is de pagina verborgen (geen flits van inhoud). */
 html.dd-launch-pending, html.dd-launch-pending body { background: var(--ink); }
@@ -308,7 +315,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
 
 /* ---- Klas ---- */
 .flag-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-.flag-count { padding: .4rem .75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: .88rem; }
+.flag-count { padding: .4rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); font-size: .88rem; }
 .flag-count.has-flags { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
 .flag-count.is-muted, .badge-muted { background: #F0EEF3; color: #514A5E; }
 .signal-table td.name { font-weight: 700; color: var(--ink); white-space: nowrap; }
@@ -745,8 +752,8 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
   }
 
   /* ---------- Merkteken: oefenkalender ----------
-     Een kalenderkaart met paarse kop, drie gespreide oefendagen en een amberkleurige toetsdag.
-     Opbouw: kaart, oefendag, oefendag, oefendag, toetsdag (400 ms elk, 130 ms na elkaar).
+     Een kalenderkaart met paarse kop en een omlijnde toetsdag, drie gespreide oefendagen en een witte accentstip.
+     Opbouw: kaart, oefendag, oefendag, oefendag, stip (400 ms elk, 130 ms na elkaar; de stip landt na ongeveer 1,04 s).
      Kleuren via klassen, zodat ze uit de tokens in styles.css komen. */
   const CAL_COLS = [9.5, 21.5, 33.5, 45.5], CAL_ROWS = [27, 41];
   const CAL_PRACTICE = [[0, 0], [0, 2], [1, 1]], CAL_TEST = [1, 3];
@@ -760,16 +767,19 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
       if (!CAL_PRACTICE.some(([pr, pc]) => pr === r && pc === c) && !(CAL_TEST[0] === r && CAL_TEST[1] === c)) empty.push(cell(r, c, 'bm-day'));
     }
+    // De toetsdag is een omlijnde cel, zoals de toetsrand in de oefenkalender van de app; ze hoort bij de kaart.
     const card = h('svg:g', { class: 'bm-cardgroup' },
       h('svg:rect', { class: 'bm-card', x: 5, y: 7, width: 54, height: 50, rx: 10 }),
       h('svg:path', { class: 'bm-head', d: 'M5 17 A10 10 0 0 1 15 7 H49 A10 10 0 0 1 59 17 V20 H5 Z' }),
-      empty);
+      empty,
+      h('svg:rect', { class: 'bm-test', x: CAL_COLS[CAL_TEST[1]] + 0.75, y: CAL_ROWS[CAL_TEST[0]] + 0.75, width: 7.5, height: 7.5, rx: 2 }));
     const practice = CAL_PRACTICE.map(([r, c]) => cell(r, c, 'bm-practice'));
-    const test = cell(CAL_TEST[0], CAL_TEST[1], 'bm-test');
+    // Accent: een witte stip op de hoek van de kaart, met een inktrand die haar ook op een lichte achtergrond zichtbaar houdt.
+    const dot = h('svg:circle', { class: 'bm-dot', cx: 55.5, cy: 10.5, r: 5 });
     const svg = h('svg:svg', { class: 'brand-mark', width: size, height: size, viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
-      card, practice, test);
+      card, practice, dot);
     if (animated && !hidden()) {
-      [card, ...practice, test].forEach((n, i) => {
+      [card, ...practice, dot].forEach((n, i) => {
         if (typeof n.animate !== 'function') return;
         n.style.transformBox = 'fill-box';
         n.style.transformOrigin = 'center';
@@ -894,7 +904,8 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     const active = container.querySelector(activeSelector);
     if (!active) { ind.style.opacity = '0'; lastIndicator = null; return; }
     const c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
-    const next = { x: a.left - c.left + container.scrollLeft, y: a.top - c.top, w: a.width, h: a.height };
+    // Gemeten vanaf de binnenkant van de rand: de pil staat absoluut binnen de padding-box van de lijst.
+    const next = { x: a.left - c.left - container.clientLeft + container.scrollLeft, y: a.top - c.top - container.clientTop, w: a.width, h: a.height };
     const paint = (p) => { ind.style.width = `${p.w}px`; ind.style.height = `${p.h}px`; ind.style.transform = `translate(${p.x}px, ${p.y}px)`; };
     ind.style.transition = 'none';
     if (lastIndicator && reduced() && (lastIndicator.x !== next.x || lastIndicator.y !== next.y)) {

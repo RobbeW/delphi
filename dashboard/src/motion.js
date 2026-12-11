@@ -114,8 +114,8 @@
   }
 
   /* ---------- Merkteken: oefenkalender ----------
-     Een kalenderkaart met paarse kop, drie gespreide oefendagen en een amberkleurige toetsdag.
-     Opbouw: kaart, oefendag, oefendag, oefendag, toetsdag (400 ms elk, 130 ms na elkaar).
+     Een kalenderkaart met paarse kop en een omlijnde toetsdag, drie gespreide oefendagen en een witte accentstip.
+     Opbouw: kaart, oefendag, oefendag, oefendag, stip (400 ms elk, 130 ms na elkaar; de stip landt na ongeveer 1,04 s).
      Kleuren via klassen, zodat ze uit de tokens in styles.css komen. */
   const CAL_COLS = [9.5, 21.5, 33.5, 45.5], CAL_ROWS = [27, 41];
   const CAL_PRACTICE = [[0, 0], [0, 2], [1, 1]], CAL_TEST = [1, 3];
@@ -129,16 +129,19 @@
     for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
       if (!CAL_PRACTICE.some(([pr, pc]) => pr === r && pc === c) && !(CAL_TEST[0] === r && CAL_TEST[1] === c)) empty.push(cell(r, c, 'bm-day'));
     }
+    // De toetsdag is een omlijnde cel, zoals de toetsrand in de oefenkalender van de app; ze hoort bij de kaart.
     const card = h('svg:g', { class: 'bm-cardgroup' },
       h('svg:rect', { class: 'bm-card', x: 5, y: 7, width: 54, height: 50, rx: 10 }),
       h('svg:path', { class: 'bm-head', d: 'M5 17 A10 10 0 0 1 15 7 H49 A10 10 0 0 1 59 17 V20 H5 Z' }),
-      empty);
+      empty,
+      h('svg:rect', { class: 'bm-test', x: CAL_COLS[CAL_TEST[1]] + 0.75, y: CAL_ROWS[CAL_TEST[0]] + 0.75, width: 7.5, height: 7.5, rx: 2 }));
     const practice = CAL_PRACTICE.map(([r, c]) => cell(r, c, 'bm-practice'));
-    const test = cell(CAL_TEST[0], CAL_TEST[1], 'bm-test');
+    // Accent: een witte stip op de hoek van de kaart, met een inktrand die haar ook op een lichte achtergrond zichtbaar houdt.
+    const dot = h('svg:circle', { class: 'bm-dot', cx: 55.5, cy: 10.5, r: 5 });
     const svg = h('svg:svg', { class: 'brand-mark', width: size, height: size, viewBox: '0 0 64 64', 'aria-hidden': 'true', focusable: 'false' },
-      card, practice, test);
+      card, practice, dot);
     if (animated && !hidden()) {
-      [card, ...practice, test].forEach((n, i) => {
+      [card, ...practice, dot].forEach((n, i) => {
         if (typeof n.animate !== 'function') return;
         n.style.transformBox = 'fill-box';
         n.style.transformOrigin = 'center';
@@ -263,7 +266,8 @@
     const active = container.querySelector(activeSelector);
     if (!active) { ind.style.opacity = '0'; lastIndicator = null; return; }
     const c = container.getBoundingClientRect(), a = active.getBoundingClientRect();
-    const next = { x: a.left - c.left + container.scrollLeft, y: a.top - c.top, w: a.width, h: a.height };
+    // Gemeten vanaf de binnenkant van de rand: de pil staat absoluut binnen de padding-box van de lijst.
+    const next = { x: a.left - c.left - container.clientLeft + container.scrollLeft, y: a.top - c.top - container.clientTop, w: a.width, h: a.height };
     const paint = (p) => { ind.style.width = `${p.w}px`; ind.style.height = `${p.h}px`; ind.style.transform = `translate(${p.x}px, ${p.y}px)`; };
     ind.style.transition = 'none';
     if (lastIndicator && reduced() && (lastIndicator.x !== next.x || lastIndicator.y !== next.y)) {

@@ -19,9 +19,7 @@
   --warn-line: #F0DDA8;
   --danger: #B3261E;
   --ok: #3700B3;
-  --shadow: 0 4px 14px rgba(22, 0, 51, 0.08);
-  --shadow-soft: 0 2px 10px rgba(22, 0, 51, 0.05);
-  --shadow-lift: 0 10px 24px rgba(82, 0, 255, 0.22);
+  --shadow: 0 4px 14px rgba(22, 0, 51, 0.08); /* alleen zwevende elementen: import-overlay en meldingen */
   --radius: 12px;
   --radius-small: 10px;
   --ctx-inside: #5200FF;
@@ -99,7 +97,7 @@ main:focus { outline: none; }
 /* ---- Bouwstenen ---- */
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 1rem 1.1rem; box-shadow: var(--shadow-soft); margin-bottom: 1rem; min-width: 0;
+  padding: 1rem 1.1rem; margin-bottom: 1rem; min-width: 0;
 }
 .card > h3:first-child, .card > h2:first-child { margin-top: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .9rem; margin-bottom: 1rem; }
@@ -119,7 +117,8 @@ main:focus { outline: none; }
   background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line); border-left: 4px solid var(--mark-ann);
   padding: .5rem .75rem; border-radius: var(--radius-small); font-size: .86rem; margin: .4rem 0 .9rem;
 }
-.badge { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .55rem; border-radius: 999px; font-size: .76rem; font-weight: 700; background: var(--brand-tint); color: var(--ink); white-space: nowrap; }
+/* Statuslabel (aandachtspunt): een klein inline label met 6 px hoeken, geen pil; pillen zijn voor knoppen. */
+.badge { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .5rem; border-radius: 6px; font-size: .76rem; font-weight: 700; background: var(--brand-tint); color: var(--ink); white-space: nowrap; }
 .badge-warn { background: var(--warn-bg); color: var(--warn-ink); }
 
 .toolbar { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: end; margin-bottom: 1rem; }
@@ -127,12 +126,12 @@ main:focus { outline: none; }
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 38px;
   padding: .5rem .9rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
   cursor: pointer; font-weight: 700; white-space: nowrap; text-decoration: none;
-  transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+  transition: transform var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
-.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--brand-soft); box-shadow: var(--shadow-soft); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--brand-soft); }
 .btn:active:not(:disabled) { transform: translateY(0); }
-.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: var(--shadow-lift); }
-.btn-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); box-shadow: var(--shadow-lift); }
+.btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--brand-dark); border-color: var(--brand-dark); }
 .btn-danger { color: var(--danger); border-color: #EBC3C0; }
 .btn-danger:hover:not(:disabled) { background: #FDF1F0; border-color: var(--danger); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
@@ -175,7 +174,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 }
 .drop-zone:hover { border-color: var(--brand); background: var(--brand-tint); }
 .drop-zone.is-dragging { transform: scale(1.01); border-color: var(--brand); background: var(--brand-tint); }
-.drop-zone-icon { display: inline-grid; width: 60px; height: 60px; place-items: center; border-radius: 14px; background: var(--brand); color: #fff; font-size: 1.6rem; box-shadow: var(--shadow-lift); }
+.drop-zone-icon { display: inline-grid; width: 60px; height: 60px; place-items: center; border-radius: 14px; background: var(--brand); color: #fff; font-size: 1.6rem; }
 .drop-zone-title { font-size: 1.15rem; font-weight: 800; color: var(--ink); }
 .drop-zone-help { max-width: 36ch; color: var(--muted); font-size: .88rem; }
 
@@ -186,9 +185,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .app-nav ul.has-indicator button[aria-current="page"] { background: transparent; }
 .slide-indicator {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
-  border-radius: 10px; background: var(--brand); box-shadow: var(--shadow-lift);
+  border-radius: 10px; background: var(--brand);
   transition: transform var(--motion-medium) var(--ease-out), width var(--motion-medium) var(--ease-out), height var(--motion-medium) var(--ease-out), opacity var(--motion-fast);
 }
+/* Huidig item: vlakke vulling plus een rechte witte balk, ingesprongen van de hoeken (geen schaduw). De balk
+   schuift mee met de pil; zonder pil (geen JS-meting) staat hij op de knop zelf. */
+.slide-indicator::after,
+.app-nav ul:not(.has-indicator) button[aria-current="page"]::after {
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; background: #fff;
+}
+.app-nav ul:not(.has-indicator) button[aria-current="page"] { position: relative; }
 /* Import-overlay */
 .splash {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden;
@@ -215,7 +221,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .brand-mark .bm-card { fill: var(--surface); stroke: var(--brand); stroke-width: 3; }
 .brand-mark .bm-head, .brand-mark .bm-practice { fill: var(--brand); }
 .brand-mark .bm-day { fill: var(--lesson-bg); }
-.brand-mark .bm-test { fill: var(--mark-ann); }
+.brand-mark .bm-test { fill: var(--surface); stroke: var(--mark-eval); stroke-width: 1.5; }
+.brand-mark .bm-dot { fill: #fff; stroke: var(--ink); stroke-width: 2.5; }
 
 /* Intro bij openen: geen ondertitel. Tot de intro er staat, is de pagina verborgen (geen flits van inhoud). */
 html.dd-launch-pending, html.dd-launch-pending body { background: var(--ink); }
