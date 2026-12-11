@@ -63,6 +63,33 @@
     return slots.map((s) => `${U.weekdayName(s.weekday).slice(0, 2)} ${s.start}–${s.end}`).join(' · ');
   }
 
+  /* Aankondigingsdatum. Bewaren tekent het scherm opnieuw, dus niet bij elke toetsaanslag: de browser meldt een
+     datum al als volledig na het eerste cijfer van het jaartal (14/12/0002 terwijl je 2026 typt). Bewaren gebeurt
+     zodra de datum aannemelijk is (vóór de toets, hoogstens een jaar eerder), bij Enter of bij het verlaten van het veld. */
+  function announcementInput(app, e) {
+    const sel = `[data-ann="${e.evaluation_id}"]`;
+    const stored = () => ((DD.state.config.evaluations || []).find((x) => x.evaluation_id === e.evaluation_id) || {}).announcement_date || '';
+    function commit(value, keepFocus) {
+      if (value === stored()) return;
+      const res = app.setAnnouncement(e.evaluation_id, value);
+      if (!(res && res.ok)) return;
+      const next = document.querySelector(sel);
+      if (next && keepFocus) next.focus({ preventScroll: true });
+      // Bevestiging: het (opnieuw getekende) veld pulseert kort in de merkkleur.
+      if (next && DD.motion) DD.motion.pulse(next);
+    }
+    return h('input', {
+      type: 'date', value: e.announcement_date || '',
+      min: U.addDays(e.date, -DD.calendar.PARAMS.max_announcement_lead_days), max: U.addDays(e.date, -1),
+      'aria-label': `Aankondigingsdatum van ${e.title}`,
+      class: e.announcement_date ? null : 'is-missing',
+      'data-ann': e.evaluation_id,
+      onChange: (ev) => { if (DD.calendar.isPlausibleAnnouncement(ev.target.value, e.date)) commit(ev.target.value, true); },
+      onBlur: (ev) => commit(ev.target.value, false),
+      onKeydown: (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); commit(ev.target.value, true); } }
+    });
+  }
+
   function testsTable(app, classId) {
     const evs = app.classEvaluations(classId);
     const title = h('input', { type: 'text', placeholder: 'Titel', maxlength: 100, 'aria-label': 'Titel van de nieuwe toets' });
@@ -77,17 +104,7 @@
         evs.map((e) => h('tr', null,
           h('td', null, e.title),
           h('td', null, U.fmtDate(e.date)),
-          h('td', null, h('input', {
-            type: 'date', value: e.announcement_date || '', max: U.addDays(e.date, -1),
-            'aria-label': `Aankondigingsdatum van ${e.title}`,
-            class: e.announcement_date ? null : 'is-missing',
-            'data-ann': e.evaluation_id,
-            onChange: (ev) => {
-              const res = app.setAnnouncement(e.evaluation_id, ev.target.value);
-              // Bevestiging: het (opnieuw getekende) veld pulseert kort in de merkkleur.
-              if (res && res.ok && DD.motion) DD.motion.pulse(document.querySelector(`[data-ann="${e.evaluation_id}"]`));
-            }
-          })),
+          h('td', null, announcementInput(app, e)),
           h('td', { class: 'num' }, h('button', { type: 'button', class: 'btn btn-small btn-danger', onClick: () => app.removeEvaluation(e.evaluation_id) }, 'Verwijderen')))),
         h('tr', { class: 'add-row' }, h('td', null, title), h('td', null, date), h('td', { colspan: 2 }, add)))));
   }

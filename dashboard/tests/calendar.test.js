@@ -99,6 +99,29 @@ test('evaluationWindow: without announcement the 21 days before the test', () =>
   assert.equal(C.PARAMS.evaluation_lookback_days, 21);
 });
 
+test('announcement more than a year before the test: error, and the window ignores it', () => {
+  // half getypt jaartal: 14/12/0002 terwijl de leraar 2026 typt
+  const w = C.evaluationWindow({ date: '2026-12-18', announcement_date: '0002-12-14' });
+  assert.ok(w.validation.some((v) => v.level === 'error' && /meer dan een jaar/.test(v.message_nl)));
+  assert.equal(w.announcement, null);
+  assert.equal(w.window.startDate, '2026-11-27', 'zonder geldige aankondiging de 21 dagen voor de toets');
+  assert.equal(C.isPlausibleAnnouncement('2026-12-14', '2026-12-18'), true);
+  assert.equal(C.isPlausibleAnnouncement('2025-12-18', '2026-12-18'), true, 'precies een jaar eerder mag');
+  assert.equal(C.isPlausibleAnnouncement('2025-12-17', '2026-12-18'), false);
+  assert.equal(C.isPlausibleAnnouncement('0202-12-14', '2026-12-18'), false);
+  assert.equal(C.isPlausibleAnnouncement('', '2026-12-18'), false);
+  const cfg = makeConfig((c) => c.evaluations.push({ evaluation_id: 'x', class_id: 'c1', title: 't', date: '2026-12-18', announcement_date: '0002-12-14' }));
+  assert.ok(C.validateConfig(cfg).some((v) => v.level === 'error' && v.path === 'evaluations[0].announcement_date'));
+  // al bewaard door de oude fout: bij het inlezen weggelaten, zodat de rest van de instellingen bewaarbaar blijft
+  assert.equal(C.normaliseConfig(cfg).config.evaluations[0].announcement_date, '');
+  cfg.evaluations[0].announcement_date = '2020-12-14'; // verkeerd jaartal
+  const loaded = C.normaliseConfig(cfg);
+  assert.equal(loaded.config.evaluations[0].announcement_date, '');
+  assert.ok(loaded.warnings.some((w) => /weggelaten/.test(w)));
+  cfg.evaluations[0].announcement_date = '2026-12-14';
+  assert.equal(C.normaliseConfig(cfg).config.evaluations[0].announcement_date, '2026-12-14');
+});
+
 test('evaluation validation errors', () => {
   const w = C.evaluationWindow({ date: '2026-11-12', announcement_date: '2026-11-13' });
   assert.ok(w.validation.some((v) => v.level === 'error' && v.message_nl === 'De aankondigingsdatum moet vóór de toetsdatum liggen.'));

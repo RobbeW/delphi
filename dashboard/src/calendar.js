@@ -8,6 +8,7 @@
   const PARAMS = Object.freeze({
     practice_window_days: 28,                    // periode zonder toets
     evaluation_lookback_days: 21,                // periode voor een toets zonder aankondigingsdatum
+    max_announcement_lead_days: 365,             // een aankondiging ligt hoogstens zoveel dagen vóór de toets
     minimum_days_for_revisit: 2,                 // herhaald = op minstens zoveel datums ingediend (of al eerder opgelost)
     last_minute_window_days: 2,                  // laatste dagen voor de toets
     cluster_gap_minutes: 30,                     // nieuwe sessie na een langere pauze
@@ -120,10 +121,17 @@
 
     (Array.isArray(src.evaluations) ? src.evaluations : []).forEach((e, i) => {
       if (!isObj(e)) { warnings.push('Evaluatie ' + (i + 1) + ' is ongeldig en overgeslagen.'); return; }
+      const date = normDate(e.date);
+      let announcement = normDate(e.announcement_date);
+      // Een aankondiging van meer dan een jaar vóór de toets is een half getypt jaartal (bv. 0002): weglaten.
+      if (announcement && date && announcement < date && !isPlausibleAnnouncement(announcement, date)) {
+        warnings.push('Evaluatie ' + (i + 1) + ': aankondigingsdatum ' + announcement + ' weggelaten (meer dan een jaar vóór de toets).');
+        announcement = '';
+      }
       cfg.evaluations.push({
         evaluation_id: mkId(e.evaluation_id, 'eval'), class_id: str(e.class_id),
-        title: cleanText(e.title, warnings, 'Evaluatie ' + (i + 1)), date: normDate(e.date),
-        announcement_date: normDate(e.announcement_date)
+        title: cleanText(e.title, warnings, 'Evaluatie ' + (i + 1)), date,
+        announcement_date: announcement
       });
     });
 
@@ -137,12 +145,21 @@
     return af <= bu && bf <= au;
   }
 
+  /** Kan deze datum de aankondiging van een toets op `testDate` zijn? Vóór de toets en hoogstens een jaar eerder.
+   * Vangt ook een half getypt jaartal op (bv. 0002-12-14 terwijl je 2026 typt). */
+  function isPlausibleAnnouncement(date, testDate) {
+    return !!date && !!testDate && DATE_RE.test(date) && date < testDate &&
+      date >= U.addDays(testDate, -PARAMS.max_announcement_lead_days);
+  }
+
   /** Datumvolgorde-controles voor een evaluatie (gedeeld met evaluationWindow). */
   function evaluationChecks(ev) {
     const out = [];
     if (!ev || !ev.date) return out;
     if (ev.announcement_date && ev.announcement_date >= ev.date) {
       out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum moet vóór de toetsdatum liggen.' });
+    } else if (ev.announcement_date && !isPlausibleAnnouncement(ev.announcement_date, ev.date)) {
+      out.push({ level: 'error', field: 'announcement_date', message_nl: 'De aankondigingsdatum ligt meer dan een jaar vóór de toets. Controleer het jaartal.' });
     }
     return out;
   }
@@ -325,7 +342,7 @@
     }
     out.cutoffMs = U.startOfDay(ev.date);
     out.lastIncludedDate = U.addDays(ev.date, -1);
-    const announced = !!ev.announcement_date && ev.announcement_date < ev.date;
+    const announced = isPlausibleAnnouncement(ev.announcement_date, ev.date);
     if (announced) out.announcement = { date: ev.announcement_date };
     const startDate = announced ? ev.announcement_date : U.addDays(out.lastIncludedDate, -(PARAMS.evaluation_lookback_days - 1));
     out.window = reportWindow({
@@ -336,7 +353,7 @@
   }
 
   DD.calendar = {
-    PARAMS, EXCEPTION_TYPES,
+    PARAMS, EXCEPTION_TYPES, isPlausibleAnnouncement,
     defaultConfig, normaliseConfig, validateConfig, timetableKnown, lessonIntervals, classifyMs,
     reportWindow, evaluationWindow, invalidate
   };
