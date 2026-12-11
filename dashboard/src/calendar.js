@@ -8,7 +8,7 @@
   const PARAMS = Object.freeze({
     practice_window_days: 28,                    // periode zonder toets
     evaluation_lookback_days: 21,                // periode voor een toets zonder aankondigingsdatum
-    minimum_days_for_revisit: 2,                 // teruggekeerd = op minstens zoveel datums ingediend
+    minimum_days_for_revisit: 2,                 // herhaald = op minstens zoveel datums ingediend (of al eerder opgelost)
     last_minute_window_days: 2,                  // laatste dagen voor de toets
     cluster_gap_minutes: 30,                     // nieuwe sessie na een langere pauze
     pre_first_submission_allowance_minutes: 5    // werk voor de eerste inzending van een sessie

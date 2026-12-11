@@ -27,7 +27,7 @@
       case 'sessionLength':
         return `${s.sessionLength.longSessions} van je ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} buiten de les duurde langer dan 50 minuten; het langste ${s.sessionLength.longestMinutes} minuten.`;
       case 'solved':
-        return `${n(s.solved.count, 'oefening', 'oefeningen')} opgelost, geen enkele op een latere dag opnieuw ingediend.`;
+        return `${n(s.solved.count, 'nieuwe oefening', 'nieuwe oefeningen')} opgelost, maar geen enkele oefening herhaald op een andere dag.`;
       default:
         return `Buiten de les oefende je op ${n(s.spread.outsideDays, 'dag', 'dagen')}` +
           (s.sessionLength.longestMinutes != null ? `; je langste oefenmoment duurde ${s.sessionLength.longestMinutes} minuten.` : '.');

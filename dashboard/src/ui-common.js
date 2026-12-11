@@ -24,10 +24,10 @@
         : 'geen oefenmoment buiten de les')
     },
     {
-      key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',
-      help: 'Oefeningen voor het eerst correct in de periode, en oefeningen die op minstens twee dagen zijn ingediend.',
+      key: 'solved', title: 'Opgelost', flagLabel: 'Niet herhaald',
+      help: 'Nieuwe oefeningen: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
       value: (s) => String(s.solved.count),
-      sub: (s) => `oefeningen · ${s.solved.returned} teruggekeerd`
+      sub: (s) => `nieuwe oefeningen · ${s.solved.repeated} herhaald`
     },
     {
       key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',

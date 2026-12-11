@@ -24,7 +24,7 @@ Er is verder niets in te stellen. De drempels hieronder liggen vast in de code.
 |---|---|
 | Start | ZIP en Planner neerzetten, controletabel |
 | Klas | Kies een toets. Eén rij per leerling, de vijf signalen als kolommen, met een aandachtspunt waar een drempel wordt overschreden. **Klas-PDF afdrukken** bundelt de leerlingkaarten |
-| Leerling | De vijf signalen (oefentijd in twee kaarten: in en buiten de les), een oefenkalender met aankondiging en toets, maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
+| Leerling | De vijf signalen (oefentijd in twee kaarten: in en buiten de les), een oefenkalender met aankondiging en toets (per dag de inzendingen en de opgeloste oefeningen, ook herhaalde; bovenaan het totaal), maximaal twee feedbackzinnen. Afdrukbaar op één A4 |
 
 ## Begrippen
 
@@ -43,7 +43,7 @@ Alle signalen gaan over de gekozen periode. Waar "buiten de les" staat, telt all
 |---|---|---|---|
 | 1 | **Spreiding** | Oefendagen buiten de les, aantal weken met zo'n dag, langste tussenpoos in dagen | minder dan 3 oefendagen buiten de les in een periode van minstens 7 dagen, of ≥ 60 % van alle inzendingen op één dag (minstens 5 inzendingen) |
 | 2 | **Sessieduur** | Langste eigen oefenmoment, en hoeveel eigen oefenmomenten langer duurden dan 50 minuten. Advies aan leerlingen: 25 tot 50 minuten aan één stuk; langer is blokken. Eigen = meer tijd buiten dan tijdens de les; alleen de tijd buiten de les telt | minstens één oefenmoment buiten de les langer dan 50 minuten |
-| 3 | **Opgelost** | Oefeningen voor het eerst opgelost in de periode, en hoeveel oefeningen de leerling op minstens 2 verschillende dagen indiende (teruggekeerd) | geen enkele oefening teruggekeerd bij minstens 5 opgeloste oefeningen |
+| 3 | **Opgelost** | Nieuwe oefeningen (voor het eerst opgelost in de periode), en hoeveel oefeningen de leerling herhaalde: in de periode op minstens 2 verschillende dagen ingediend, of al vóór de periode opgelost en in de periode opnieuw ingediend | geen enkele oefening herhaald bij minstens 5 nieuwe oefeningen |
 | 4 | **Oefentijd** | Geschatte oefentijd in minuten, apart getoond voor **in de les** en **buiten de les** (met het totaal eronder) | geen drempel: alleen ter informatie |
 | 5 | **Aanloop** | Oefendagen buiten de les tussen aankondiging en toets, en het aandeel inzendingen in de laatste 2 dagen vóór de toets | ≥ 50 % van de inzendingen in de laatste 2 dagen (minstens 5 inzendingen) |
 

@@ -11,7 +11,7 @@
     spreadTopDayShare: 0.6,     // of minstens dit aandeel van alle inzendingen op één dag
     minSubmissions: 5,          // minimum aantal inzendingen voor een aandeelregel
     sessionMaxMinutes: 50,      // advies: 25 tot 50 minuten aan één stuk; langer = blokken
-    solvedMinForReturn: 5,      // minstens zoveel opgelost en geen enkele teruggekeerd
+    solvedMinForReturn: 5,      // minstens zoveel nieuw opgelost en geen enkele herhaald
     leadUpLastDays: 2,          // laatste dagen voor de toets
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
@@ -159,13 +159,15 @@
       const win = all.slice(lowerBound(all, p.startMs), lowerBound(all, p.endMs));
       const windowDays = U.daysBetween(p.startDate, p.endDate) + 1;
 
-      /* per dag */
+      /* per dag: inzendingen en opgeloste oefeningen. Opgelost telt elke oefening met een correcte inzending
+         die dag, één keer per dag, ook als ze al eerder opgelost was: herhalen en opnieuw maken telt mee. */
       const dayMap = new Map();
       const exDates = new Map();
       for (const a of win) {
         let d = dayMap.get(a.local_date);
-        if (!d) dayMap.set(a.local_date, (d = { date: a.local_date, inside: 0, outside: 0, solved: 0 }));
+        if (!d) dayMap.set(a.local_date, (d = { date: a.local_date, inside: 0, outside: 0, solvedIds: new Set() }));
         d[a.context]++;
+        if (a.status === 'accepted') d.solvedIds.add(a.exercise_id);
         if (!exDates.has(a.exercise_id)) exDates.set(a.exercise_id, new Set());
         exDates.get(a.exercise_id).add(a.local_date);
       }
@@ -218,18 +220,18 @@
 
       /* 3. opgelost */
       const solvedIds = [];
-      for (const [id, ms] of firstAccepted(studentId)) {
-        if (ms >= p.startMs && ms < p.endMs) {
-          solvedIds.push(id);
-          const d = dayMap.get(U.localDate(ms));
-          if (d) d.solved++;
-        }
+      const firstOk = firstAccepted(studentId);
+      for (const [id, ms] of firstOk) {
+        if (ms >= p.startMs && ms < p.endMs) solvedIds.push(id);
       }
-      const returnedIds = [...exDates].filter(([, dates]) => dates.size >= P.minimum_days_for_revisit).map(([id]) => id);
+      /* Herhaald: in de periode op minstens minimum_days_for_revisit dagen ingediend, of al vóór de periode
+         opgelost en in de periode opnieuw ingediend (bv. een oefening uit de les die de leerling herneemt). */
+      const repeatedIds = [...exDates].filter(([id, dates]) =>
+        dates.size >= P.minimum_days_for_revisit || (firstOk.has(id) && firstOk.get(id) < p.startMs)).map(([id]) => id);
       const solved = {
-        count: solvedIds.length, returned: returnedIds.length, attempted: exDates.size,
-        solvedIds: solvedIds.sort(), returnedIds: returnedIds.sort(),
-        flag: solvedIds.length >= T.solvedMinForReturn && returnedIds.length === 0
+        count: solvedIds.length, repeated: repeatedIds.length, attempted: exDates.size,
+        solvedIds: solvedIds.sort(), repeatedIds: repeatedIds.sort(),
+        flag: solvedIds.length >= T.solvedMinForReturn && repeatedIds.length === 0
       };
 
 
@@ -246,10 +248,10 @@
       }
 
       const days = dateRange(p.startDate, p.endDate).map((date) => {
-        const d = dayMap.get(date) || { inside: 0, outside: 0, solved: 0 };
+        const d = dayMap.get(date);
         const info = lessonInfo(classId, date);
         return {
-          date, inside: d.inside, outside: d.outside, solved: d.solved,
+          date, inside: d ? d.inside : 0, outside: d ? d.outside : 0, solved: d ? d.solvedIds.size : 0,
           isLessonDay: info.intervals.length > 0,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday')
         };

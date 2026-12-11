@@ -354,6 +354,9 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
 .cal-bar .out, .legend .sw.out { background: var(--ctx-outside); }
 .legend .sw.lesson { background: var(--lesson-bg); border: 1px solid var(--line); }
 .cal-solved { position: absolute; top: 3px; right: 4px; color: var(--st-accepted); font-weight: 700; }
+.cal-totals { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: -.2rem 0 .6rem; font-size: .9rem; color: var(--muted); }
+.cal-totals strong { color: var(--ink); font-weight: 800; }
+.cal-totals span:last-child strong { color: var(--st-accepted); }
 .cal-mark { display: inline-block; margin-left: 3px; vertical-align: 1px; font-weight: 800; padding: 0 3px; border-radius: 4px; color: #fff; font-size: .66rem; line-height: 1.3; }
 .mark-ann { background: var(--mark-ann); }
 .mark-test { background: var(--mark-eval); }
@@ -1670,7 +1673,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
   const PARAMS = Object.freeze({
     practice_window_days: 28,                    // periode zonder toets
     evaluation_lookback_days: 21,                // periode voor een toets zonder aankondigingsdatum
-    minimum_days_for_revisit: 2,                 // teruggekeerd = op minstens zoveel datums ingediend
+    minimum_days_for_revisit: 2,                 // herhaald = op minstens zoveel datums ingediend (of al eerder opgelost)
     last_minute_window_days: 2,                  // laatste dagen voor de toets
     cluster_gap_minutes: 30,                     // nieuwe sessie na een langere pauze
     pre_first_submission_allowance_minutes: 5    // werk voor de eerste inzending van een sessie
@@ -2223,7 +2226,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
     spreadTopDayShare: 0.6,     // of minstens dit aandeel van alle inzendingen op één dag
     minSubmissions: 5,          // minimum aantal inzendingen voor een aandeelregel
     sessionMaxMinutes: 50,      // advies: 25 tot 50 minuten aan één stuk; langer = blokken
-    solvedMinForReturn: 5,      // minstens zoveel opgelost en geen enkele teruggekeerd
+    solvedMinForReturn: 5,      // minstens zoveel nieuw opgelost en geen enkele herhaald
     leadUpLastDays: 2,          // laatste dagen voor de toets
     leadUpMaxShare: 0.5         // aandeel inzendingen in die laatste dagen
   });
@@ -2371,13 +2374,15 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       const win = all.slice(lowerBound(all, p.startMs), lowerBound(all, p.endMs));
       const windowDays = U.daysBetween(p.startDate, p.endDate) + 1;
 
-      /* per dag */
+      /* per dag: inzendingen en opgeloste oefeningen. Opgelost telt elke oefening met een correcte inzending
+         die dag, één keer per dag, ook als ze al eerder opgelost was: herhalen en opnieuw maken telt mee. */
       const dayMap = new Map();
       const exDates = new Map();
       for (const a of win) {
         let d = dayMap.get(a.local_date);
-        if (!d) dayMap.set(a.local_date, (d = { date: a.local_date, inside: 0, outside: 0, solved: 0 }));
+        if (!d) dayMap.set(a.local_date, (d = { date: a.local_date, inside: 0, outside: 0, solvedIds: new Set() }));
         d[a.context]++;
+        if (a.status === 'accepted') d.solvedIds.add(a.exercise_id);
         if (!exDates.has(a.exercise_id)) exDates.set(a.exercise_id, new Set());
         exDates.get(a.exercise_id).add(a.local_date);
       }
@@ -2430,18 +2435,18 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
 
       /* 3. opgelost */
       const solvedIds = [];
-      for (const [id, ms] of firstAccepted(studentId)) {
-        if (ms >= p.startMs && ms < p.endMs) {
-          solvedIds.push(id);
-          const d = dayMap.get(U.localDate(ms));
-          if (d) d.solved++;
-        }
+      const firstOk = firstAccepted(studentId);
+      for (const [id, ms] of firstOk) {
+        if (ms >= p.startMs && ms < p.endMs) solvedIds.push(id);
       }
-      const returnedIds = [...exDates].filter(([, dates]) => dates.size >= P.minimum_days_for_revisit).map(([id]) => id);
+      /* Herhaald: in de periode op minstens minimum_days_for_revisit dagen ingediend, of al vóór de periode
+         opgelost en in de periode opnieuw ingediend (bv. een oefening uit de les die de leerling herneemt). */
+      const repeatedIds = [...exDates].filter(([id, dates]) =>
+        dates.size >= P.minimum_days_for_revisit || (firstOk.has(id) && firstOk.get(id) < p.startMs)).map(([id]) => id);
       const solved = {
-        count: solvedIds.length, returned: returnedIds.length, attempted: exDates.size,
-        solvedIds: solvedIds.sort(), returnedIds: returnedIds.sort(),
-        flag: solvedIds.length >= T.solvedMinForReturn && returnedIds.length === 0
+        count: solvedIds.length, repeated: repeatedIds.length, attempted: exDates.size,
+        solvedIds: solvedIds.sort(), repeatedIds: repeatedIds.sort(),
+        flag: solvedIds.length >= T.solvedMinForReturn && repeatedIds.length === 0
       };
 
 
@@ -2458,10 +2463,10 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       }
 
       const days = dateRange(p.startDate, p.endDate).map((date) => {
-        const d = dayMap.get(date) || { inside: 0, outside: 0, solved: 0 };
+        const d = dayMap.get(date);
         const info = lessonInfo(classId, date);
         return {
-          date, inside: d.inside, outside: d.outside, solved: d.solved,
+          date, inside: d ? d.inside : 0, outside: d ? d.outside : 0, solved: d ? d.solvedIds.size : 0,
           isLessonDay: info.intervals.length > 0,
           isHoliday: (info.exceptions || []).some((x) => x.type === 'holiday')
         };
@@ -2532,7 +2537,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       case 'sessionLength':
         return `${s.sessionLength.longSessions} van je ${n(s.sessionLength.sessions, 'oefenmoment', 'oefenmomenten')} buiten de les duurde langer dan 50 minuten; het langste ${s.sessionLength.longestMinutes} minuten.`;
       case 'solved':
-        return `${n(s.solved.count, 'oefening', 'oefeningen')} opgelost, geen enkele op een latere dag opnieuw ingediend.`;
+        return `${n(s.solved.count, 'nieuwe oefening', 'nieuwe oefeningen')} opgelost, maar geen enkele oefening herhaald op een andere dag.`;
       default:
         return `Buiten de les oefende je op ${n(s.spread.outsideDays, 'dag', 'dagen')}` +
           (s.sessionLength.longestMinutes != null ? `; je langste oefenmoment duurde ${s.sessionLength.longestMinutes} minuten.` : '.');
@@ -2576,10 +2581,10 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
         : 'geen oefenmoment buiten de les')
     },
     {
-      key: 'solved', title: 'Opgelost', flagLabel: 'Niet teruggekeerd',
-      help: 'Oefeningen voor het eerst correct in de periode, en oefeningen die op minstens twee dagen zijn ingediend.',
+      key: 'solved', title: 'Opgelost', flagLabel: 'Niet herhaald',
+      help: 'Nieuwe oefeningen: voor het eerst correct in de periode. Herhaald: op minstens twee dagen ingediend, of al eerder opgelost en opnieuw ingediend.',
       value: (s) => String(s.solved.count),
-      sub: (s) => `oefeningen · ${s.solved.returned} teruggekeerd`
+      sub: (s) => `nieuwe oefeningen · ${s.solved.repeated} herhaald`
     },
     {
       key: 'timeInside', title: 'Oefentijd in de les', flagLabel: '',
@@ -2892,7 +2897,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       h('ul', null,
         h('li', null, `Spreiding: dagen met een inzending buiten de lesmomenten. Aandachtspunt bij minder dan ${T.spreadMinDays} zulke dagen in een periode van minstens ${T.spreadMinWindowDays} dagen, of als ${pct(T.spreadTopDayShare)} van alle inzendingen op één dag valt.`),
         h('li', null, `Sessieduur: een oefenmoment is een reeks inzendingen op één dag zonder pauze langer dan ${P.cluster_gap_minutes} minuten. Het telt de tijd buiten de les, van ${P.pre_first_submission_allowance_minutes} minuten voor de eerste tot de laatste inzending. Aandachtspunt als een oefenmoment langer duurt dan ${T.sessionMaxMinutes} minuten (advies: 25 tot ${T.sessionMaxMinutes} minuten aan één stuk). Een kortere pauze zonder inzending is niet zichtbaar.`),
-        h('li', null, `Opgelost: oefeningen voor het eerst correct in de periode. Teruggekeerd: op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend. Aandachtspunt als niets teruggekeerd is bij minstens ${T.solvedMinForReturn} opgeloste oefeningen.`),
+        h('li', null, `Opgelost: nieuwe oefeningen, voor het eerst correct in de periode. Herhaald: in de periode op minstens ${P.minimum_days_for_revisit} verschillende dagen ingediend, of al vóór de periode opgelost en in de periode opnieuw ingediend. Aandachtspunt als niets herhaald is bij minstens ${T.solvedMinForReturn} nieuwe oefeningen. De oefenkalender telt per dag elke opgeloste oefening, ook herhaalde.`),
         h('li', null, `Oefentijd: per oefenmoment de tijd tussen de eerste en de laatste inzending, plus ${P.pre_first_submission_allowance_minutes} minuten.`),
         h('li', null, `Aanloop: aandeel inzendingen in de laatste ${T.leadUpLastDays} dagen voor de toets. Aandachtspunt vanaf ${pct(T.leadUpMaxShare)} (minstens ${T.minSubmissions} inzendingen).`)));
   }
@@ -2933,7 +2938,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       const isTest = p.evaluation && d.date === p.evaluation.date;
       const isAnn = p.announcementDate && d.date === p.announcementDate;
       const label = `${U.fmtDate(d.date)}: ${total} inzendingen (${d.inside} tijdens de les, ${d.outside} erbuiten)` +
-        (d.solved ? `, ${d.solved} voor het eerst opgelost` : '') + (d.isHoliday ? ', vrije dag' : '') + (isAnn ? ', aankondiging' : '');
+        (d.solved ? `, ${d.solved} ${d.solved === 1 ? 'oefening' : 'oefeningen'} opgelost` : '') + (d.isHoliday ? ', vrije dag' : '') + (isAnn ? ', aankondiging' : '');
       cells.push(h('div', {
         class: 'cal-day' + (d.isLessonDay ? ' is-lesson' : '') + (d.isHoliday ? ' is-holiday' : '') + (total ? ' has-work' : ''),
         title: label, 'aria-label': label
@@ -2952,8 +2957,13 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
       cells.push(h('div', { class: 'cal-day is-test', title: `Toets op ${U.fmtDate(p.evaluation.date)}` },
         h('span', { class: 'cal-date' }, String(Number(p.evaluation.date.slice(8)))), h('span', { class: 'cal-mark mark-test' }, 'T')));
     }
+    const totalSubmissions = days.reduce((n, d) => n + d.inside + d.outside, 0);
+    const totalSolved = days.reduce((n, d) => n + d.solved, 0);
     return h('section', { class: 'card' },
       h('h3', null, 'Oefenkalender'),
+      h('p', { class: 'cal-totals' },
+        h('span', null, h('strong', null, String(totalSubmissions)), ' ', totalSubmissions === 1 ? 'inzending' : 'inzendingen'),
+        h('span', null, h('strong', null, '✓' + totalSolved), ' ', totalSolved === 1 ? 'oefening opgelost' : 'oefeningen opgelost')),
       shortened ? h('p', { class: 'muted small' },
         `Laatste acht weken: ${U.fmtDate(first)} t/m ${U.fmtDate(days[days.length - 1].date)}. De signalen gelden voor de hele periode.`) : null,
       h('div', { class: 'cal-head', 'aria-hidden': 'true' }, ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((x) => h('span', null, x))),
@@ -2962,7 +2972,7 @@ html.dd-launch-pending body > :not(.intro) { visibility: hidden; }
         h('span', null, h('i', { class: 'sw in' }), 'tijdens de les'),
         h('span', null, h('i', { class: 'sw out' }), 'buiten de les'),
         h('span', null, h('i', { class: 'sw lesson' }), 'lesdag'),
-        h('span', null, '✓ voor het eerst opgelost'),
+        h('span', null, '✓ oefeningen opgelost, ook herhaald'),
         h('span', null, 'A aankondiging · T toets')));
   }
 

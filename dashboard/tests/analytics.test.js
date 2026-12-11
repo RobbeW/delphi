@@ -120,20 +120,42 @@ test('session length counts only time outside the lesson', () => {
 });
 
 /* ---------- 3. opgelost ---------- */
-test('solved: first correct ever counts once; earlier correct does not; returned = two dates', () => {
+test('solved: first correct ever counts once; earlier correct does not; repeated = two dates or solved before', () => {
   const ev = [['s1', 'E0', '2026-10-20', '19:00', 'ok'], ['s1', 'E0', TUE, '19:00', 'ok'],
     ['s1', 'E1', TUE, '19:05', 'w'], ['s1', 'E1', TUE, '19:06', 'ok'], ['s1', 'E1', TUE, '19:07', 'ok']];
   const s = signalsOf(ev, period(MON, '2026-11-01'));
   assert.deepEqual(s.solved.solvedIds, ['E1']);
-  assert.deepEqual(s.solved.returnedIds, []);
+  assert.deepEqual(s.solved.repeatedIds, ['E0'], 'E0 al vóór de periode opgelost en in de periode opnieuw ingediend');
   assert.equal(s.solved.flag, false);
   const five = [];
   for (let i = 1; i <= 5; i++) five.push(['s1', 'E' + i, TUE, `19:0${i}`, 'ok']);
   assert.equal(signalsOf(five, period(MON, '2026-11-01')).solved.flag, true);
   five.push(['s1', 'E1', '2026-10-29', '19:00', 'ok']);
   const back = signalsOf(five, period(MON, '2026-11-01'));
-  assert.deepEqual(back.solved.returnedIds, ['E1']);
+  assert.deepEqual(back.solved.repeatedIds, ['E1']);
   assert.equal(back.solved.flag, false);
+});
+
+test('calendar: every exercise solved that day counts, also when it was solved before; once per day', () => {
+  const ev = [['s1', 'E0', '2026-10-20', '19:00', 'ok'], ['s1', 'E0', TUE, '19:00', 'ok'], ['s1', 'E0', TUE, '19:30', 'ok'],
+    ['s1', 'E1', TUE, '19:05', 'w'], ['s1', 'E1', TUE, '19:06', 'ok'], ['s1', 'E2', TUE, '19:10', 'w'],
+    ['s1', 'E1', '2026-10-29', '19:00', 'ok']];
+  const s = signalsOf(ev, period(MON, '2026-11-01'));
+  const byDate = Object.fromEntries(s.days.map((d) => [d.date, d.solved]));
+  assert.equal(byDate[TUE], 2, 'E0 (al eerder opgelost) en E1; E0 twee keer correct telt één keer; E2 niet correct');
+  assert.equal(byDate['2026-10-29'], 1, 'E1 opnieuw opgelost op een latere dag');
+  assert.deepEqual(s.solved.solvedIds, ['E1'], 'het signaal Opgelost blijft: voor het eerst opgelost');
+});
+
+test('repeated: reviewing exercises solved before the period counts and prevents the flag', () => {
+  const ev = [];
+  for (let i = 1; i <= 5; i++) ev.push(['s1', 'E' + i, TUE, `19:0${i}`, 'ok']);
+  ev.push(['s1', 'K1', '2026-10-15', '11:30', 'ok'], ['s1', 'K1', '2026-10-29', '19:00', 'ok']);
+  ev.push(['s1', 'K2', '2026-10-15', '11:40', 'w'], ['s1', 'K2', '2026-10-29', '19:10', 'w']);
+  const s = signalsOf(ev, period(MON, '2026-11-01'));
+  assert.equal(s.solved.count, 5);
+  assert.deepEqual(s.solved.repeatedIds, ['K1'], 'K1 al opgelost vóór de periode; K2 nooit opgelost en maar één dag in de periode');
+  assert.equal(s.solved.flag, false);
 });
 
 /* ---------- 4. oefentijd ---------- */

@@ -67,8 +67,9 @@ test('fixture: de vijf signalen', () => {
   assert.equal(s.sessionLength.flag, false);
   // 3. opgelost
   assert.equal(s.solved.count, E.first_observed_accepted_exercises_total);
-  assert.equal(s.solved.returned, E.exercise_revisits_on_later_dates);
-  assert.deepEqual(s.solved.returnedIds, [E.exerciseX, E.exerciseY].sort());
+  // geen gegevens vóór de periode: herhaald = op minstens twee dagen ingediend
+  assert.equal(s.solved.repeated, E.exercise_revisits_on_later_dates);
+  assert.deepEqual(s.solved.repeatedIds, [E.exerciseX, E.exerciseY].sort());
   assert.equal(s.solved.flag, false);
   // 4. oefentijd: 7338 s = 5707 tijdens + 1631 buiten de les
   assert.equal(Math.round(s.time.totalSeconds), E.modelled_activity_seconds_total);

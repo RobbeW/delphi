@@ -29,7 +29,7 @@
       const isTest = p.evaluation && d.date === p.evaluation.date;
       const isAnn = p.announcementDate && d.date === p.announcementDate;
       const label = `${U.fmtDate(d.date)}: ${total} inzendingen (${d.inside} tijdens de les, ${d.outside} erbuiten)` +
-        (d.solved ? `, ${d.solved} voor het eerst opgelost` : '') + (d.isHoliday ? ', vrije dag' : '') + (isAnn ? ', aankondiging' : '');
+        (d.solved ? `, ${d.solved} ${d.solved === 1 ? 'oefening' : 'oefeningen'} opgelost` : '') + (d.isHoliday ? ', vrije dag' : '') + (isAnn ? ', aankondiging' : '');
       cells.push(h('div', {
         class: 'cal-day' + (d.isLessonDay ? ' is-lesson' : '') + (d.isHoliday ? ' is-holiday' : '') + (total ? ' has-work' : ''),
         title: label, 'aria-label': label
@@ -48,8 +48,13 @@
       cells.push(h('div', { class: 'cal-day is-test', title: `Toets op ${U.fmtDate(p.evaluation.date)}` },
         h('span', { class: 'cal-date' }, String(Number(p.evaluation.date.slice(8)))), h('span', { class: 'cal-mark mark-test' }, 'T')));
     }
+    const totalSubmissions = days.reduce((n, d) => n + d.inside + d.outside, 0);
+    const totalSolved = days.reduce((n, d) => n + d.solved, 0);
     return h('section', { class: 'card' },
       h('h3', null, 'Oefenkalender'),
+      h('p', { class: 'cal-totals' },
+        h('span', null, h('strong', null, String(totalSubmissions)), ' ', totalSubmissions === 1 ? 'inzending' : 'inzendingen'),
+        h('span', null, h('strong', null, '✓' + totalSolved), ' ', totalSolved === 1 ? 'oefening opgelost' : 'oefeningen opgelost')),
       shortened ? h('p', { class: 'muted small' },
         `Laatste acht weken: ${U.fmtDate(first)} t/m ${U.fmtDate(days[days.length - 1].date)}. De signalen gelden voor de hele periode.`) : null,
       h('div', { class: 'cal-head', 'aria-hidden': 'true' }, ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((x) => h('span', null, x))),
@@ -58,7 +63,7 @@
         h('span', null, h('i', { class: 'sw in' }), 'tijdens de les'),
         h('span', null, h('i', { class: 'sw out' }), 'buiten de les'),
         h('span', null, h('i', { class: 'sw lesson' }), 'lesdag'),
-        h('span', null, '✓ voor het eerst opgelost'),
+        h('span', null, '✓ oefeningen opgelost, ook herhaald'),
         h('span', null, 'A aankondiging · T toets')));
   }
 
