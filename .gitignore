@@ -1,6 +1,9 @@
 
 # Local AI in de Klas installer bundle
 /harness/
+
+# macOS folder metadata
+.DS_Store
 # BEGIN AI IN DE KLAS LOCAL HARNESS
 /.harness/
 /HARNESS_START_HERE.md
@@ -16,8 +19,7 @@
 /.claude/agents/explorer.md
 /.claude/agents/builder.md
 /.claude/agents/reviewer.md
+/.claude/skills/grading-feedback/
+/.claude/skills/bordboek/
 /.venv/
 # END AI IN DE KLAS LOCAL HARNESS
-
-# macOS folder metadata
-.DS_Store
