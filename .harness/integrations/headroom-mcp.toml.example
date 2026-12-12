@@ -1,0 +1,11 @@
+# Merge deliberately into the host's project config after installing
+# headroom-ai[mcp]==0.41.0 into a dedicated environment.
+# Use the actual absolute executable path; a project venv may not be on host PATH.
+[mcp_servers.headroom]
+command = "/ABSOLUTE/PROJECT/.venv/bin/headroom"
+args = ["mcp", "serve"]
+
+[mcp_servers.headroom.env]
+HEADROOM_BEACON = "off"
+HEADROOM_TELEMETRY = "off"
+DO_NOT_TRACK = "1"

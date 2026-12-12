@@ -1,0 +1,24 @@
+{
+  "criteria": [
+    "functional",
+    "readability",
+    "concept"
+  ],
+  "codes": {
+    "F01": {
+      "criterion": "functional",
+      "observation": "The program stops before it handles every case.",
+      "correction": "Test each branch with a value just below, on and above the boundary."
+    },
+    "R01": {
+      "criterion": "readability",
+      "observation": "Variable names do not say what they store.",
+      "correction": "Rename variables after their meaning, for example total instead of x."
+    },
+    "C01": {
+      "criterion": "concept",
+      "observation": "A condition is placed after else.",
+      "correction": "Use elif (or else if) for an extra condition."
+    }
+  }
+}

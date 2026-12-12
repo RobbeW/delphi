@@ -1,0 +1,103 @@
+:root {
+  --brand-purple: #5200FF;
+  --brand-purple-dark: #3700B3;
+  --brand-accent: #FFFFFF;
+  --brand-aqua: var(--brand-accent); /* deprecated alias: the green accent was replaced by white */
+  --bg: #F8F7F3;
+  --card: #FFFFFF;
+  --ink: #160033;
+  --muted: #625B70;
+  --border: #E2DDEA;
+  --motion-fast: 150ms;
+  --motion-medium: 260ms;
+  --motion-slow: 520ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aik-card {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.aik-action {
+  background: var(--brand-purple);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: 12px;
+  padding: 0.75rem 1.25rem;
+  transition: transform var(--motion-fast) var(--ease-standard),
+              background-color var(--motion-fast) var(--ease-standard);
+}
+
+.aik-action:hover {
+  background: var(--brand-purple-dark);
+  transform: translateY(-1px);
+}
+
+.aik-action:focus-visible {
+  outline: 3px solid var(--brand-purple-dark);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aik-action { transition: none; }
+  .aik-action:hover { transform: none; }
+}
+
+/* Motion patterns (see brand_motion.md). Opt-in; add the classes in application-owned markup. */
+.aik-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  color: #FFFFFF;
+  background: radial-gradient(ellipse at 50% 33%, rgba(255, 255, 255, 0.12), transparent 64%), var(--brand-purple);
+  transition: opacity 240ms var(--ease-standard);
+}
+.aik-launch.is-leaving { opacity: 0; }
+.aik-launch__content { display: grid; justify-items: center; gap: 0.5rem; text-align: center; }
+.aik-launch__mark {
+  position: relative;
+  width: 6rem;
+  height: 6rem;
+  margin-bottom: 0.75rem;
+}
+/* Shared fallback mark based on the RW favicon. Replace it with a mark from the project's own context when there is one. */
+.aik-launch__rw { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #FFFFFF; color: var(--brand-purple); font-size: 2.2rem; font-weight: 800; letter-spacing: -0.02em; animation: aik-pop 420ms 120ms var(--ease-out) both; }
+.aik-launch__rw span { animation: aik-rise var(--motion-medium) 380ms var(--ease-out) both; }
+.aik-launch__rw::after { content: ""; position: absolute; right: 0.35rem; top: 0.35rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--brand-accent); box-shadow: 0 0 0 3px var(--brand-purple); animation: aik-pop 420ms 560ms var(--ease-out) both; }
+.aik-launch__title, .aik-launch__caption { margin: 0; animation: aik-rise var(--motion-slow) 340ms var(--ease-out) both; }
+.aik-launch__title { font-size: clamp(1.85rem, 6vw, 2.6rem); font-weight: 750; }
+.aik-launch__caption { color: var(--brand-accent); animation-delay: 460ms; }
+
+.aik-loader { display: grid; align-content: start; gap: 0.85rem; padding: 1.5rem; background: var(--card); }
+.aik-loader__line { display: flex; align-items: center; gap: 0.65rem; margin: 0; color: var(--muted); font-weight: 600; }
+.aik-loader__dots { display: inline-flex; gap: 4px; }
+.aik-loader__dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-purple); animation: aik-dot-pulse 900ms var(--ease-standard) infinite; }
+.aik-loader__dots i:nth-child(2) { animation-delay: 120ms; }
+.aik-loader__dots i:nth-child(3) { animation-delay: 240ms; }
+.aik-skeleton { position: relative; overflow: hidden; border-radius: 10px; background: #F1EDF8; }
+.aik-skeleton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.86), transparent); animation: aik-shimmer 1200ms var(--ease-standard) infinite; }
+
+.aik-reveal { animation: aik-rise var(--motion-medium) var(--ease-out) both; }
+.aik-indicator { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform var(--motion-medium) var(--ease-standard), width var(--motion-medium) var(--ease-standard), height var(--motion-medium) var(--ease-standard); }
+
+@keyframes aik-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes aik-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes aik-dot-pulse { 0%, 100% { transform: scale(0.6); opacity: 0.52; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes aik-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes aik-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes aik-pulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+/* Reduced motion keeps the timing and replaces movement and scaling with fades. */
+@media (prefers-reduced-motion: reduce) {
+  .aik-launch__mark *, .aik-launch__rw, .aik-launch__rw::after, .aik-launch__title, .aik-launch__caption, .aik-reveal { animation-name: aik-fade; }
+  .aik-loader__dots i, .aik-skeleton::after { animation-name: aik-pulse; }
+  .aik-skeleton::after { background: rgba(255, 255, 255, 0.25); }
+  .aik-indicator { transition: opacity var(--motion-medium) var(--ease-standard); }
+}

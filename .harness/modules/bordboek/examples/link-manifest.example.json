@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "course": {
+    "courseId": "example-course",
+    "revisionId": "syllabus-2026-01-15-24p-0123456789ab",
+    "title": "Example course",
+    "language": "nl-BE"
+  },
+  "coordinateSpace": { "unit": "page_fraction", "origin": "top_left", "referenceBox": "rotated_crop_box" },
+  "sources": {
+    "pdf": { "path": "syllabus/example-syllabus.pdf", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "pageCount": 24 },
+    "docx": { "path": "source/example-syllabus.docx", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }
+  },
+  "sections": [
+    { "from": 1, "to": 1, "title": "Voorblad" },
+    { "from": 2, "to": 5, "title": "Hoofdstuk 1 · Variabelen" }
+  ],
+  "links": [
+    {
+      "id": "link-p3-variables-read",
+      "page": 3,
+      "anchor": "Oefening 1.1 · Variabelen lezen",
+      "rect": { "x": 0.124, "y": 0.357, "width": 0.278, "height": 0.029 },
+      "evidence": "anchor_text",
+      "target": {
+        "kind": "snippet",
+        "role": "prediction",
+        "starterCode": "a = 7\nb = a\nprint(b)",
+        "starterCodeSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "safety": "standard",
+        "actions": ["open", "edit", "run", "reset", "reveal"]
+      }
+    },
+    {
+      "id": "link-p5-platform-level-2",
+      "page": 5,
+      "anchor": "Level 2",
+      "rect": { "x": 0.10, "y": 0.62, "width": 0.20, "height": 0.03 },
+      "evidence": "anchor_text",
+      "target": { "kind": "platform", "mode": "exercises", "level": 2 }
+    }
+  ]
+}

@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F8F7F3">
+  <title>Bordboek</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <!--
+    AI in de Klas bordboek starter (single-file profile).
+    1. Put this file next to syllabus/<your syllabus>.pdf and vendor/pdfjs/pdf.min.mjs + pdf.worker.min.mjs.
+    2. Fill in CONFIG at the top of the script below (title, PDF path, page count, sections, links).
+    3. Serve the folder over HTTP (for example: python -m http.server 8000) and open /teacher.html.
+    See .harness/modules/bordboek/SKILL.md and acceptance.md before calling it classroom-ready.
+  -->
+  <style>
+    :root {
+      --brand-purple: #5200FF;
+      --brand-purple-dark: #3700B3;
+      --brand-accent: #FFFFFF;
+      --bg: #F8F7F3;
+      --card: #FFFFFF;
+      --ink: #160033;
+      --muted: #625B70;
+      --border: #E2DDEA;
+      --motion-fast: 150ms;
+      --motion-medium: 260ms;
+      --motion-slow: 520ms;
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --danger: #9E1B1B;
+      --ok: #006B56;
+      --target: 48px;
+      --split: 58%;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; display: flex; flex-direction: column; overflow: hidden;
+      color: var(--ink); background: var(--bg);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px; line-height: 1.4; -webkit-font-smoothing: antialiased;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button, select {
+      min-height: var(--target); min-width: var(--target); padding: 0 14px;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer;
+      font-weight: 650;
+      transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover:not(:disabled) { transform: translateY(-1px); background: #F0ECFF; }
+    }
+    button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, .splitter:focus-visible, .thumb:focus-visible {
+      outline: 3px solid var(--brand-purple-dark); outline-offset: 2px;
+    }
+    .primary { color: #fff; background: var(--brand-purple); border-color: var(--brand-purple); }
+    @media (hover: hover) and (pointer: fine) { .primary:hover:not(:disabled) { background: var(--brand-purple-dark); } }
+    /* Pressed and current states: flat fill plus a straight bar inset from the corners (the non-colour cue).
+       Never an inset box-shadow on a rounded button: it curves into the corners and reads as a wrong drop shadow. */
+    [aria-pressed="true"] { position: relative; color: #fff; background: var(--brand-purple); border-color: var(--brand-purple); }
+    [aria-pressed="true"]::after, .thumb[aria-current="page"]::after {
+      content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px;
+      background: var(--brand-accent); pointer-events: none;
+    }
+    .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+    .shell-header {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 14px;
+      background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; font-weight: 750; }
+    .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; background: var(--brand-accent); border: 1px solid var(--border); border-radius: 9px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: -.01em; }
+    .group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .save-status { min-width: 12ch; color: var(--muted); font-size: .9rem; }
+    .save-status[data-state="dirty"] { color: var(--brand-purple-dark); font-weight: 650; }
+    .save-status[data-state="failed"] { color: var(--danger); font-weight: 700; }
+    .save-status[data-state="saved"] { color: var(--ok); }
+    .about { position: relative; }
+    .about summary { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 12px; border-radius: 10px; cursor: pointer; color: var(--brand-purple-dark); font-weight: 650; }
+    .about-panel {
+      position: absolute; right: 0; z-index: 20; width: min(420px, 90vw); margin-top: 6px; padding: 14px 16px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 18px 45px rgba(22, 0, 51, .14);
+      font-size: .9rem; animation: fade var(--motion-fast) var(--ease-out);
+    }
+    .about-panel ul { margin: 8px 0 0; padding-left: 18px; }
+    .banner { display: none; padding: 10px 14px; color: #fff; background: var(--danger); font-weight: 650; }
+    .banner[data-visible="true"] { display: block; }
+
+    .workspace { display: flex; flex: 1; min-height: 0; }
+    .book-pane { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+    .workspace[data-view="split"] .book-pane { flex: 0 0 var(--split); }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px;
+      background: #FBFAFF; border-bottom: 1px solid var(--border);
+    }
+    .toolbar .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--border); }
+    .page-input { width: 4.2ch; min-height: var(--target); text-align: center; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    .chapter-select { max-width: 16rem; }
+    .swatch { width: var(--target); padding: 0; }
+    .swatch span { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border); }
+    .book-body { display: flex; flex: 1; min-height: 0; }
+    .thumbs { flex: 0 0 132px; overflow-y: auto; padding: 10px; background: #F3F1EC; border-right: 1px solid var(--border); }
+    .thumbs[hidden] { display: none; }
+    .thumb { position: relative; display: block; width: 100%; min-height: 0; margin: 0 0 10px; padding: 4px 4px 14px; border-radius: 8px; background: transparent; border: 2px solid transparent; }
+    .thumb[aria-current="page"] { border-color: var(--brand-purple); background: #fff; }
+    .thumb[aria-current="page"]::after { background: var(--brand-purple-dark); } /* white button: darker bar */
+    .thumb canvas { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 1px 3px rgba(22,0,51,.15); }
+    .thumb span { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); }
+    .stage { position: relative; flex: 1; overflow: auto; padding: 16px; overscroll-behavior: contain; }
+    .stage[data-panning="true"] { cursor: grabbing; }
+    .paper { position: relative; margin: 0 auto; background: #fff; box-shadow: 0 10px 30px rgba(22, 0, 51, .12); }
+    .paper canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ink-canvas { pointer-events: none; }
+    .ink-canvas[data-active="true"] { pointer-events: auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .link-layer { position: absolute; inset: 0; pointer-events: none; }
+    .link-button {
+      position: absolute; pointer-events: auto; min-height: var(--target); padding: 0 12px; transform: translateY(-50%);
+      color: #fff; background: var(--brand-purple); border-color: var(--brand-purple); box-shadow: 0 4px 12px rgba(82,0,255,.25); white-space: nowrap;
+    }
+    .ink-active .link-button { pointer-events: none; opacity: .35; }
+    .paper-loading { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); background: rgba(255,255,255,.7); }
+    .paper-loading[data-visible="true"] { display: grid; }
+    .dots span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; border-radius: 50%; background: var(--brand-purple); animation: pulse 900ms infinite; }
+    .dots span:nth-child(2) { animation-delay: 120ms; } .dots span:nth-child(3) { animation-delay: 240ms; }
+
+    .splitter { display: none; flex: 0 0 14px; cursor: col-resize; background: var(--border); touch-action: none; position: relative; }
+    .splitter::after { content: ""; position: absolute; inset: 0 -17px; }
+    .splitter::before { content: ""; position: absolute; top: 50%; left: 5px; width: 4px; height: 48px; margin-top: -24px; border-radius: 2px; background: var(--muted); }
+    .side-pane { display: none; flex: 1 1 0; flex-direction: column; min-width: 0; background: var(--card); }
+    .workspace[data-view="split"] .splitter { display: block; }
+    .workspace[data-view="split"] .side-pane { display: flex; }
+    .side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+    .side-head h2 { margin: 0 auto 0 0; font-size: 1rem; }
+    .side-frame { flex: 1; width: 100%; border: 0; }
+    .side-empty { margin: auto; padding: 24px; color: var(--muted); text-align: center; }
+
+    dialog { width: min(480px, calc(100% - 28px)); padding: 22px; color: var(--ink); background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 70px rgba(22,0,51,.25); }
+    dialog::backdrop { background: rgba(22, 0, 51, .45); }
+    dialog h2 { margin: 0 0 10px; }
+    dialog label { display: block; margin: 0 0 6px; font-weight: 650; }
+    dialog input[type="text"] { width: 100%; min-height: var(--target); padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .dialog-actions a { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 14px; color: #fff; background: var(--brand-purple); border-radius: 10px; font-weight: 650; text-decoration: none; }
+
+    @keyframes pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @media (max-width: 760px) {
+      .workspace[data-view="split"] { flex-direction: column; }
+      .workspace[data-view="split"] .book-pane { flex: 1 1 55%; }
+      .workspace[data-view="split"] .splitter { display: none; }
+      .thumbs { flex-basis: 96px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
+      button:hover:not(:disabled) { transform: none !important; }
+    }
+    @media print {
+      @page { size: A4; margin: 0; }
+      body { display: block; overflow: visible; background: #fff; }
+      .shell-header, .toolbar, .thumbs, .splitter, .side-pane, .banner, .link-layer { display: none !important; }
+      .stage { overflow: visible; padding: 0; }
+      .paper { width: 210mm !important; height: 297mm !important; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 14 14" fill="none"><path d="M2 2.5h10v9H2z" stroke="currentColor" stroke-width="1.6"/><path d="M4.2 5h5.6M4.2 7.3h5.6M4.2 9.6h3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span><h1 id="app-title">Bordboek</h1></div>
+    <div class="group">
+      <label class="sr-only" for="class-select">Klas</label>
+      <select id="class-select" disabled></select>
+      <button id="new-class" type="button" disabled>Nieuwe klas</button>
+    </div>
+    <div class="group">
+      <button id="save" class="primary" type="button" disabled title="Bewaar klas, pagina en aantekeningen op dit toestel">Opslaan</button>
+      <span id="save-status" class="save-status" data-state="idle" aria-live="polite"></span>
+      <button id="export" type="button" disabled title="Exporteer de actieve klas als back-up">Exporteer</button>
+      <button id="import" type="button" disabled title="Importeer een eerder gedownloade back-up">Importeer</button>
+      <input id="import-file" class="sr-only" type="file" accept="application/json,.json" tabindex="-1">
+    </div>
+    <div class="group">
+      <label class="sr-only" for="view-select">Weergave</label>
+      <select id="view-select" disabled>
+        <option value="book">Boek</option>
+        <option value="split">Boek + oefening</option>
+      </select>
+    </div>
+    <details class="about">
+      <summary>Over dit bordboek</summary>
+      <div class="about-panel">
+        <strong>Functioneel prototype</strong>
+        <ul>
+          <li>Klassen, pagina's en aantekeningen worden alleen in deze browser op dit toestel bewaard.</li>
+          <li>Aantekeningen bewaar je met de knop Opslaan. Bij een pagina- of klaswissel bewaart het bordboek ze eerst. De pagina, zoom en weergave van elke klas worden automatisch onthouden.</li>
+          <li>Niet-opgeslagen wijzigingen kunnen verloren gaan bij een crash, het wissen van browsergegevens of een ander toestel. Maak geregeld een back-up met Exporteer.</li>
+          <li id="device-note">Aanraking, pen en het digitale schoolbord van je klas zijn nog niet getest.</li>
+        </ul>
+        <p id="revision-note"></p>
+      </div>
+    </details>
+  </header>
+  <div id="banner" class="banner" role="alert" data-visible="false"></div>
+
+  <main id="workspace" class="workspace" data-view="book">
+    <section class="book-pane" aria-label="Bordboek">
+      <div class="toolbar" role="toolbar" aria-label="Pagina en pen">
+        <button id="toggle-thumbs" type="button" aria-controls="thumbs" aria-expanded="true" aria-label="Paginaoverzicht verbergen">☰</button>
+        <button id="prev" type="button" aria-label="Vorige pagina">←</button>
+        <label class="sr-only" for="page-input">Paginanummer</label>
+        <input id="page-input" class="page-input" type="text" inputmode="numeric" autocomplete="off" value="1">
+        <span id="page-total" aria-hidden="true">/ –</span>
+        <button id="next" type="button" aria-label="Volgende pagina">→</button>
+        <label class="sr-only" for="chapter-select">Hoofdstuk</label>
+        <select id="chapter-select" class="chapter-select"></select>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" class="tool" data-tool="hand" aria-pressed="true">Hand</button>
+        <button type="button" class="tool" data-tool="pen" aria-pressed="false">Pen</button>
+        <button type="button" class="tool" data-tool="highlighter" aria-pressed="false">Markeerstift</button>
+        <button type="button" class="tool" data-tool="eraser" aria-pressed="false">Gum</button>
+        <span id="swatches" class="group" role="group" aria-label="Penkleur"></span>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="undo" type="button" disabled>Ongedaan</button>
+        <button id="redo" type="button" disabled>Opnieuw</button>
+        <button id="clear" type="button" disabled>Wis blad</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="zoom-out" type="button" aria-label="Uitzoomen">−</button>
+        <button id="zoom-fit" type="button" aria-label="Passend maken">Passend</button>
+        <button id="zoom-in" type="button" aria-label="Inzoomen">+</button>
+      </div>
+      <div class="book-body">
+        <nav id="thumbs" class="thumbs" aria-label="Paginaoverzicht"></nav>
+        <div id="stage" class="stage">
+          <div id="paper" class="paper" role="img" aria-label="Syllabuspagina">
+            <canvas id="pdf-canvas" aria-hidden="true"></canvas>
+            <canvas id="ink-canvas" class="ink-canvas" aria-hidden="true"></canvas>
+            <div id="link-layer" class="link-layer"></div>
+            <div id="paper-loading" class="paper-loading" data-visible="true" role="status" aria-live="polite"><div><span class="dots" aria-hidden="true"><span></span><span></span><span></span></span> <span id="loading-text">Syllabus laden…</span></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="splitter" class="splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Verdeling tussen boek en oefening" aria-valuemin="30" aria-valuemax="80" aria-valuenow="58"></div>
+    <section class="side-pane" aria-labelledby="side-title">
+      <div class="side-head"><h2 id="side-title">Oefening</h2><span id="side-links" class="group"></span><a id="side-open" href="#" target="_blank" rel="noopener" hidden>Open in nieuw tabblad</a></div>
+      <iframe id="side-frame" class="side-frame" title="Oefening bij deze pagina" src="about:blank" hidden></iframe>
+      <p id="side-empty" class="side-empty">Er is geen oefening gekoppeld aan deze pagina.</p>
+    </section>
+  </main>
+  <p id="announce" class="sr-only" aria-live="polite"></p>
+
+  <dialog id="class-dialog" aria-labelledby="class-dialog-title">
+    <form id="class-form" method="dialog">
+      <h2 id="class-dialog-title">Nieuwe klas</h2>
+      <label for="class-name">Naam van de klas</label>
+      <input id="class-name" type="text" maxlength="60" required autocomplete="off">
+      <div class="dialog-actions"><button type="button" id="class-cancel">Annuleer</button><button class="primary" type="submit">Maak klas</button></div>
+    </form>
+  </dialog>
+  <dialog id="file-dialog" aria-labelledby="file-dialog-title">
+    <h2 id="file-dialog-title">Open het bordboek via een webadres</h2>
+    <p>Het bordboek werkt niet als bestand (file://). Open het via een lokale webserver of via het online adres.</p>
+    <ol><li>Open een terminal in deze map.</li><li>Voer uit: <code>python -m http.server 8000</code></li><li>Ga naar <code>http://localhost:8000/teacher.html</code></li></ol>
+    <div class="dialog-actions"><a id="online-link" href="#" hidden>Open online bordboek</a></div>
+  </dialog>
+
+  <script type="module">
+    // ===== Configure your bordboek here =====
+    const CONFIG = Object.freeze({
+      title: 'Bordboek',
+      courseId: 'mijn-cursus',                 // stable, lower-case; never change after first use
+      revisionId: 'syllabus-0000-00-00-r1',    // change when the syllabus PDF changes
+      pdfUrl: 'syllabus/syllabus.pdf',
+      expectedPageCount: 0,                    // 0 = do not check
+      pdfSha256: '',                           // optional: hex SHA-256 of the PDF; a mismatch disables ink and links
+      pdfjsUrl: './vendor/pdfjs/pdf.min.mjs',
+      pdfjsWorkerUrl: './vendor/pdfjs/pdf.worker.min.mjs',
+      onlineUrl: '',                           // shown when the file is opened as file://
+      startPage: 1,
+      sections: [                              // reviewed table of contents: { from, to, title }
+        { from: 1, to: 1, title: 'Voorblad' }
+      ],
+      links: [                                 // optional: { page, label, url, rect?: { x, y, width, height } in page fractions }
+      ],
+      penColours: ['#160033', '#5200ff', '#d0021b', '#008a5e'],
+      highlighterColour: '#fff200',
+      storagePrefix: 'aik_bordboek'
+    });
+    // ===== End of configuration =====
+
+    const SCHEMA_VERSION = 1;
+    const BACKUP_FORMAT = 'aik-bordboek-backup-v1';
+    const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 3, 4];
+    const MAX_PDF_PIXELS = 16_000_000;
+    const MAX_INK_PIXELS = 12_000_000;
+    const PEN_WIDTH = 3 / 1059;
+    const LIMITS = { commands: 2048, pagePoints: 131072, strokePoints: 8192 };
+    const PALM_GUARD_MS = 700;
+    const ID_PATTERN = /^[a-z0-9][a-z0-9-]{2,79}$/;
+    const $ = (id) => document.getElementById(id);
+
+    if (location.protocol === 'file:') {
+      if (CONFIG.onlineUrl) { $('online-link').href = CONFIG.onlineUrl; $('online-link').hidden = false; }
+      $('file-dialog').addEventListener('cancel', (event) => event.preventDefault());
+      $('file-dialog').showModal();
+      $('loading-text').textContent = 'Open dit bestand via een webadres.';
+      throw new Error('file:// is not supported');
+    }
+
+    // ---------- small helpers ----------
+    const newId = (prefix) => `${prefix}-${crypto.getRandomValues(new Uint32Array(3)).reduce((s, n) => s + n.toString(36), '')}`.toLowerCase().slice(0, 40);
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const now = () => new Date().toISOString();
+    const announce = (text) => { $('announce').textContent = ''; requestAnimationFrame(() => { $('announce').textContent = text; }); };
+    const typingTarget = (el) => el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'IFRAME'].includes(el.tagName) || el.closest('dialog'));
+    const canonical = (value) => Array.isArray(value) ? `[${value.map(canonical).join(',')}]`
+      : value && typeof value === 'object' ? `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`
+      : JSON.stringify(value);
+
+    // SHA-256: Web Crypto in secure contexts, a small fallback elsewhere (for example http://<school-ip>).
+    async function sha256Hex(bytes) {
+      if (crypto.subtle) {
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      }
+      const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+      const H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+      const data = new Uint8Array(bytes), length = data.length, padded = new Uint8Array(((length + 9 + 63) >> 6) << 6);
+      padded.set(data); padded[length] = 0x80;
+      const view = new DataView(padded.buffer); view.setUint32(padded.length - 4, length * 8 >>> 0); view.setUint32(padded.length - 8, Math.floor(length / 0x20000000));
+      const W = new Uint32Array(64), rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let offset = 0; offset < padded.length; offset += 64) {
+        for (let i = 0; i < 16; i++) W[i] = view.getUint32(offset + i * 4);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3), s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+        }
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let i = 0; i < 64; i++) {
+          const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+          const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+          h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+        }
+        H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+      }
+      return [...H].map((n) => n.toString(16).padStart(8, '0')).join('');
+    }
+    const sha256Text = (text) => sha256Hex(new TextEncoder().encode(text));
+
+    // ---------- storage (IndexedDB) ----------
+    const DB_NAME = `${CONFIG.storagePrefix}_${CONFIG.courseId}_v${SCHEMA_VERSION}`;
+    const STORES = ['classes', 'sessions', 'annotations', 'meta'];
+    let db = null;
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => { for (const name of STORES) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: 'key' }); };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    const sessionKey = (classId) => `${CONFIG.revisionId}|${classId}`;
+    const pageKey = (classId, page) => `${CONFIG.revisionId}|${classId}|${page}`;
+    function readAll(store) {
+      return new Promise((resolve, reject) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    }
+    function readOne(store, key) {
+      return new Promise((resolve, reject) => { const r = db.transaction(store).objectStore(store).get(key); r.onsuccess = () => resolve(r.result || null); r.onerror = () => reject(r.error); });
+    }
+    function readRange(store, prefix) {
+      return new Promise((resolve, reject) => { const r = db.transaction(store).objectStore(store).getAll(IDBKeyRange.bound(prefix, prefix + '￿')); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
+    }
+    // A write succeeds only when the transaction completes.
+    function writeBundle(records) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORES, 'readwrite');
+        for (const [store, value] of records) tx.objectStore(store).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('Opslaan mislukt'));
+        tx.onabort = () => reject(tx.error || new Error('Opslaan afgebroken'));
+      });
+    }
+
+    // ---------- state ----------
+    const state = {
+      pdf: null, pageCount: 0, sourceOk: true, classes: [], classId: null,
+      page: 1, zoom: 'fit', view: 'book', split: 58, tool: 'hand', colour: CONFIG.penColours[0],
+      pages: new Map(), dirtyPages: new Set(), sessionDirty: false, saving: false, failed: false,
+      renderTask: null, renderGeneration: 0, fitScale: 1, cssWidth: 0, cssHeight: 0, pageAspect: 1.414
+    };
+    const dirty = () => state.dirtyPages.size > 0; // unsaved ink; view state is remembered quietly
+    const pageRecord = (page = state.page) => {
+      if (!state.pages.has(page)) state.pages.set(page, { commands: [], cursor: 0, updatedAt: null });
+      return state.pages.get(page);
+    };
+
+    function setStatus(kind, text) { const s = $('save-status'); s.dataset.state = kind; s.textContent = text; }
+    function markDirty(page) {
+      state.dirtyPages.add(page);
+      if (!state.saving) setStatus('dirty', 'Niet opgeslagen');
+    }
+    const sessionRecord = (classId, time) => ({ key: sessionKey(classId), classId, revisionId: CONFIG.revisionId, page: state.page, zoom: state.zoom, view: state.view, split: state.split, updatedAt: time });
+    let sessionTimer = 0;
+    function touchSession() {
+      state.sessionDirty = true; clearTimeout(sessionTimer);
+      sessionTimer = setTimeout(async () => {
+        if (!db || !state.classId || state.saving) return;
+        try { await writeBundle([['sessions', sessionRecord(state.classId, now())], ['meta', { key: 'activeClass', value: state.classId }]]); state.sessionDirty = false; }
+        catch (error) { console.warn('Weergave niet onthouden', error); }
+      }, 400);
+    }
+    window.addEventListener('beforeunload', (event) => { if (dirty()) { event.preventDefault(); event.returnValue = ''; } });
+
+    async function commit() {
+      if (!state.classId) return true;
+      if (state.saving) return false;
+      state.saving = true; setStatus('saving', 'Opslaan…');
+      const time = now(), cls = state.classes.find((c) => c.id === state.classId);
+      const records = [
+        ['classes', { ...cls, key: cls.id, updatedAt: time }],
+        ['sessions', sessionRecord(cls.id, time)],
+        ['meta', { key: 'activeClass', value: cls.id }],
+        ['meta', { key: 'schemaVersion', value: SCHEMA_VERSION }]
+      ];
+      const pages = [...state.dirtyPages];
+      for (const page of pages) {
+        const record = pageRecord(page);
+        records.push(['annotations', { key: pageKey(cls.id, page), schemaVersion: SCHEMA_VERSION, recordVersion: 1, courseId: CONFIG.courseId, revisionId: CONFIG.revisionId, classId: cls.id, page, commands: record.commands, historyCursor: record.cursor, updatedAt: time }]);
+      }
+      try {
+        await writeBundle(records);
+        cls.updatedAt = time; pages.forEach((p) => state.dirtyPages.delete(p)); state.sessionDirty = false; state.failed = false;
+        setStatus('saved', `Opgeslagen om ${new Date(time).toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}`);
+        return true;
+      } catch (error) {
+        console.error(error); state.failed = true;
+        setStatus('failed', 'Opslaan mislukt — probeer opnieuw of exporteer');
+        announce('Opslaan is mislukt. Je aantekeningen staan nog op het scherm. Probeer opnieuw of exporteer een back-up.');
+        return false;
+      } finally { state.saving = false; }
+    }
+    // Destructive transitions save first; on failure the teacher stays where they are.
+    async function saveBeforeLeaving() { return !dirty() || commit(); }
+
+    // ---------- PDF ----------
+    const pdfCanvas = $('pdf-canvas'), pdfCtx = pdfCanvas.getContext('2d', { alpha: false });
+    const inkCanvas = $('ink-canvas'), inkCtx = inkCanvas.getContext('2d');
+    const stage = $('stage'), paper = $('paper');
+    let pdfjsLib = null;
+
+    async function loadPdf() {
+      pdfjsLib = await import(CONFIG.pdfjsUrl);
+      pdfjsLib.GlobalWorkerOptions.workerSrc = CONFIG.pdfjsWorkerUrl;
+      const response = await fetch(CONFIG.pdfUrl, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`De syllabus kon niet geladen worden (${response.status}).`);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const problems = [];
+      if (CONFIG.pdfSha256) {
+        const actual = await sha256Hex(bytes);
+        if (actual !== CONFIG.pdfSha256.toLowerCase()) problems.push('de syllabus verschilt van de ingestelde versie (andere SHA-256)');
+      }
+      state.pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+      state.pageCount = state.pdf.numPages;
+      if (CONFIG.expectedPageCount && state.pageCount !== CONFIG.expectedPageCount) problems.push(`de syllabus heeft ${state.pageCount} pagina's in plaats van ${CONFIG.expectedPageCount}`);
+      const first = await state.pdf.getPage(1), vp = first.getViewport({ scale: 1 });
+      state.pageAspect = vp.height / vp.width;
+      if (problems.length) {
+        state.sourceOk = false;
+        showBanner(`Versiefout: ${problems.join(' en ')}. Pennen en koppelingen zijn uitgeschakeld zodat oude aantekeningen niet op een verkeerde pagina belanden. Pas CONFIG aan of gebruik de juiste syllabus.`);
+      }
+    }
+    function showBanner(text) { $('banner').textContent = text; $('banner').dataset.visible = 'true'; }
+
+    function layoutPaper() {
+      const availableW = Math.max(200, stage.clientWidth - 32), availableH = Math.max(200, stage.clientHeight - 32);
+      const fitW = Math.min(availableW, availableH / state.pageAspect);
+      const scale = state.zoom === 'fit' ? 1 : state.zoom;
+      state.cssWidth = Math.round(fitW * scale); state.cssHeight = Math.round(state.cssWidth * state.pageAspect);
+      paper.style.width = `${state.cssWidth}px`; paper.style.height = `${state.cssHeight}px`;
+      $('zoom-fit').textContent = state.zoom === 'fit' ? 'Passend' : `${Math.round(scale * 100)}%`;
+    }
+
+    async function renderPage() {
+      if (!state.pdf) return;
+      layoutPaper();
+      const generation = ++state.renderGeneration;
+      if (state.renderTask) { state.renderTask.cancel(); state.renderTask = null; }
+      $('paper-loading').dataset.visible = 'true'; $('loading-text').textContent = `Pagina ${state.page} laden…`;
+      paper.setAttribute('aria-busy', 'true');
+      try {
+        const page = await state.pdf.getPage(state.page);
+        if (generation !== state.renderGeneration) return;
+        const base = page.getViewport({ scale: 1 });
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        let scale = (state.cssWidth / base.width) * dpr;
+        scale = Math.min(scale, Math.sqrt(MAX_PDF_PIXELS / (base.width * base.height)));
+        const viewport = page.getViewport({ scale });
+        pdfCanvas.width = Math.floor(viewport.width); pdfCanvas.height = Math.floor(viewport.height);
+        state.renderTask = page.render({ canvasContext: pdfCtx, viewport });
+        await state.renderTask.promise;
+        state.renderTask = null;
+        if (generation !== state.renderGeneration) return;
+        $('paper-loading').dataset.visible = 'false'; paper.removeAttribute('aria-busy');
+      } catch (error) {
+        if (error && error.name === 'RenderingCancelledException') return;
+        console.error(error); $('loading-text').textContent = 'Deze pagina kon niet getoond worden.';
+      }
+      sizeInk(); renderInk(); renderLinks();
+    }
+
+    // ---------- ink ----------
+    let committed = document.createElement('canvas');
+    function sizeInk() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      let w = state.cssWidth * dpr, h = state.cssHeight * dpr;
+      const factor = Math.min(1, Math.sqrt(MAX_INK_PIXELS / (w * h)));
+      w = Math.floor(w * factor); h = Math.floor(h * factor);
+      inkCanvas.width = w; inkCanvas.height = h; committed.width = w; committed.height = h;
+    }
+    function strokePath(ctx, command) {
+      const w = ctx.canvas.width, h = ctx.canvas.height, pts = command.points;
+      ctx.save();
+      ctx.lineCap = command.tool === 'highlighter' ? 'butt' : 'round'; ctx.lineJoin = 'round';
+      ctx.lineWidth = command.width * w;
+      ctx.globalCompositeOperation = command.tool === 'eraser' ? 'destination-out' : command.tool === 'highlighter' ? 'multiply' : 'source-over';
+      ctx.globalAlpha = command.tool === 'highlighter' ? 0.45 : 1;
+      ctx.strokeStyle = command.tool === 'eraser' ? '#000' : command.color;
+      ctx.beginPath(); ctx.moveTo(pts[0].x * w, pts[0].y * h);
+      if (pts.length === 1) ctx.lineTo(pts[0].x * w + 0.01, pts[0].y * h);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * w, pts[i].y * h);
+      ctx.stroke(); ctx.restore();
+    }
+    function renderCommitted() {
+      const ctx = committed.getContext('2d');
+      ctx.clearRect(0, 0, committed.width, committed.height);
+      const record = pageRecord();
+      for (const command of record.commands.slice(0, record.cursor)) {
+        if (command.kind === 'clear') ctx.clearRect(0, 0, committed.width, committed.height);
+        else strokePath(ctx, command);
+      }
+    }
+    function drawInk(live) {
+      inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+      inkCtx.drawImage(committed, 0, 0);
+      if (live && live.points.length) strokePath(inkCtx, live);
+    }
+    function renderInk() { renderCommitted(); drawInk(null); updateInkButtons(); }
+    function updateInkButtons() {
+      const record = pageRecord(), editable = state.sourceOk && !!state.classId;
+      $('undo').disabled = !editable || record.cursor === 0;
+      $('redo').disabled = !editable || record.cursor >= record.commands.length;
+      let visible = false;
+      for (const c of record.commands.slice(0, record.cursor)) visible = c.kind === 'clear' ? false : visible || c.tool !== 'eraser';
+      $('clear').disabled = !editable || !visible;
+    }
+    function pushCommand(command) {
+      const record = pageRecord();
+      record.commands = record.commands.slice(0, record.cursor); // appending after undo drops the redo tail
+      if (record.commands.length >= LIMITS.commands) { announce('Deze pagina heeft het maximum aantal aantekeningen bereikt. Wis het blad of ga verder op een andere pagina.'); return; }
+      record.commands.push(command); record.cursor = record.commands.length; record.updatedAt = now();
+      markDirty(state.page); renderInk();
+    }
+    function undo() { const r = pageRecord(); if (r.cursor > 0) { r.cursor--; markDirty(state.page); renderInk(); } }
+    function redo() { const r = pageRecord(); if (r.cursor < r.commands.length) { r.cursor++; markDirty(state.page); renderInk(); } }
+    function clearPage() { pushCommand({ kind: 'clear', id: newId('clear'), createdAt: now() }); announce('Blad gewist. Ongedaan maken zet de aantekeningen terug.'); }
+
+    let stroke = null, pan = null, lastPen = -Infinity;
+    function pagePoint(event) {
+      const rect = inkCanvas.getBoundingClientRect();
+      return { x: clamp((event.clientX - rect.left) / rect.width, 0, 1), y: clamp((event.clientY - rect.top) / rect.height, 0, 1) };
+    }
+    inkCanvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'pen') lastPen = performance.now();
+      if (event.pointerType === 'touch') {
+        // Palm rejection: ignore touch while a pen is drawing or was just used; otherwise one finger pans.
+        if ((stroke && stroke.pointerType === 'pen') || performance.now() - lastPen < PALM_GUARD_MS) { event.preventDefault(); return; }
+        if (!stroke) pan = { id: event.pointerId, x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+        return;
+      }
+      if (event.button !== 0 || stroke || !state.sourceOk || !state.classId) return;
+      event.preventDefault();
+      const tool = state.tool;
+      stroke = { pointerId: event.pointerId, pointerType: event.pointerType, command: {
+        kind: 'stroke', id: newId('stroke'), tool, color: tool === 'highlighter' ? CONFIG.highlighterColour : tool === 'eraser' ? '#000000' : state.colour,
+        width: PEN_WIDTH * (tool === 'highlighter' ? 6 : tool === 'eraser' ? 5 : 1), points: [pagePoint(event)], createdAt: now() } };
+      try { inkCanvas.setPointerCapture(event.pointerId); } catch (_) {}
+      drawInk(stroke.command);
+    });
+    inkCanvas.addEventListener('pointermove', (event) => {
+      if (pan && event.pointerId === pan.id) { stage.scrollLeft = pan.left - (event.clientX - pan.x); stage.scrollTop = pan.top - (event.clientY - pan.y); return; }
+      if (!stroke || event.pointerId !== stroke.pointerId) return;
+      if (event.pointerType === 'pen') lastPen = performance.now();
+      const events = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
+      for (const e of (events.length ? events : [event])) {
+        if (stroke.command.points.length >= LIMITS.strokePoints) break;
+        stroke.command.points.push(pagePoint(e));
+      }
+      drawInk(stroke.command);
+    });
+    function endStroke(event, keep) {
+      if (pan && event.pointerId === pan.id) { pan = null; return; }
+      if (!stroke || event.pointerId !== stroke.pointerId) return;
+      const command = stroke.command; stroke = null;
+      try { inkCanvas.releasePointerCapture(event.pointerId); } catch (_) {}
+      const record = pageRecord(), total = record.commands.slice(0, record.cursor).reduce((n, c) => n + (c.points ? c.points.length : 0), 0);
+      if (keep && total + command.points.length <= LIMITS.pagePoints) pushCommand(command); else drawInk(null);
+    }
+    inkCanvas.addEventListener('pointerup', (event) => endStroke(event, true));
+    inkCanvas.addEventListener('pointercancel', (event) => endStroke(event, false));   // cancelled strokes roll back
+    inkCanvas.addEventListener('lostpointercapture', (event) => { if (stroke && event.pointerId === stroke.pointerId) endStroke(event, true); });
+
+    // Hand tool: drag with mouse or pen to pan; touch scrolls natively.
+    stage.addEventListener('pointerdown', (event) => {
+      if (state.tool !== 'hand' || event.pointerType === 'touch' || event.button !== 0 || event.target.closest('button')) return;
+      pan = { id: event.pointerId, x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop, hand: true };
+      stage.dataset.panning = 'true'; stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener('pointermove', (event) => { if (pan && pan.hand && event.pointerId === pan.id) { stage.scrollLeft = pan.left - (event.clientX - pan.x); stage.scrollTop = pan.top - (event.clientY - pan.y); } });
+    const endHandPan = (event) => { if (pan && pan.hand && event.pointerId === pan.id) { pan = null; stage.dataset.panning = 'false'; } };
+    stage.addEventListener('pointerup', endHandPan); stage.addEventListener('pointercancel', endHandPan);
+
+    function setTool(tool) {
+      if (stroke) return;
+      state.tool = tool;
+      const ink = tool !== 'hand' && state.sourceOk && !!state.classId;
+      inkCanvas.dataset.active = String(ink); paper.classList.toggle('ink-active', ink);
+      document.querySelectorAll('.tool').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+      $('swatches').hidden = tool !== 'pen';
+    }
+
+    // ---------- links and split view ----------
+    const linksFor = (page) => state.sourceOk ? CONFIG.links.filter((l) => l.page === page) : [];
+    function renderLinks() {
+      const layer = $('link-layer'); layer.replaceChildren();
+      for (const link of linksFor(state.page)) {
+        if (!link.rect) continue;
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'link-button'; button.textContent = `▶ ${link.label}`;
+        button.style.left = `${clamp(link.rect.x + link.rect.width, 0, 0.85) * 100}%`;
+        button.style.top = `${clamp(link.rect.y + link.rect.height / 2, 0.03, 0.97) * 100}%`;
+        button.style.marginLeft = '8px';
+        button.addEventListener('click', () => openLink(link));
+        layer.append(button);
+      }
+      renderSide();
+    }
+    let selectedLink = null;
+    function openLink(link) { selectedLink = link; setView('split'); renderSide(); }
+    function renderSide() {
+      const links = linksFor(state.page), frame = $('side-frame'), list = $('side-links');
+      if (!links.includes(selectedLink)) selectedLink = links[0] || null;
+      list.replaceChildren();
+      if (links.length > 1) for (const link of links) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = link.label;
+        b.setAttribute('aria-pressed', String(link === selectedLink)); b.addEventListener('click', () => { selectedLink = link; renderSide(); });
+        list.append(b);
+      }
+      $('side-title').textContent = selectedLink ? selectedLink.label : 'Oefening';
+      $('side-empty').hidden = !!selectedLink; frame.hidden = !selectedLink; $('side-open').hidden = !selectedLink;
+      if (!selectedLink || state.view !== 'split') return;
+      const url = new URL(selectedLink.url, location.href).href;
+      if (frame.dataset.url !== url) { frame.src = url; frame.dataset.url = url; }
+      $('side-open').href = url;
+    }
+    function setView(view) {
+      state.view = view; $('workspace').dataset.view = view; $('view-select').value = view;
+      touchSession(); renderSide(); requestAnimationFrame(() => renderPage());
+    }
+    function setSplit(value) {
+      state.split = clamp(Math.round(value), 30, 80);
+      document.documentElement.style.setProperty('--split', `${state.split}%`);
+      $('splitter').setAttribute('aria-valuenow', String(state.split));
+    }
+    const splitter = $('splitter');
+    splitter.addEventListener('pointerdown', (event) => {
+      splitter.setPointerCapture(event.pointerId);
+      const move = (e) => { const r = $('workspace').getBoundingClientRect(); setSplit(((e.clientX - r.left) / r.width) * 100); };
+      const up = () => { splitter.removeEventListener('pointermove', move); splitter.removeEventListener('pointerup', up); splitter.removeEventListener('pointercancel', up); touchSession(); renderPage(); };
+      splitter.addEventListener('pointermove', move); splitter.addEventListener('pointerup', up); splitter.addEventListener('pointercancel', up);
+    });
+    splitter.addEventListener('keydown', (event) => {
+      const delta = { ArrowLeft: -5, ArrowRight: 5, Home: -100, End: 100 }[event.key];
+      if (delta === undefined) return;
+      event.preventDefault(); setSplit(state.split + delta); touchSession(); renderPage();
+    });
+
+    // ---------- navigation ----------
+    async function goToPage(target, { force = false } = {}) {
+      const page = clamp(Number(target) || 1, 1, state.pageCount || 1);
+      if (page === state.page && !force) { $('page-input').value = String(page); return; }
+      if (stroke) return;
+      if (!(await saveBeforeLeaving())) { $('page-input').value = String(state.page); return; }
+      state.page = page; touchSession();
+      await ensurePageLoaded(page);
+      updateNav(); await renderPage();
+      announce(`Pagina ${page} van ${state.pageCount}${sectionFor(page) ? ', ' + sectionFor(page).title : ''}`);
+    }
+    const sectionFor = (page) => CONFIG.sections.find((s) => page >= s.from && page <= s.to) || null;
+    function updateNav() {
+      $('page-input').value = String(state.page); $('page-total').textContent = `/ ${state.pageCount}`;
+      $('prev').disabled = state.page <= 1; $('next').disabled = state.page >= state.pageCount;
+      const section = sectionFor(state.page); $('chapter-select').value = section ? String(section.from) : '';
+      paper.setAttribute('aria-label', `Syllabuspagina ${state.page} van ${state.pageCount}${section ? ' – ' + section.title : ''}`);
+      document.querySelectorAll('.thumb').forEach((t) => { if (Number(t.dataset.page) === state.page) { t.setAttribute('aria-current', 'page'); t.scrollIntoView({ block: 'nearest' }); } else t.removeAttribute('aria-current'); });
+    }
+    async function ensurePageLoaded(page) {
+      if (state.pages.has(page) || !state.classId) return;
+      const stored = await readOne('annotations', pageKey(state.classId, page));
+      state.pages.set(page, stored ? { commands: stored.commands, cursor: stored.historyCursor, updatedAt: stored.updatedAt } : { commands: [], cursor: 0, updatedAt: null });
+    }
+    function buildChapters() {
+      const select = $('chapter-select'); select.replaceChildren();
+      const none = document.createElement('option'); none.value = ''; none.textContent = 'Hoofdstuk…'; none.disabled = true; select.append(none);
+      for (const s of CONFIG.sections) { const o = document.createElement('option'); o.value = String(s.from); o.textContent = `${s.title} (p. ${s.from})`; select.append(o); }
+    }
+    function buildThumbs() {
+      const nav = $('thumbs'); nav.replaceChildren();
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); renderThumb(entry.target); }
+      }, { root: nav, rootMargin: '300px' });
+      for (let page = 1; page <= state.pageCount; page++) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'thumb'; b.dataset.page = String(page);
+        b.setAttribute('aria-label', `Pagina ${page}`);
+        const c = document.createElement('canvas'); c.width = 108; c.height = Math.round(108 * state.pageAspect);
+        const s = document.createElement('span'); s.textContent = String(page); s.setAttribute('aria-hidden', 'true');
+        b.append(c, s); b.addEventListener('click', () => goToPage(page)); nav.append(b); observer.observe(b);
+      }
+    }
+    async function renderThumb(button) {
+      try {
+        const page = await state.pdf.getPage(Number(button.dataset.page)), canvas = button.querySelector('canvas');
+        const viewport = page.getViewport({ scale: (canvas.width * 1.5) / page.getViewport({ scale: 1 }).width });
+        canvas.width = Math.floor(viewport.width); canvas.height = Math.floor(viewport.height);
+        await page.render({ canvasContext: canvas.getContext('2d', { alpha: false }), viewport }).promise;
+      } catch (error) { console.warn(error); }
+    }
+    function zoom(direction) {
+      const current = state.zoom === 'fit' ? 1 : state.zoom;
+      const index = ZOOM_STEPS.findIndex((z) => z >= current - 1e-6);
+      const next = direction > 0 ? ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, (ZOOM_STEPS[index] > current + 1e-6 ? index : index + 1))]
+        : ZOOM_STEPS[Math.max(0, index - 1)];
+      setZoom(next);
+    }
+    function setZoom(value) {
+      // Keep the visual centre while zooming.
+      const cx = (stage.scrollLeft + stage.clientWidth / 2) / Math.max(1, stage.scrollWidth), cy = (stage.scrollTop + stage.clientHeight / 2) / Math.max(1, stage.scrollHeight);
+      state.zoom = value === 1 ? 'fit' : value; touchSession();
+      renderPage().then(() => { stage.scrollLeft = cx * stage.scrollWidth - stage.clientWidth / 2; stage.scrollTop = cy * stage.scrollHeight - stage.clientHeight / 2; });
+    }
+
+    // ---------- classes ----------
+    function buildClassSelect() {
+      const select = $('class-select'); select.replaceChildren();
+      for (const c of [...state.classes].sort((a, b) => a.name.localeCompare(b.name, 'nl'))) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; select.append(o); }
+      select.value = state.classId || '';
+    }
+    async function activateClass(classId) {
+      const session = await readOne('sessions', sessionKey(classId));
+      clearTimeout(sessionTimer); state.classId = classId; state.pages = new Map(); state.dirtyPages.clear(); state.sessionDirty = false;
+      state.page = clamp(session ? session.page : CONFIG.startPage, 1, state.pageCount);
+      state.zoom = session && (session.zoom === 'fit' || ZOOM_STEPS.includes(session.zoom)) ? session.zoom : 'fit';
+      setSplit(session ? session.split : 58);
+      state.view = session && session.view === 'split' ? 'split' : 'book';
+      $('workspace').dataset.view = state.view; $('view-select').value = state.view;
+      await ensurePageLoaded(state.page);
+      buildClassSelect(); setTool(state.tool); updateNav(); await renderPage();
+      setStatus('idle', '');
+    }
+    async function switchClass(classId) {
+      if (classId === state.classId) return;
+      if (stroke || !(await saveBeforeLeaving())) { $('class-select').value = state.classId; return; }
+      await activateClass(classId);
+      try { await writeBundle([['meta', { key: 'activeClass', value: classId }]]); } catch (_) {}
+      announce(`Geopend: ${state.classes.find((c) => c.id === classId).name}.`);
+    }
+    function uniqueName(name) {
+      const names = new Set(state.classes.map((c) => c.name.toLocaleLowerCase('nl')));
+      let candidate = name, n = 2;
+      if (names.has(candidate.toLocaleLowerCase('nl'))) { candidate = `${name} (import)`; while (names.has(candidate.toLocaleLowerCase('nl'))) candidate = `${name} (import ${n++})`; }
+      return candidate;
+    }
+    async function createClass(name) {
+      if (!(await saveBeforeLeaving())) return;
+      const time = now(), cls = { key: '', id: newId('klas'), name: uniqueName(name.trim()), createdAt: time, updatedAt: time };
+      cls.key = cls.id;
+      try { await writeBundle([['classes', cls], ['meta', { key: 'activeClass', value: cls.id }]]); }
+      catch (error) { console.error(error); setStatus('failed', 'Klas aanmaken mislukt'); return; }
+      state.classes.push(cls); await activateClass(cls.id); announce(`Nieuwe klas aangemaakt: ${cls.name}.`);
+    }
+
+    // ---------- backup ----------
+    async function exportClass() {
+      const cls = state.classes.find((c) => c.id === state.classId); if (!cls) return;
+      const stored = await readRange('annotations', `${CONFIG.revisionId}|${cls.id}|`).catch(() => []);
+      const byPage = new Map(stored.map((r) => [r.page, { page: r.page, commands: r.commands, historyCursor: r.historyCursor, updatedAt: r.updatedAt }]));
+      for (const [page, r] of state.pages) byPage.set(page, { page, commands: r.commands, historyCursor: r.cursor, updatedAt: r.updatedAt || now() }); // memory wins: export works after a failed save
+      const annotations = [...byPage.values()].filter((a) => a.commands.length).sort((a, b) => a.page - b.page);
+      const classRecord = { id: cls.id, name: cls.name, createdAt: cls.createdAt };
+      const session = { page: state.page, zoom: state.zoom, view: state.view, split: state.split };
+      const backup = { format: BACKUP_FORMAT, schemaVersion: SCHEMA_VERSION, courseId: CONFIG.courseId, revisionId: CONFIG.revisionId, exportedAt: now(),
+        class: classRecord, session, annotations,
+        checksums: { class: await sha256Text(canonical(classRecord)), session: await sha256Text(canonical(session)), annotations: await Promise.all(annotations.map((a) => sha256Text(canonical(a)))) } };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `bordboek-${CONFIG.courseId}-${cls.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      announce(`Back-up van ${cls.name} gedownload.`);
+    }
+    const exactKeys = (obj, keys) => obj && typeof obj === 'object' && !Array.isArray(obj) && Object.getPrototypeOf(obj) === Object.prototype && Object.keys(obj).sort().join() === [...keys].sort().join();
+    const isTime = (v) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+    function validCommands(commands, cursor) {
+      if (!Array.isArray(commands) || commands.length > LIMITS.commands || !Number.isInteger(cursor) || cursor < 0 || cursor > commands.length) return false;
+      const ids = new Set(); let points = 0;
+      for (const c of commands) {
+        if (!c || !ID_PATTERN.test(c.id) || ids.has(c.id) || !isTime(c.createdAt)) return false;
+        ids.add(c.id);
+        if (c.kind === 'clear') { if (!exactKeys(c, ['kind', 'id', 'createdAt'])) return false; continue; }
+        if (c.kind !== 'stroke' || !exactKeys(c, ['kind', 'id', 'tool', 'color', 'width', 'points', 'createdAt'])) return false;
+        if (!['pen', 'highlighter', 'eraser'].includes(c.tool) || !/^#[0-9a-f]{6}$/.test(c.color) || !(c.width >= 0.0005 && c.width <= 0.05)) return false;
+        if (!Array.isArray(c.points) || c.points.length < 1 || c.points.length > LIMITS.strokePoints) return false;
+        for (const p of c.points) if (!exactKeys(p, ['x', 'y']) || !Number.isFinite(p.x) || !Number.isFinite(p.y) || p.x < 0 || p.x > 1 || p.y < 0 || p.y > 1) return false;
+        points += c.points.length;
+      }
+      return points <= LIMITS.pagePoints;
+    }
+    async function importBackup(file) {
+      const fail = (reason) => { announce(`Import geweigerd: ${reason}. Er is niets gewijzigd.`); setStatus('failed', `Import geweigerd: ${reason}`); };
+      let backup;
+      try { backup = JSON.parse(await file.text()); } catch (_) { return fail('dit is geen geldig back-upbestand'); }
+      if (!exactKeys(backup, ['format', 'schemaVersion', 'courseId', 'revisionId', 'exportedAt', 'class', 'session', 'annotations', 'checksums'])
+          || backup.format !== BACKUP_FORMAT || backup.schemaVersion !== SCHEMA_VERSION || !isTime(backup.exportedAt)) return fail('onbekend of onvolledig formaat');
+      if (backup.courseId !== CONFIG.courseId || backup.revisionId !== CONFIG.revisionId) return fail('de back-up hoort bij een andere cursus of syllabusversie');
+      const { class: cls, session, annotations, checksums } = backup;
+      if (!exactKeys(cls, ['id', 'name', 'createdAt']) || typeof cls.name !== 'string' || !cls.name.trim() || cls.name.length > 60 || !isTime(cls.createdAt)) return fail('de klasgegevens zijn ongeldig');
+      if (!exactKeys(session, ['page', 'zoom', 'view', 'split']) || !Number.isInteger(session.page) || session.page < 1 || session.page > state.pageCount
+          || !(session.zoom === 'fit' || ZOOM_STEPS.includes(session.zoom)) || !['book', 'split'].includes(session.view) || !(session.split >= 30 && session.split <= 80)) return fail('de sessiegegevens zijn ongeldig');
+      if (!Array.isArray(annotations) || annotations.length > state.pageCount || !exactKeys(checksums, ['class', 'session', 'annotations'])
+          || !Array.isArray(checksums.annotations) || checksums.annotations.length !== annotations.length) return fail('de aantekeningen zijn ongeldig');
+      const pages = new Set();
+      for (const a of annotations) {
+        if (!exactKeys(a, ['page', 'commands', 'historyCursor', 'updatedAt']) || !Number.isInteger(a.page) || a.page < 1 || a.page > state.pageCount
+            || pages.has(a.page) || !isTime(a.updatedAt) || !validCommands(a.commands, a.historyCursor)) return fail(`de aantekeningen op pagina ${a && a.page} zijn ongeldig`);
+        pages.add(a.page);
+      }
+      if (checksums.class !== await sha256Text(canonical(cls)) || checksums.session !== await sha256Text(canonical(session))) return fail('de controlecode klopt niet');
+      for (let i = 0; i < annotations.length; i++) if (checksums.annotations[i] !== await sha256Text(canonical(annotations[i]))) return fail('de controlecode klopt niet');
+      if (!(await saveBeforeLeaving())) return;
+      const time = now(), id = newId('klas'), record = { key: id, id, name: uniqueName(cls.name.trim()), createdAt: cls.createdAt, updatedAt: time };
+      const records = [['classes', record], ['meta', { key: 'activeClass', value: id }],
+        ['sessions', { key: sessionKey(id), classId: id, revisionId: CONFIG.revisionId, ...session, updatedAt: time }],
+        ...annotations.map((a) => ['annotations', { key: pageKey(id, a.page), schemaVersion: SCHEMA_VERSION, recordVersion: 1, courseId: CONFIG.courseId, revisionId: CONFIG.revisionId, classId: id, page: a.page, commands: a.commands, historyCursor: a.historyCursor, updatedAt: a.updatedAt }])];
+      try { await writeBundle(records); } catch (error) { console.error(error); return fail('opslaan in deze browser is mislukt'); }
+      state.classes.push(record); await activateClass(id);
+      announce(`Geïmporteerd: ${record.name}.`); setStatus('saved', 'Back-up geïmporteerd');
+    }
+
+    // ---------- wiring ----------
+    function bindControls() {
+      $('prev').addEventListener('click', () => goToPage(state.page - 1));
+      $('next').addEventListener('click', () => goToPage(state.page + 1));
+      $('page-input').addEventListener('change', (e) => goToPage(e.target.value));
+      $('page-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') goToPage(e.target.value); });
+      $('chapter-select').addEventListener('change', (e) => goToPage(e.target.value));
+      document.querySelectorAll('.tool').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+      for (const colour of CONFIG.penColours) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'swatch'; b.setAttribute('aria-label', `Penkleur ${colour}`);
+        b.setAttribute('aria-pressed', String(colour === state.colour)); b.innerHTML = `<span style="background:${colour}"></span>`;
+        b.addEventListener('click', () => { state.colour = colour; document.querySelectorAll('.swatch').forEach((s) => s.setAttribute('aria-pressed', String(s === b))); });
+        $('swatches').append(b);
+      }
+      $('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo); $('clear').addEventListener('click', clearPage);
+      $('zoom-in').addEventListener('click', () => zoom(1)); $('zoom-out').addEventListener('click', () => zoom(-1)); $('zoom-fit').addEventListener('click', () => setZoom(1));
+      $('toggle-thumbs').addEventListener('click', () => {
+        const nav = $('thumbs'); nav.hidden = !nav.hidden;
+        $('toggle-thumbs').setAttribute('aria-expanded', String(!nav.hidden)); $('toggle-thumbs').setAttribute('aria-label', nav.hidden ? 'Paginaoverzicht tonen' : 'Paginaoverzicht verbergen');
+        renderPage();
+      });
+      $('view-select').addEventListener('change', (e) => setView(e.target.value));
+      $('save').addEventListener('click', () => commit());
+      $('export').addEventListener('click', () => exportClass());
+      $('import').addEventListener('click', () => $('import-file').click());
+      $('import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
+      $('class-select').addEventListener('change', (e) => switchClass(e.target.value));
+      $('new-class').addEventListener('click', () => { $('class-name').value = ''; $('class-dialog').showModal(); $('class-name').focus(); });
+      $('class-cancel').addEventListener('click', () => { $('class-dialog').close(); $('new-class').focus(); });
+      $('class-form').addEventListener('submit', (e) => { const name = $('class-name').value.trim(); if (!name) { e.preventDefault(); return; } createClass(name).then(() => $('new-class').focus()); });
+      document.addEventListener('keydown', (event) => {
+        if (typingTarget(event.target)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); return; }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); commit(); return; }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const move = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+        if (move) { event.preventDefault(); goToPage(state.page + move); }
+        if (event.key === 'Home') { event.preventDefault(); goToPage(1); }
+        if (event.key === 'End') { event.preventDefault(); goToPage(state.pageCount); }
+      });
+      let resizeFrame = 0;
+      new ResizeObserver(() => { cancelAnimationFrame(resizeFrame); resizeFrame = requestAnimationFrame(() => { if (state.pdf) renderPage(); }); }).observe(stage);
+    }
+
+    async function start() {
+      document.title = CONFIG.title; $('app-title').textContent = CONFIG.title;
+      $('revision-note').textContent = `Syllabusversie: ${CONFIG.revisionId}`;
+      buildChapters(); bindControls(); setTool('hand');
+      try { await loadPdf(); }
+      catch (error) { console.error(error); $('loading-text').textContent = error.message || 'De syllabus kon niet geladen worden.'; showBanner('De syllabus kon niet geladen worden. Controleer CONFIG.pdfUrl en de map vendor/pdfjs.'); return; }
+      try { db = await openDb(); }
+      catch (error) { console.error(error); showBanner('Deze browser laat geen lokale opslag toe. Je kunt bladeren, maar aantekeningen worden niet bewaard.'); }
+      buildThumbs();
+      if (db) {
+        state.classes = (await readAll('classes')).map((c) => ({ ...c }));
+        if (!state.classes.length) {
+          const time = now(), first = { key: '', id: newId('klas'), name: 'Klas 1', createdAt: time, updatedAt: time }; first.key = first.id;
+          await writeBundle([['classes', first], ['meta', { key: 'activeClass', value: first.id }]]); state.classes.push(first);
+        }
+        const active = await readOne('meta', 'activeClass');
+        await activateClass(state.classes.some((c) => c.id === active?.value) ? active.value : state.classes[0].id);
+        for (const id of ['class-select', 'new-class', 'save', 'export', 'import']) $(id).disabled = false;
+      } else {
+        state.page = clamp(CONFIG.startPage, 1, state.pageCount); updateNav(); await renderPage();
+      }
+      $('view-select').disabled = false;
+      if (!state.sourceOk) { document.querySelectorAll('.tool:not([data-tool="hand"])').forEach((b) => { b.disabled = true; }); }
+    }
+    start();
+  </script>
+</body>
+</html>

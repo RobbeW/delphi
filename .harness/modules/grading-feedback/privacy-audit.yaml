@@ -1,0 +1,192 @@
+schema_version: "1.0"
+title: Grading and feedback privacy audit and remediation
+purpose: >-
+  Find where student data travels during evaluation, scoring, grading, and feedback.
+  Verify whether any identifiable data reaches cloud compute or an LLM. Add a
+  minimal, local-first feedback exchange when external assistance is needed.
+
+reuse_prompt: >-
+  Apply this runbook to the current project. Follow its repository instructions.
+  Trace actual entry points and cite file and line evidence. Report whether real
+  names, classes, or student work leave the device and what transformations occur
+  before each transfer. Implement the smallest authorized fix, then verify it with
+  synthetic data. Treat the JS in de Klas case as an example to adapt.
+
+operating_boundaries:
+  - The coding assistant running this audit is itself cloud compute. Read code, configuration and synthetic fixtures only; never open real submissions, rosters, scores, reports or the private workspace.
+  - Use synthetic student data for examples, network probes, and tests.
+  - Keep live records, credentials, private paths, and lookup maps out of model context, logs, and commits.
+  - Keep outbound requests intercepted or disabled during synthetic probes. Exercise the normal application entry points.
+  - Follow the user's authorization for implementation, external transfers, and deployment.
+  - Record absent evidence as unverified. A model name in an actor field is attribution, not proof of an LLM call.
+
+audit:
+  steps:
+    - id: trace
+      action: >-
+        Follow student identity and work from entry to storage, evaluation, scoring,
+        grading, report rendering, and distribution. Inspect the browser, CLI,
+        background processes, and integrations actually used.
+      fields_to_trace:
+        - Names, class or group, dates of birth, and roster or account identifiers
+        - Submission IDs, file paths, filenames, PDF metadata, and verification details
+        - Code, comments, output, images, grades, rationales, and feedback text
+    - id: locate_transfers
+      action: >-
+        Identify automatic requests, third-party scripts, school platform hand-ins,
+        manually shared files, external AI draft preparation, logs, and any verified
+        sync or backup destinations. Record the trigger, receiving service, fields
+        sent, and where each transformation occurs.
+      processing_categories:
+        - Local browser or desktop process
+        - Local sandbox or subprocess
+        - School platform or other manual external hand-in
+        - Built-in cloud or LLM integration
+        - External assistant or manual workflow outside the repository
+        - The coding assistant itself, when it reads files or command output
+    - id: verify_controls
+      action: >-
+        Check actual request construction, redaction, file contents, and runtime
+        restrictions. A random ID alongside a name still exposes the name.
+        Hashing a predictable value, encrypting an artifact, and removing metadata
+        each provide different protections. Verify which data the recipient sees.
+    - id: report
+      action: >-
+        For each stage report the processing location, any outbound destination,
+        identifying data it receives, safeguards, evidence, and unknowns. Answer
+        separately whether names or classes leave the device, whether they reach
+        cloud compute or an LLM, and whether they are removed before any such transfer.
+      table_columns: [Stage, Security, Privacy, What drives the score]
+      scoring:
+        security: Assess controls against unauthorized access or tampering.
+        privacy: Assess the amount, identifiability, and distribution of student data.
+        scale:
+          "0-3": Material exposure with few effective controls
+          "4-6": Some controls with important gaps
+          "7-8": Strong controls with identifiable residual exposure
+          "9-10": Strong verified controls across the audited boundaries
+          unverified: Evidence is insufficient to score the stage
+
+remediation:
+  default: >-
+    Keep scoring, student-specific grading, and approval local. Prefer cloud help
+    with reusable feedback templates based on public rubrics or synthetic examples.
+    Add a student-specific exchange only when the workflow needs it.
+  teacher_review_sample: >-
+    When proposals are automated or AI-assisted, the teacher reviews a stratified
+    25% of the class (lowest, highest, closest to median and mean, outliers,
+    random) plus every unscored, flagged or near-pass-mark submission, and
+    calibration must pass before the remaining proposals go to approval.
+    See SKILL.md section 4 and scripts/select_review_sample.py.
+  export:
+    - Start from reviewed local scoring outcomes. Let the teacher select only the submissions that need feedback.
+    - Construct a new request from an allowlist of structured fields. Avoid copying and then scrubbing an identifiable record.
+    - Include a fresh random batch ID and fresh random item IDs on every export. Avoid IDs derived from roster or submission values.
+    - Use exercise numbers, approved criterion categories, and generic error codes from a vetted catalogue when sufficient.
+    - Keep names, classes, grades, stable IDs, paths, raw submission contents, and private free text out of the default request.
+    - Store the mapping, original submissions, rubric binding, and review revision in the private local workspace.
+    - Separate shareable requests from local mappings. Provide the external assistant only the intended request file.
+    - Label the result pseudonymized if it can be linked back locally or recognized from the remaining details.
+  import:
+    - Use an explicit response schema. Accept only issued batch IDs, item IDs, and feedback targets.
+    - Validate the whole response before writing. Reject unknown or duplicate IDs, unexpected fields, and stale review revisions.
+    - Keep student identity joins and writes local. Import feedback as a draft without changing marks or releasing reports.
+    - Preserve existing teacher decisions and make retries of an unchanged successful import safe.
+  separate_followups:
+    - Treat identifiable school-platform hand-in as its own data transfer. Minimize export metadata according to verified intake needs.
+    - Treat external AI data handling and sandbox egress as separate controls. Record gaps that the feedback exchange does not address.
+
+acceptance_checks:
+  - Exercise actual export and import commands or UI with a synthetic submission.
+  - Assert the serialized request contains only allowed keys and values. Use synthetic markers in identity, code, paths, logs, and private notes to catch leaks.
+  - Verify two exports use different random IDs and neither contains the private mapping or existing submission IDs.
+  - Reject modified private catalogue entries, forged IDs or targets, duplicate items, unexpected fields, and stale replies.
+  - Verify that a valid reply adds draft feedback only, preserves marks and existing teacher feedback, and can be retried safely.
+  - Verify that the application does not upload the request or invoke a provider unless that integration was explicitly requested.
+  - Run relevant existing tests and report success, environment failures, and any remaining unverified behavior.
+
+reference_case:
+  project: JS in de Klas
+  audit_baseline: "151ae03"
+  audit_findings:
+    - stage: Browser evaluation and immediate feedback
+      processing: Local browser
+      audit_scores: {security: 5, privacy: 7}
+      findings: >-
+        The browser stores names, classes, work, and results locally. Student
+        JavaScript and CDN-loaded libraries run in the page context. A synthetic
+        run intercepted 48 GET requests with no test identity. Remote assets were
+        stubbed or blocked, so the probe did not verify live CDN behavior.
+      evidence: ["platform.html:4558", "platform.html:2365", "evaluaties/timed-attempt.js:240"]
+    - stage: School-platform hand-in
+      processing: Local PDF generation followed by manual upload
+      audit_scores: {security: unverified, privacy: identifiable_transfer}
+      findings: Real names, classes, submitted work, and verification details leave the student device when the PDF is uploaded.
+      evidence: ["platform.html:2113", "platform.html:7028", "platform.html:7185"]
+    - stage: Teacher rubric grading
+      processing: Local teacher CLI
+      audit_scores: {security: 8, privacy: 8}
+      findings: >-
+        The grader reads a downloaded school-platform ZIP, checks identities and
+        evidence, and computes rubric totals locally. The private workspace retains
+        identifiable PDFs and a readable manifest.
+      evidence: ["grading/roster.py:61", "grading/scoring/__init__.py:7"]
+    - stage: Teacher feedback and PDF reports
+      processing: Local teacher CLI
+      audit_scores: {security: 7, privacy: 7}
+      findings: Feedback PDFs retain names and classes even when browser verification details are removed.
+      evidence: ["grading/reports/__init__.py:300"]
+    - stage: Optional scenario checks
+      processing: Local Node subprocess
+      audit_scores: {security: 5, privacy: 7}
+      findings: >-
+        The runner has no built-in upload. The tested Node 24 permission flag did
+        not restrict network access as the project documentation claimed.
+      evidence: ["grading/scenarios.py:126", "https://nodejs.org/download/release/v24.19.0/docs/api/permissions.html#permission-model"]
+    - stage: AI-assisted draft preparation
+      processing: Local draft import with any external generation outside the application
+      audit_scores: {security: unverified, privacy: unverified}
+      findings: >-
+        The Claude attribution label did not establish external use. The original
+        draft importer read files from disk. No built-in LLM request or enforced
+        pseudonymization step existed for an externally prepared draft. Prior
+        external transfers could not be verified from the repository.
+      evidence: ["grading/classwork.py:61", "grading/__main__.py:40"]
+  implemented_fix:
+    summary: >-
+      Added optional offline commands to export pseudonymized feedback requests
+      after teacher scoring and to import returned work points as local drafts.
+      The exchange does not upload data or generate grades. Legacy draft import
+      remains available, so an operator can still share identifiable files outside
+      the exchange.
+    commands:
+      export: 'python -m grading export-feedback-batch --submission "$SUBMISSION"'
+      import: 'python -m grading import-feedback-batch reply.json --actor "$TEACHER"'
+    private_workspace_paths:
+      shareable_request: feedback-exchange/requests/<batch_id>.json
+      local_mapping: feedback-exchange/links/<batch_id>.json
+    exported_fields:
+      - Fresh random batch and item IDs
+      - Exercise number and criterion for each teacher-checked deduction
+      - Matching codes and generic explanations from the public error catalogue, when available
+    import_checks:
+      - Match the response to the original batch, local review revision, and issued targets.
+      - Preserve marks, verification, and any existing strength. Reject reviews changed since export.
+      - Leave feedback for teacher review before approval and release.
+    changes: [grading/feedback_exchange.py, grading/__main__.py, grading/README.md]
+    residual_risk: >-
+      Rare patterns of deductions can still be recognizable. The local lookup can
+      restore identity. The patch did not change school-platform hand-in, browser
+      dependencies, or the Node scenario runner.
+  verification:
+    synthetic_exchange_tests: 5 passed with a test-only Windows locking adapter
+    full_grading_suite: 86 tests ran with five Windows errors involving Node startup and PDF cleanup
+    test_source: tests/grading/test_feedback_exchange.py
+  harness_reference_implementation: >-
+    scripts/feedback_exchange.py in this module generalizes the same rules to a
+    simple JSON format that any project can adapt.
+
+deliverables:
+  - Evidence-backed stage table and direct answers about identifiable transfers and pseudonymization
+  - Authorized patch with documented export and import usage or evidence that a patch is unnecessary
+  - Synthetic test results and a description of remaining exposure and unverified behavior

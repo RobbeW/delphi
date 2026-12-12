@@ -1,0 +1,45 @@
+{
+  "format": "aik-reviewed-v1",
+  "items": [
+    {
+      "submission": "synthetic-01",
+      "revision": 2,
+      "private_note": "FICTIONAL-NAME Class-X",
+      "deductions": [
+        {
+          "exercise": "2",
+          "criterion": "readability",
+          "error_codes": [
+            "R01"
+          ]
+        },
+        {
+          "exercise": "4",
+          "criterion": "concept",
+          "error_codes": [
+            "C01",
+            "PRIVATE-X9"
+          ]
+        }
+      ]
+    },
+    {
+      "submission": "synthetic-02",
+      "revision": 1,
+      "deductions": [
+        {
+          "exercise": "3",
+          "criterion": "functional",
+          "error_codes": [
+            "F01"
+          ]
+        }
+      ]
+    },
+    {
+      "submission": "synthetic-03",
+      "revision": 4,
+      "deductions": []
+    }
+  ]
+}
