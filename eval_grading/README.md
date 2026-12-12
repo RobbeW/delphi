@@ -140,9 +140,28 @@ python3 -m eval_grading.app serve --open
 2. Controleer elk van de vier voorgestelde scores. Pas de score, motivatie en feedback waar nodig aan; vink het criterium aan wanneer je het hebt nagekeken. Open criteria zijn geen nul.
 3. Controleer de leerlinggerichte teksten **Wat al lukt** en **Volgende stap**.
 4. Vul je naam in, bevestig de bron en bewaar de beoordeling. **Bewaar en keur goed** is beschikbaar zodra alle 24 criteria ingevuld en nagekeken zijn.
-5. Download de definitieve leerling-PDF. Kies in het klasfilter een klas voor de ZIP met uitsluitend goedgekeurde leerling-PDF's. De CSV bevat de actuele goedgekeurde totaalscores en alle 24 criteriumscores.
+5. **PDF bekijken** toont de voorlopige feedbackkaart; **Download definitief** geeft de ene gecombineerde PDF `feedback-<naam>.pdf` (zie “Examenvoorbereiding in één PDF”). Kies in het klasfilter een klas voor de ZIP met per goedgekeurde leerling een map met die ene PDF. De CSV bevat de actuele goedgekeurde totaalscores, per leerling of de menselijke controle is uitgevoerd (“nagekeken” of “overgeslagen (naam)”) en alle criteriumscores.
 
-**Overslaan van de menselijke controle.** Alleen wanneer jij dat uitdrukkelijk vraagt, kan een Director `python3 -m eval_grading.app --exam TOETS_ID approve-unreviewed --student ID` (herhaalbaar) of `--all` uitvoeren met verplichte `--confirmed-by NAAM` en `--reason TEKST`. Dat keurt goed zonder aangevinkte criteria of bronbevestiging, maar weigert bij open punten, een motivatie korter dan 10 tekens of een openstaande risicopoort. De geschiedenis noteert `human_review: waived` met naam en reden; de studio en de definitieve PDF tonen “Vrijgegeven zonder menselijke controle”. Elke latere wijziging maakt die vrijgave ongeldig.
+De drie leerlingbestanden (zelfde opzet als in AI in de Klas voor JavaScript):
+
+- `feedbackkaart.pdf`: score of scorebereik, score per criterium, één sterk punt en maximaal drie werkpunten. Bij puntenverlies of open punten volgt een tweede pagina met de punten per oefening, waar punten verloren gingen en wat nog open staat. Het sterke punt is de tekst “Wat al lukt” van de ingediende oefening met de beste verhouding behaald/maximum. De werkpunten zijn de oefeningen met het grootste bevestigde verlies; de zin over de verloren criteria wordt automatisch gemaakt en “Probeer dit” is de tekst bij **Volgende stap**.
+- `puntenoverzicht.pdf`: totaal, bevestigd verlies, open punten en alle criteria per oefening.
+- `code-met-feedback.pdf`: de eigen ingediende code per oefening met regelnummers, genummerde markeringen bij de werkpunten en een legenda “Feedback bij je toets”.
+
+## Examenvoorbereiding in één PDF
+
+Leerlingen krijgen **één** bestand: `feedback-en-voorbereiding.pdf` = feedbackkaart + puntenoverzicht + hun eigen voorbereidingspagina('s). Dat zit in de klas-ZIP, in `release` en in **Download definitief** (`/api/final-combined`). De drie losse PDF's blijven in `final/` voor de leerkracht (ook `code-met-feedback.pdf`, via `/api/final?file=code`). De PDF heeft bladwijzers “Feedback op je toets”, “Puntenoverzicht” en “Examenvoorbereiding”; het manifest bewaart bestandsnaam, sha256 en gebruikte pagina's.
+
+1. Zet de klas-PDF's (`Feedback - <KLAS> - <TOETS>.pdf`, Safari-afdruk van het oefendashboard) buiten de repo.
+2. `python -m eval_grading.app prep-index --prep <map>` splitst elk bestand in leerlingkaarten (een kaart begint op een pagina met de naam op regel 3 en `Klas <KLAS> · …` op regel 4; volgende pagina's zonder zo'n kop horen bij de vorige leerling) en schrijft de privé-bestanden `<werkmap>/prep/index.json` en `prep/koppeling.md`. `prep-status` toont de stand.
+3. Koppelregel: dezelfde klas (hoofdletterongevoelig, ook gelijk aan de klas in de bestandsnaam) en dezelfde naam na normalisatie (accenten en leestekens weg, hoofdletters weg, volgorde van voor- en achternaam doet er niet toe). Alleen een unieke koppeling telt; niet-gekoppelde en dubbelzinnige reeksen en leerlingen zonder voorbereiding staan in `koppeling.md`. Er wordt nooit gegokt.
+4. Oplossen in `<werkmap>/prep/overrides.json` (een lijst, bij elke `prep-index` toegepast): `{"file": "Feedback - 3NW - EXAMEN.pdf", "first_page": 4, "student_id": "..."}` of `{"student_id": "...", "none": true, "reason": "..."}`.
+5. Met index: een leerling zonder koppeling en zonder `none`-regel wordt bij definitieve PDF en `release` geweigerd; is het bronbestand gewijzigd (sha256), dan moet je `prep-index` opnieuw uitvoeren. Zonder index bevat de PDF alleen feedbackkaart en puntenoverzicht (dat wordt één keer gemeld); een voorlopige PDF (`drafts`, map `drafts/`) weigert nooit.
+6. Safari-kop en -voet verdwijnen: elke voorbereidingspagina wordt gerasterd (pypdfium2, schaal 1,5), de bovenste 30 pt en onderste 28 pt worden wit gemaakt (gemeten: kop op y=826 pt, voet op y=13 pt, inhoud tussen y=90 en y=790 pt) en als JPEG-afbeelding (kwaliteit 80) geplaatst. Er blijft geen tekstlaag over.
+
+De motivaties per criterium, de panelnotities, de geschiedenis en de vrijgave zonder menselijke controle blijven voorbehouden aan de leerkracht en staan nooit in een leerlingbestand. Voorlopige PDF's dragen op elke pagina “Voorlopige beoordeling”.
+
+**Overslaan van de menselijke controle.** Alleen wanneer jij dat uitdrukkelijk vraagt, kan een Director `python3 -m eval_grading.app --exam TOETS_ID approve-unreviewed --student ID` (herhaalbaar) of `--all` uitvoeren met verplichte `--confirmed-by NAAM` en `--reason TEKST`. Dat keurt goed zonder aangevinkte criteria of bronbevestiging, maar weigert bij open punten, een motivatie korter dan 10 tekens of een openstaande risicopoort. De geschiedenis noteert `human_review: waived` met naam en reden; de studio toont “Vrijgegeven zonder menselijke controle” en de CSV-kolom Menselijke controle vermeldt “overgeslagen (naam)”. De leerling-PDF's vermelden dit niet. Elke latere wijziging maakt die vrijgave ongeldig.
 
 Niet bewaarde wijzigingen blokkeren downloads en navigatie naar een andere leerling. Na een opgeslagen wijziging is de eerdere goedkeuring ongeldig. Een definitieve download of klasexport wordt altijd vanuit de huidige goedgekeurde revisie gemaakt. Oude reeds gedownloade of op schijf bewaarde PDF's zijn historische kopieën; verspreid de actuele versie via de nakijkstudio.
 
@@ -177,6 +196,26 @@ python3 -m eval_grading.app release --class-name '3nw1' --output eval_grading/pr
 De voorlopige PDF's staan in `private/selection-2026/drafts/`, per klas en leerling. De voorbereide batch bevat ook `voorlopige-leerling-pdfs.zip` en `voorlopig-overzicht.csv` in dezelfde werkmap. Deze startbestanden zijn voorlopige snapshots; maak na correcties actuele PDF's via de nakijkstudio. Definitieve versies staan onder `final/`. Bij iedere PDF hoort een privémanifest met de bronbinding en beoordelingsrevisie. Bewaar de **volledige werkmap samen met de originele invoer** als besloten back-up. De toepassing weigert gewijzigde bronnen, rubric of beoordelingslogica; maak bij een bewuste nieuwe versie een nieuwe werkmap en behoud het vorige dossier.
 
 `private/`, de invoer-ZIP/CSV en de lokale omgeving zijn uitgesloten van Git. Houd ze privé en serveer deze projectmap niet als openbare website met echte leerlingbestanden erin. De nakijkstudio zelf bedient alleen zijn eigen vaste webbestanden en gecontroleerde API, bindt uitsluitend op 127.0.0.1 en gebruikt een sessietoken. Leerling-PDF's bevatten geen e-mailadressen, interne bestandspaden of bronhashes.
+
+## Feedbackpagina voor leerlingen (offline HTML)
+
+`dashboard` maakt per toets één offline HTML-pagina met drie tabbladen: **Klasoverzicht**, **Mijn feedback** en **Puntentelling**. De inhoud van een kaart komt uit dezelfde functie als `feedbackkaart.pdf` (`reports.card_content`): score, score per criterium, sterk punt, maximaal drie werkpunten met *Probeer dit* en *Oefen verder*, punten per oefening, puntenverlies en wat nog open staat. De twee kunnen dus niet uit elkaar lopen.
+
+```sh
+python3 -m eval_grading.app --exam TOETS_ID dashboard --roster /pad/naar/klaslijsten
+python3 -m eval_grading.app --exam TOETS_ID dashboard --roster klaslijst.csv --class 3NW1 --title 'Kerstexamen'
+python3 -m eval_grading.app --exam TOETS_ID dashboard --roster klaslijst.csv --include-pending --output /pad/buiten/de/projectmap/voorbeeld.html
+```
+
+- **Klaslijst:** de Smartschool-export *Profiel* (`.docx`), een map met zulke bestanden, of een CSV (`;`, `,` of tab) met de kolommen `Klas`, `Voornaam`, `Achternaam` (of `Naam`) en `Geboortedatum`. Dubbele exports tellen één keer. Een leerling wordt gekoppeld op klas en naam; twee beoordelingen op dezelfde rij krijgen geen kaart. De klaslijst wordt nooit naar de uitvoer gekopieerd.
+- **Op de pagina:** alleen gemiddelden in procent per klas, per oefening en per criterium (niet versleuteld), en per leerling een kaart die met AES-GCM is versleuteld. De sleutel komt uit voornaam, achternaam en geboortedatum (PBKDF2-SHA256, 210.000 iteraties, nieuwe salt per build). Hoofdletters, accenten en extra spaties tellen niet; bij een samengestelde voornaam volstaat de eerste.
+- **Niet op de pagina:** achternamen, leerling-ID's, bronpaden, motivaties per criterium, panelnotities, geschiedenis, code en de tekst over vrijgave zonder menselijke controle.
+- **Alleen goedgekeurde** beoordelingen komen op de pagina. Met `--include-pending` maak je een controleversie die bovenaan en op elke kaart *Voorlopig* toont; deel die niet.
+- **Uitvoer:** `<werkmap>/reports/dashboard/feedback-dashboard.html`. Het privé-koppelverslag `<werkmap>/reports/teacher/<pagina>-koppeling.json` toont niet gekoppelde beoordelingen, dubbele koppelingen en leerlingen zonder kaart. Controleer het vóór je de pagina deelt. Een `--output` in de projectmap, buiten `eval_grading/private/`, wordt geweigerd.
+- **Delen:** naam plus geboortedatum is een zwak geheim. Zet de pagina alleen op het schoolplatform van de klas (bijvoorbeeld Smartschool), nooit publiek en nooit op GitHub Pages. De pagina doet geen netwerkverzoeken en heeft een strikte CSP. WebCrypto vraagt een veilige context: open de pagina als bestand, via `https://` of via `localhost`.
+- **PDF in de pagina:** na het ontgrendelen toont de kaart twee knoppen, *Open je feedback (PDF)* (nieuw tabblad) en *Download PDF* (`feedback-<voornaam>.pdf`, zonder achternaam). Het is dezelfde ene gecombineerde PDF als in de klas-ZIP en `release` (zelfde bytes als `final/…/feedback-en-voorbereiding.pdf` en het manifest), versleuteld met dezelfde sleutel als de kaart van die leerling (eigen IV, zonder extra base64 in de kaart): geen tweede sleutel en niets onversleuteld. Met `--include-pending` is het de voorlopige PDF; de pagina zegt dat die een voorbeeld is. De pagina weigert te bouwen (zoals `release`, met de namen van de leerlingen) als voor een goedgekeurde leerling de voorbereiding niet gekoppeld of gewijzigd is. Met `--without-pdf` bouw je de pagina zonder PDF's (alleen de kaart); de opdracht meldt dat.
+- **Grootte:** de opdracht toont de paginagrootte in MB. Boven 25 MB volgt een waarschuwing: maak dan per klas een aparte pagina met `--class KLAS`. Voorbereidingspagina's worden als JPEG (schaal 1,5, kwaliteit 80; ongeveer 100 kB per pagina) in de PDF gezet. Reken op ongeveer 0,3 MB per leerling in de pagina.
+- `dashboard` vraagt het pakket `cryptography` (staat in `requirements.txt`).
 
 ## Ontwikkelcontrole
 

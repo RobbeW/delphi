@@ -197,7 +197,9 @@ class PanelContract(unittest.TestCase):
         import io
         from pypdf import PdfReader
         pdf = reports.render(self.ws, sid, final=True)
-        self.assertIn('Vrijgegeven zonder menselijke controle', PdfReader(io.BytesIO(pdf)).pages[0].extract_text())
+        text = ''.join(page.extract_text() for page in PdfReader(io.BytesIO(pdf)).pages)
+        self.assertNotIn('menselijke controle', text)                                     # students never see the waiver
+        self.assertIn('overgeslagen (Docent)', reports.teacher_csv(self.ws).decode('utf-8-sig'))  # the teacher does
         self.teacher_complete()                                                           # any later save invalidates the waiver
         self.assertFalse(core.is_approved(core.load(self.ws)['students'][0]))
 

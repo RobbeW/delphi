@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import webbrowser
 import json
-from . import core, reports, exams, panel, review
+from . import core, reports, exams, panel, review, prep
 
 ROOT=Path(__file__).resolve().parents[2]; YEAR=ROOT/'eval_grading'/'2026-2027'; PRIVATE=ROOT/'eval_grading'/'private'
 def discover(exam,pattern):
@@ -16,7 +16,7 @@ def main():
     parser.add_argument('--exam',default=exams.DEFAULT,choices=sorted(exams.MODULES),help='welke toets (standaard: '+exams.DEFAULT+')')
     parser.add_argument('--workspace',type=Path,help='werkmap; standaard eval_grading/private/<toets>')
     sub=parser.add_subparsers(dest='command',required=True)
-    prep=sub.add_parser('prepare'); prep.add_argument('--archive',type=Path); prep.add_argument('--scoresheet',type=Path); prep.add_argument('--content-root',type=Path); prep.add_argument('--include-unlabelled',action='store_true')
+    pr=sub.add_parser('prepare'); pr.add_argument('--archive',type=Path); pr.add_argument('--scoresheet',type=Path); pr.add_argument('--content-root',type=Path); pr.add_argument('--include-unlabelled',action='store_true')
     serve=sub.add_parser('serve'); serve.add_argument('--port',type=int,default=0); serve.add_argument('--open',action='store_true')
     sub.add_parser('drafts'); release=sub.add_parser('release'); release.add_argument('--class-name',required=True); release.add_argument('--output',type=Path,required=True)
     csv=sub.add_parser('teacher-csv'); csv.add_argument('--output',type=Path,required=True)
@@ -50,6 +50,15 @@ def main():
     rc.add_argument('--round', required=True)
     rc.add_argument('--grades', required=True, type=Path, help='JSON met de onafhankelijke beoordelingen')
     rc.add_argument('--verified', type=Path, help='JSON met een beslissing en bewijs voor elk verschil')
+    db = sub.add_parser('dashboard', help='offline feedbackpagina voor leerlingen (versleutelde kaarten per leerling)')
+    db.add_argument('--roster', type=Path, required=True, help='klaslijst: Smartschool-profiel (.docx), een map of een CSV')
+    db.add_argument('--class', dest='classes', action='append', default=[], metavar='KLAS', help='alleen deze klas (herhaalbaar)')
+    db.add_argument('--title', help='titel van de pagina; standaard de titel van de toets')
+    db.add_argument('--output', type=Path, help='standaard <werkmap>/reports/dashboard/feedback-dashboard.html')
+    db.add_argument('--include-pending', action='store_true', help='voorlopige controleversie met ook niet-goedgekeurde beoordelingen')
+    db.add_argument('--without-pdf', action='store_true', help='bouw de pagina zonder de gecombineerde PDF per leerling (kleiner bestand)')
+    pi=sub.add_parser('prep-index',help='koppel de examenvoorbereiding (klas-PDF\'s "Feedback - KLAS - TOETS.pdf") aan leerlingen'); pi.add_argument('--prep',type=Path,required=True,help='map met de voorbereidings-PDF\'s')
+    sub.add_parser('prep-status',help='stand van de koppeling van de examenvoorbereiding')
     a=parser.parse_args(); exam=exams.spec(a.exam); workspace=a.workspace or PRIVATE/exam['workspace']
     if a.command=='prepare':
         state=core.intake(a.archive or discover(exam,'*.zip'),a.scoresheet or discover(exam,'*.csv'),workspace,a.content_root or ROOT/exam['content_root'],a.include_unlabelled,a.exam); print('Voorbereid:',state['intake'])
@@ -89,15 +98,36 @@ def main():
         for problem in result['problems']: print('PROBLEEM:',problem)
         print(f"{result['verdicts']} uitspraken voor {result['students']} leerlingen; "+('bewaard als niet-goedgekeurde revisie.' if result['written'] else 'niets bewaard.' if result['problems'] else 'geldig; voeg --write toe om te bewaren.'))
         if result['problems']: raise SystemExit(1)
-    elif a.command=='drafts': print('Voorlopige rapporten:',reports.drafts(workspace))
+    elif a.command=='dashboard':
+        from . import dashboard
+        try: done=dashboard.build(workspace,a.roster,a.output,class_names=a.classes,title=a.title,include_pending=a.include_pending,with_pdf=not a.without_pdf)
+        except (ValueError,OSError) as exc: parser.exit(1,f'{exc}\n')
+        print('Pagina:',done['dashboard']); print('Koppelverslag (privé, niet delen):',done['matchReport'])
+        print(f"{done['learnerCards']} feedbackkaarten ({done['provisionalCards']} voorlopig) · {done['rosterWithoutReview']} leerlingen zonder kaart · {done['unmatchedReviews']} niet gekoppelde beoordelingen · {done['conflicts']} dubbele koppelingen · {done['skipped']['nietGoedgekeurd']} niet goedgekeurd overgeslagen")
+        mb=done['bytes']/1_000_000
+        print(f"Paginagrootte: {mb:.1f} MB"+(f" · met {done['pdfs']} gecombineerde PDF's (voorlopige PDF's zijn gemarkeerd als voorbeeld)" if done['withPdf'] else ' · zonder PDF\'s (--without-pdf)'))
+        if mb>25: print('WAARSCHUWING: de pagina is groter dan 25 MB en kan traag openen of te groot zijn voor het schoolplatform. Maak per klas een aparte pagina met --class KLAS.')
+    elif a.command=='prep-index':
+        try: done=prep.index(workspace,a.prep)
+        except (ValueError,OSError) as exc: parser.exit(1,f'{exc}\n')
+        print(f"{len(done['students'])} gekoppeld · {len(done['unmatched'])} niet gekoppelde reeksen · {len(done['ambiguous'])} dubbelzinnig · {len(done['without_prep'])} leerlingen zonder voorbereiding · {len(done['none'])} bewust zonder")
+        print('Koppelverslag (privé, niet delen):',prep.folder(workspace)/'koppeling.md')
+    elif a.command=='prep-status': print(json.dumps(prep.status(workspace),indent=1,ensure_ascii=False))
+    elif a.command=='drafts':
+        if not prep.has_index(workspace): print(prep.NO_INDEX_NOTICE)
+        print('Voorlopige rapporten (drie PDF\'s en de gecombineerde PDF per leerling):',reports.drafts(workspace))
     elif a.command=='serve':
         from .server import make_server
-        core.load(workspace); server=make_server(workspace,a.port); url=f'http://127.0.0.1:{server.server_port}/'; print(url,flush=True)
+        core.load(workspace)
+        if not prep.has_index(workspace): print(prep.NO_INDEX_NOTICE)
+        server=make_server(workspace,a.port); url=f'http://127.0.0.1:{server.server_port}/'; print(url,flush=True)
         if a.open: webbrowser.open(url)
         try: server.serve_forever()
         except KeyboardInterrupt: pass
         finally: server.server_close()
     else:
-        data=reports.class_zip(workspace,a.class_name) if a.command=='release' else reports.teacher_csv(workspace)
+        if a.command=='release' and not prep.has_index(workspace): print(prep.NO_INDEX_NOTICE)
+        try: data=reports.class_zip(workspace,a.class_name) if a.command=='release' else reports.teacher_csv(workspace)
+        except ValueError as exc: parser.exit(1,f'{exc}\n')
         a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_bytes(data); print('Geschreven:',a.output)
 if __name__=='__main__': main()
