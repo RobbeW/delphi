@@ -12,7 +12,7 @@ The task message names one exercise and the workspace. Read:
 ## How to decide
 
 - Where the three graders agree and their reasoning holds up against the code and the rubric, adopt their points.
-- Where they disagree, or where any grader notes low confidence, read the code yourself and decide on the rubric. Do not average: choose an allowed level. A majority is not automatically right. The `hoog` grader is not automatically right either.
+- Where they disagree, or where any grader notes low confidence, read the code yourself and decide on the rubric. Do not average: choose an allowed level. A majority is not automatically right. Never follow the majority or `hoog` by default. The `hoog` grader is not automatically right either.
 - Check the hard rules for every verdict:
   - only levels from `levels`;
   - a program that does not start never gets full programmeerconcepten;
@@ -32,8 +32,11 @@ Write `eval_grading/private/<workspace>/panel/final/<exercise>.json`, a JSON lis
  "programmeerconcepten": {"points": 0.5, "rationale": "..."},
  "wiskundeconcepten": {"points": 1, "rationale": "..."},
  "feedback": {"strength": "...", "improve": "..."},
- "director_note": "short Dutch note for the teacher: only when the graders disagreed or the case is borderline; empty otherwise"}
+ "director_note": "short Dutch note for the teacher; required (at least 10 characters) when the case is disputed or major, empty otherwise",
+ "model": "optional: your model", "effort": "optional: your effort"}
 ```
+
+Dissent note: a submission is `disputed` when the graders differ by one level on some criterion, and `major` when they differ by two levels, a grader score is missing or your score lies outside the graders' range. For both you must explain in `director_note` (at least 10 characters) why the advice you rejected is less convincing. `panel-apply` refuses the verdicts without it.
 
 Read the file back to check that it is valid JSON with every packet key exactly once. Then reply in a few lines:
 

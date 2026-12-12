@@ -2,6 +2,7 @@
 name: nakijk-beoordelaar-laag
 description: Grader on the eval_grading panel at the 'laag' reasoning level. Grades one anonymous exercise packet independently. Use only from the nakijkpanel skill.
 tools: Read, Write
+model: sonnet
 effort: low
 ---
 

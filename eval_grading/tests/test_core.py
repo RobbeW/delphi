@@ -39,6 +39,9 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ValueError): save_review(self.ws,student['id'],0,'Docent',es,True,True)
         for e in es:
             for c in e['criteria'].values(): c.update(points=0,checked=True,rationale='Nagezien aan de hand van de bron.')
+        with self.assertRaisesRegex(ValueError,'geblokkeerd'): save_review(self.ws,student['id'],0,'Docent',es,True,True)   # total 0 is at risk: needs a panel verdict
+        from eval_grading.app import core
+        core.atomic(self.ws/'panel'/'audit'/'x.json',{'verdicts':[{'student_id':student['id'],'exercise_id':e['id']} for e in es if e['source']['state']=='submitted']}); core.atomic(self.ws/'panel'/'latest.json',{'digest':'x'})
         result=save_review(self.ws,student['id'],0,'Docent',es,True,True)
         self.assertTrue(is_approved(result))
         with self.assertRaises(ValueError): save_review(self.ws,student['id'],0,'Docent',es)

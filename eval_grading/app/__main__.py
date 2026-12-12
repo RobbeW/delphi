@@ -24,6 +24,11 @@ def main():
     sub.add_parser('panel-status',help='welke pakketten, beoordelingen en uitspraken er zijn')
     pa=sub.add_parser('panel-apply',help='Director-uitspraken controleren en (met --write) bewaren'); pa.add_argument('--write',action='store_true'); pa.add_argument('--force',action='store_true')
     sub.add_parser('panel-audit', help='controleer de dekking en tel unanieme en betwiste paneluitspraken')
+    au = sub.add_parser('approve-unreviewed', help='alleen op uitdrukkelijke opdracht van de leerkracht: goedkeuren zonder menselijke controle')
+    au.add_argument('--student', action='append', default=[], help='leerling-ID (herhaalbaar)')
+    au.add_argument('--all', action='store_true', help='alle leerlingen')
+    au.add_argument('--confirmed-by', required=True, help='naam van wie de controle overslaat')
+    au.add_argument('--reason', required=True, help='reden (minstens 10 tekens)')
     rx = sub.add_parser('review-export', help='schrijf een blinde Co-Director-ronde in de private werkmap')
     rx.add_argument('--round', required=True, help='unieke rondenaam')
     rx.add_argument('--stage', required=True, choices=review.STAGES)
@@ -33,6 +38,14 @@ def main():
     rx.add_argument('--sample-size', type=int, help='aantal leerlingen voor de SD-steekproef')
     rx.add_argument('--exercise', action='append', default=[], help='oefening-ID voor Director-controle of blinde steekproef')
     rx.add_argument('--per-exercise', type=int, default=6, help='maximum aantal extra unanieme inzendingen per oefening')
+    rx.add_argument('--student', action='append', default=[], help='leerling-ID voor ronde 2 op verzoek van de leerkracht (herhaalbaar)')
+    rs = sub.add_parser('review-sample', help='trek en bewaar de gelaagde steekproef (reviews/sample.json)')
+    rs.add_argument('--seed', default='v1'); rs.add_argument('--sample-size', type=int)
+    rs.add_argument('--replace', action='store_true', help='bewust opnieuw trekken; de oude steekproef blijft bewaard'); rs.add_argument('--reason', help='reden voor --replace')
+    ra = sub.add_parser('review-apply', help='ronde 2: controleer drie beoordelaars en de Co-Director en (met --write) bewaar')
+    ra.add_argument('--round', required=True); ra.add_argument('--write', action='store_true'); ra.add_argument('--force', action='store_true')
+    rw = sub.add_parser('review-waive', help='alleen de leerkracht: een verschuldigde ronde 2 vrijstellen')
+    rw.add_argument('--student', required=True); rw.add_argument('--confirmed-by', required=True); rw.add_argument('--reason', required=True)
     rc = sub.add_parser('review-compare', help='vergelijk voorstellen en rapporteer de score-impact')
     rc.add_argument('--round', required=True)
     rc.add_argument('--grades', required=True, type=Path, help='JSON met de onafhankelijke beoordelingen')
@@ -42,21 +55,35 @@ def main():
         state=core.intake(a.archive or discover(exam,'*.zip'),a.scoresheet or discover(exam,'*.csv'),workspace,a.content_root or ROOT/exam['content_root'],a.include_unlabelled,a.exam); print('Voorbereid:',state['intake'])
     elif a.command=='panel-export': print('Panel:',panel.export(workspace),'→',panel.folder(workspace))
     elif a.command=='panel-status': print(json.dumps(panel.status(workspace),indent=1,ensure_ascii=False))
-    elif a.command in ('panel-audit', 'review-export', 'review-compare'):
+    elif a.command in ('panel-audit', 'review-export', 'review-compare', 'review-sample', 'review-apply', 'review-waive'):
         try:
             if a.command == 'panel-audit':
                 result = review.panel_counts(panel.audit(workspace))
             elif a.command == 'review-export':
                 result = review.export(workspace, a.round, a.stage, pass_mark=a.pass_mark, margin=a.margin,
                                        seed=a.seed, sample_size=a.sample_size, exercises=a.exercise,
-                                       per_exercise=a.per_exercise)
+                                       per_exercise=a.per_exercise, students=a.student)
                 print('Blinde pakketten:', review.round_folder(workspace, a.round) / 'blind')
+            elif a.command == 'review-sample':
+                result = review.sample(workspace, a.seed, a.sample_size, a.replace, a.reason)
+            elif a.command == 'review-waive':
+                result = review.waive(workspace, a.student, a.confirmed_by, a.reason)
+            elif a.command == 'review-apply':
+                result = review.apply_round2(workspace, a.round, a.write, a.force)
+                for problem in result['problems']: print('PROBLEEM:', problem)
+                if result['problems']:
+                    print(json.dumps(result, indent=1, ensure_ascii=False)); raise SystemExit(1)
             else:
                 result = review.compare(workspace, a.round, a.grades, a.verified)
                 print('Vergelijking voor de leerkracht:', review.round_folder(workspace, a.round) / 'teacher' / 'comparison.json')
         except (ValueError, OSError) as exc:
             parser.exit(1, f'{exc}\n')
         print(json.dumps(result, indent=1, ensure_ascii=False))
+    elif a.command=='approve-unreviewed':
+        if bool(a.student)==a.all: parser.exit(2,'Geef --student ID (herhaalbaar) of --all.\n')
+        try: done=review.approve_unreviewed(workspace,None if a.all else a.student,a.confirmed_by,a.reason)
+        except (ValueError,OSError) as exc: parser.exit(1,f'{exc}\n')
+        print(f"{len(done['approved'])} leerling(en) vrijgegeven zonder menselijke controle door {a.confirmed_by}; {len(done['already_approved'])} al goedgekeurd.")
     elif a.command=='panel-apply':
         result=panel.apply(workspace,a.write,a.force)
         for problem in result['problems']: print('PROBLEEM:',problem)

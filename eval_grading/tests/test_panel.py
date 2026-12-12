@@ -82,6 +82,9 @@ class PanelPipeline(unittest.TestCase):
         k1=self.packet('kratten-water')['submissions'][0]['key']; k2=self.packet('deelbaar-uitdagend')['submissions'][0]['key']
         student=self.state['students'][0]; core.save_review(self.ws,student['id'],0,'Docent',student['exercises'])
         self.write_round({'kratten-water':[self.verdict(k1)],'deelbaar-uitdagend':[self.verdict(k2,(0.5,1,1))]})
+        result=panel.apply(self.ws,write=True,force=True)
+        self.assertFalse(result['written']); self.assertTrue(any('Revisie' in p for p in result['problems']))   # force does not lift the export binding
+        panel.export(self.ws)
         result=panel.apply(self.ws,write=True)
         self.assertFalse(result['written']); self.assertTrue(any('leerkracht' in p for p in result['problems']))
         self.assertTrue(panel.apply(self.ws,write=True,force=True)['written'])

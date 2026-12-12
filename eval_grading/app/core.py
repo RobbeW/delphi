@@ -12,7 +12,7 @@ import tempfile
 import zipfile
 from .rubric import DIMENSIONS
 from .evaluator import run, parse_source
-from . import exams
+from . import exams, gates
 
 FORMAT = 'delphi-grading-v1'
 def digest(data): return hashlib.sha256(data).hexdigest()
@@ -174,7 +174,7 @@ def load(workspace,verify=True):
             if any(s[k]!=b[k] for k in ('id','name','class_name')) or immutable(s)!=immutable(b): raise ValueError('Onveranderlijk bewijs gewijzigd')
     return state
 
-def save_review(workspace,student_id,expected_revision,actor,exercises,attested=False,approve=False,reason='Nakijken'):
+def save_review(workspace,student_id,expected_revision,actor,exercises,attested=False,approve=False,reason='Nakijken',waived=False):
     workspace=Path(workspace)
     with open(workspace/'.lock','a+b') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX); state=load(workspace); dimensions=exam_of(state)['dimensions']
@@ -192,16 +192,26 @@ def save_review(workspace,student_id,expected_revision,actor,exercises,attested=
                     if set(c)!={'max','points','rationale','checked'} or type(c['checked']) is not bool or not isinstance(c['rationale'],str) or len(c['rationale'])>10000: raise ValueError('Ongeldig criterium')
                     allowed=exams.levels(c['max'],key)
                     if c['points'] is not None and (type(c['points']) not in (int,float) or c['points'] not in allowed): raise ValueError('Ongeldig puntniveau')
-                    if approve and (not c['checked'] or c['points'] is None or len(c['rationale'].strip())<10): raise ValueError('Alle criteria moeten nagekeken en gemotiveerd zijn')
-            if type(attested) is not bool or type(approve) is not bool or approve and not attested: raise ValueError('Bronbevestiging vereist')
+                    if approve and ((not c['checked'] and not waived) or c['points'] is None or len(c['rationale'].strip())<10): raise ValueError('Alle criteria moeten nagekeken en gemotiveerd zijn')
+            if type(attested) is not bool or type(approve) is not bool or type(waived) is not bool or waived and not approve or approve and not attested and not waived: raise ValueError('Bronbevestiging vereist')
+            if approve:
+                blockers=gates.approval_blockers(workspace,candidate,exam_of(state))
+                if blockers: raise ValueError('Goedkeuring geblokkeerd: '+'; '.join(blockers))
         except (KeyError,TypeError,AttributeError): raise ValueError('Ongeldige beoordeling') from None
         student['exercises']=exercises; student['revision']+=1; student['attested']=attested; student['approved_revision']=student['revision'] if approve else None
-        student['history'].append({'revision':student['revision'],'actor':actor,'reason':reason,'approved':approve})
+        student['history'].append({'revision':student['revision'],'actor':actor,'reason':reason,'approved':approve,**({'human_review':'waived'} if waived else {})})
         atomic(workspace/'state.json',state); return student
 
 def totals(student):
     criteria=[c for e in student['exercises'] for c in e['criteria'].values()]; earned=sum(c['points'] for c in criteria if c['points'] is not None); pending=sum(c['max'] for c in criteria if c['points'] is None); maximum=sum(c['max'] for c in criteria)
     return {'earned':earned,'pending':pending,'maximum':maximum,'range':[earned,earned+pending]}
+def waiver_of(student):
+    """The history entry that released the current revision without human review, if any."""
+    history=student.get('history') or []; last=history[-1] if history else None
+    if last and last.get('human_review')=='waived' and last.get('revision')==student['revision']==student['approved_revision']: return last
+    return None
 def is_approved(student):
-    return bool(student['approved_revision'] is not None and student['approved_revision']==student['revision'] and student['attested']
-                and all(c['checked'] and c['points'] is not None and len(c['rationale'].strip())>=10 for e in student['exercises'] for c in e['criteria'].values()))
+    if student['approved_revision'] is None or student['approved_revision']!=student['revision']: return False
+    criteria=[c for e in student['exercises'] for c in e['criteria'].values()]
+    if not all(c['points'] is not None and len(c['rationale'].strip())>=10 for c in criteria): return False
+    return bool(waiver_of(student) or (student['attested'] and all(c['checked'] for c in criteria)))

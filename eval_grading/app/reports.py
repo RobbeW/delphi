@@ -59,6 +59,8 @@ def build_pdf(student,destination,final=False,title='De Selectie'):
         story=[p(title,'TitleV'),p(student['name']+' · '+student['class_name'])]
         if not final:
             story.append(p('Voorlopige beoordeling','MutedV'))
+        elif core.waiver_of(student):
+            story.append(p('Vrijgegeven zonder menselijke controle','MutedV'))
         story.extend([Spacer(1,5*mm),p(value+' / '+fmt(total['maximum']),'ScoreV')])
         if total['pending']: story.append(p('Dit scorebereik bevat nog open beoordelingen. Je leerkracht vult die aan voor de definitieve score.','MutedV'))
         story.append(p('Jouw punten per oefening','HeadV'))

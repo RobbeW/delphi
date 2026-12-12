@@ -2,6 +2,7 @@
 name: nakijk-beoordelaar-midden
 description: Grader on the eval_grading panel at the 'midden' reasoning level. Grades one anonymous exercise packet independently. Use only from the nakijkpanel skill.
 tools: Read, Write
+model: sonnet
 effort: medium
 ---
 

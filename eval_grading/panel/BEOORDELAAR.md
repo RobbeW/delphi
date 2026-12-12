@@ -32,7 +32,17 @@ Write `eval_grading/private/<workspace>/panel/grades/<level>/<exercise>.json`, a
  "wiskundeconcepten": {"points": 1, "rationale": "..."},
  "feedback": {"strength": "...", "improve": "..."},
  "confidence": "hoog | middel | laag",
- "note": "one short English line for the Director: what decided the borderline call, or empty"}
+ "note": "one short English line for the Director: what decided the borderline call, or empty",
+ "model": "optional: your model", "effort": "optional: your reasoning effort"}
 ```
 
 Read the file back to make sure it is valid JSON and that every key from the packet appears exactly once. Then reply in two or three lines: how many submissions you graded, and which keys are borderline.
+
+## Round 2 (blind reread)
+
+In round 2 the task message names a round instead of a panel packet. You then work blind, exactly as above, but with these differences:
+
+- read the packets in `eval_grading/private/<workspace>/reviews/<round>/blind/<exercise>.json` (never `codirector/`, `teacher/` or `grades/` of another level). They hold no earlier points, rationales or decisions; do not look for any;
+- the keys are new for this round; submissions with `submitted: false` get 0 everywhere and are not in the round;
+- write one file for all exercises of the round: `eval_grading/private/<workspace>/reviews/<round>/grades/<level>.json`, a JSON list with one object per key, with the same row format as above (`leesbaarheid`, `programmeerconcepten`, `wiskundeconcepten`, each with `points` and `rationale` of at least 10 characters). Feedback texts are optional for you; the Co-Director writes them.
+
