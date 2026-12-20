@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "unset",
+  "status": "set",
   "providers": [
     "codex",
     "claude"
@@ -8,8 +8,8 @@
   "max_concurrent_workers": 1,
   "codex": {
     "director": {
-      "model": "gpt-6.2-sol",
-      "effort": "high"
+      "model": "gpt-6.3-astra",
+      "effort": "low"
     },
     "workers": {
       "default": {
@@ -30,6 +30,6 @@
       }
     }
   },
-  "source": "installer",
-  "updated": "2026-11-30"
+  "source": "first-chat",
+  "updated": "2026-12-20"
 }
